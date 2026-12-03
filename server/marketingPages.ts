@@ -276,17 +276,38 @@ const LANDING_STYLE = `
   .hero { padding:64px 0 32px; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:24px 40px; align-items:center; }
   /* مربّع الأقمار الدوّار تمتدّ زواياه خارج عمود الجوال أثناء الدوران فيتّسع عرض الصفحة: يُقصّ أفقياً على غلاف الرسم نفسه (لا على الصفحة). */
   .hero-visual { display:flex; justify-content:center; overflow-x:clip; }
-  .orbit { --s:clamp(250px, 32vw, 410px); position:relative; width:var(--s); aspect-ratio:1; flex:none; }
-  .orbit-glow { position:absolute; inset:-14%; border-radius:50%; background:radial-gradient(closest-side, color-mix(in srgb, var(--moss) 24%, transparent), color-mix(in srgb, var(--amber) 8%, transparent) 62%, transparent 76%); }
-  .orbit-ring { position:absolute; inset:7%; border-radius:50%; border:1.5px dashed color-mix(in srgb, var(--moss) 38%, var(--line)); }
-  .orbit-ring.inner { inset:27%; border-style:solid; border-color:var(--line); }
-  .orbit-spin { position:absolute; inset:0; animation:orbitSpin 90s linear infinite; }
-  .orb { position:absolute; top:50%; inset-inline-start:50%; width:0; height:0; transform:rotate(var(--a)) translateY(calc(var(--s) * -.43)) rotate(calc(var(--a) * -1)); }
-  .orb > span { position:absolute; left:-24px; top:-24px; width:48px; height:48px; display:grid; place-items:center; border-radius:16px; background:var(--card); border:1px solid var(--line); color:var(--accent, var(--moss)); box-shadow:var(--shadow); animation:orbitSpin 90s linear infinite reverse; }
-  .orb svg { width:24px; height:24px; }
-  .orbit-core { position:absolute; inset:34%; display:grid; place-items:center; border-radius:50%; background:var(--card); border:1px solid var(--line); box-shadow:0 0 0 10px color-mix(in srgb, var(--moss) 10%, transparent), var(--shadow); }
-  .orbit-core svg { width:62%; height:62%; }
-  @keyframes orbitSpin { to { transform:rotate(360deg); } }
+  .pv { --pv-track:#ecebe4; --pv-tick:#b8bfb9; --pv-soft:#f5f4ee; --lime:#e8f05a; position:relative; margin:0; width:min(100%, 560px); padding:0 14px 150px; overflow:hidden; }
+  .hero h1 .hl { color:var(--moss); }
+  .pv-flag { position:absolute; top:0; inset-inline-start:14px; z-index:2; font-size:12.5px; font-weight:800; color:var(--amber); background:var(--amber-soft); padding:4px 12px; border-radius:999px; }
+  .pv-panel { margin-top:14px; padding-bottom:60px !important; background:var(--card); border-radius:32px; padding:26px 28px 24px; box-shadow:0 40px 80px -40px rgba(16,37,31,.35); border:1px solid var(--line); }
+  .pv-head { display:flex; align-items:center; gap:12px; }
+  .pv-head small { display:block; font-size:13px; color:var(--muted); line-height:1.4; } .pv-head b { font-size:21px; }
+  .pv-live { margin-inline-start:auto; font-size:13px; font-weight:800; color:#276b56; background:var(--moss-soft); padding:5px 12px; border-radius:12px; }
+  .pv-trust { position:relative; display:grid; place-items:center; margin-top:-4px; }
+  .pv-gauge { width:min(240px, 62vw); height:auto; }
+  .pv-val { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; }
+  .pv-val small { font-size:13px; color:var(--muted); } .pv-val b { font-size:68px; font-weight:700; line-height:1.05; font-variant-numeric:lining-nums; } .pv-val b span { font-size:24px; color:var(--muted); }
+  .pv-val em { font-style:normal; font-size:13px; background:var(--ink); color:var(--lime); padding:4px 12px; border-radius:12px; font-weight:800; }
+  .pv-lv { display:flex; gap:6px; } .pv-lv i { flex:1; height:8px; border-radius:4px; background:var(--pv-track); } .pv-lv .d { background:var(--moss); } .pv-lv .n { background:var(--lime); box-shadow:0 0 0 3px rgba(232,240,90,.35); }
+  .pv-lvl { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px; }
+  .pv-rows { margin-top:16px; display:grid; gap:10px; }
+  .pv-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:18px; background:var(--pv-soft); line-height:1.5; }
+  .pv-row i { flex:none; width:38px; height:38px; border-radius:12px; background:var(--ink); color:var(--lime); display:grid; place-items:center; font-style:normal; }
+  .pv-row b { font-size:15.5px; } .pv-row small { display:block; font-size:12px; color:var(--muted); }
+  .pv-row em { margin-inline-start:auto; font-style:normal; font-size:13px; font-weight:800; color:#276b56; white-space:nowrap; }
+  .pv-ap { position:absolute; bottom:28px; inset-inline-start:0; inset-inline-end:10%; background:#11221d; color:#fff; border-radius:26px; padding:18px 22px; box-shadow:0 30px 60px -20px rgba(16,37,31,.6); line-height:1.5; }
+  .pv-ah { display:flex; align-items:center; gap:8px; font-size:13px; color:#e8f05a; font-weight:800; }
+  .pv-dot { width:8px; height:8px; border-radius:50%; background:#e8f05a; box-shadow:0 0 0 4px rgba(232,240,90,.25); }
+  .pv-ap > b { display:block; font-size:19px; margin-top:4px; } .pv-ap > small { font-size:13px; color:#9fb1aa; }
+  .pv-ab { display:flex; gap:8px; margin-top:12px; } .pv-ab span { padding:8px 16px; border-radius:12px; font-weight:800; font-size:14px; }
+  .pv-ab .y { background:#e8f05a; color:#11221d; } .pv-ab .n { background:rgba(255,255,255,.1); } .pv-ab .w { color:#9fb1aa; }
+  .pv-cap { position:absolute; bottom:0; inset-inline:0; text-align:center; font-size:12.5px; color:var(--muted); }
+  .hero-sec { margin-top:28px; padding-top:20px; border-top:1px solid var(--line); }
+  .hero-sec small { font-size:13px; font-weight:800; color:var(--muted); }
+  .hero-sec div { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .hero-sec a { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border-radius:14px; background:var(--card); color:var(--ink); text-decoration:none; font-size:14.5px; font-weight:700; box-shadow:0 4px 12px -8px rgba(0,0,0,.25); border:1px solid var(--line); }
+  .hero-sec a span { color:var(--accent); display:inline-grid; } .hero-sec a svg { width:18px; height:18px; }
+  .hero-sec a:focus-visible { outline:3px solid var(--moss); outline-offset:2px; }
   @media (max-width:560px) { .hero .actions .btn { flex:1 1 100%; } }
   /* iPhone Duo مفتوحاً عرضاً: البطل صفحتان متساويتان والحشوة متناظرة، فلا يعبر العنوانُ المفصل. */
   @media screen and (min-width:721px) and (max-width:1000px) and (min-height:520px) and (max-height:960px) and (orientation:landscape) {
@@ -295,11 +316,11 @@ const LANDING_STYLE = `
       padding-right:max(20px, calc(env(safe-area-inset-left, 0px) + 12px), calc(env(safe-area-inset-right, 0px) + 12px)); }
     .hero { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:48px; }
   }
-  @media (max-width:900px) { .hero { grid-template-columns:1fr; padding-top:40px; } .hero-visual { order:2; } .orbit { --s:min(300px, 78vw); } }
+  @media (max-width:900px) { .hero { grid-template-columns:1fr; padding-top:40px; } .hero-visual { order:2; } }
   .hero .eyebrow { display:inline-block; font-size:14px; font-weight:800; color:#276b56; background:var(--moss-soft); padding:6px 12px; border-radius:999px; }
   @media (min-width:700px) and (max-height:700px) { .hero { padding-block:36px 16px; } .hero h1 { font-size:clamp(32px, 4.6vw, 46px) !important; margin:12px 0 10px !important; } }
   .contact textarea { resize:vertical; min-height:96px; }
-  .hero h1 { font-size:clamp(34px, 6vw, 58px); line-height:1.25; margin:18px 0 16px; font-weight:900; letter-spacing:-.5px; max-width:900px; }
+  .hero h1 { font-size:clamp(32px, 4.4vw, 54px); line-height:1.25; margin:18px 0 16px; font-weight:900; letter-spacing:-.5px; max-width:900px; }
   .hero p.lead { font-size:clamp(18px, 2.4vw, 21px); color:var(--muted); max-width:720px; margin:0 0 28px; }
   .hero .actions { display:flex; flex-wrap:wrap; gap:12px; }
   .hero .note { margin-top:14px; font-size:14px; color:var(--muted); }
@@ -445,29 +466,43 @@ export function renderLandingPage(): string {
     </article>`;
   }).join("");
 
-  const orbitItems = sectors.slice(0, 6).map((sector, index, list) =>
-    `<i class="orb" style="--a:${Math.round(index * 360 / list.length)}deg;--accent:${accentOf(sector.code)}"><span>${sectorGlyph(sector.code)}</span></i>`).join("");
+  const heroChips = sectors.slice(0, 6).map(sector =>
+    `<a href="#sectors" style="--accent:${accentOf(sector.code)}"><span aria-hidden="true">${sectorGlyph(sector.code)}</span>${escapeHtml(sector.nameAr)}</a>`).join("");
 
   const body = `
 <div class="wrap">
   <section class="hero">
     <div class="hero-copy">
     <span class="eyebrow">لكل مؤسسة — عيادة، مكتب، متجر، شركة، مدرسة</span>
-    <h1>موظفوك يعرفون كيف يُنجَز العمل.<br>نهج يتعلّمه منهم، ثم يُنجزه معهم.</h1>
+    <h1>موظفوك يعرفون كيف يُنجَز العمل.<br><span class="hl">نهج يتعلّمه منهم،</span> ثم يُنجزه معهم.</h1>
     <p class="lead">نهج نظامٌ عربيّ يراقب كيف يعمل فريقك، ويحوّل خبرته إلى إجراءاتٍ مكتوبة، ثم يتدرّب عليها حتى يُثبت أنه يُتقنها — ولا ينفّذ إلا ما أذنتَ له به، ويطلب موافقتك في كل قرارٍ حسّاس.</p>
     <div class="actions">
       <a class="btn primary" href="#contact">اطلب عرضاً توضيحياً</a>
       <a class="btn ios-hide" href="/pricing">الباقات والأسعار</a>
     </div>
     <div class="note">نعرضه عليك على مثالٍ من قطاعك، ثم نُعِدّ مؤسستك ونبدأ${from ? `<span class="ios-hide"> · الباقات تبدأ من ${escapeHtml(from)} شهرياً</span>` : ""}<span class="ios-only"> · تُرتَّب الباقات مع مؤسستك. <span lang="en" dir="ltr">Plans are arranged with your organisation.</span></span></div>
+    <div class="hero-sec"><small>مبنيّ لقطاعك</small><div>${heroChips}</div></div>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="orbit">
-        <div class="orbit-glow"></div>
-        <div class="orbit-ring"></div><div class="orbit-ring inner"></div>
-        <div class="orbit-spin">${orbitItems}</div>
-        <div class="orbit-core">${MARK}</div>
-      </div>
+    <div class="hero-visual">
+      <figure class="pv" aria-label="معاينة توضيحية لواجهة نهج — مثال، لا بيانات حقيقية">
+        <span class="pv-flag">معاينة توضيحية · مثال</span>
+        <div class="pv-panel">
+          <div class="pv-head"><div><small>مثال توضيحي</small><b>عيادة الشفاء</b></div><span class="pv-live">معاينة</span></div>
+          <div class="pv-trust" aria-hidden="true"><svg class="pv-gauge" viewBox="0 0 270 270" aria-hidden="true" focusable="false"><defs><linearGradient id="pvg" x1="0" x2="1"><stop offset="0" stop-color="var(--moss)" stop-opacity=".25"/><stop offset="1" stop-color="var(--moss)"/></linearGradient></defs><path d="M66.3 203.7A97.2 97.2 0 1 1 203.7 203.7" fill="none" stroke="var(--pv-track)" stroke-width="6" stroke-linecap="round"/><path d="M66.3 203.7A97.2 97.2 0 0 1 203.7 66.3" fill="none" stroke="url(#pvg)" stroke-width="6" stroke-linecap="round"/><g stroke="var(--pv-tick)"><line x1="54.8" y1="215.2" x2="48.1" y2="221.9" stroke-width="1.6" opacity="0.9"/><line x1="45.9" y1="205.2" x2="41.7" y2="208.5" stroke-width="0.8" opacity="0.55"/><line x1="38.3" y1="194.3" x2="33.7" y2="197.1" stroke-width="0.8" opacity="0.55"/><line x1="32.0" y1="182.5" x2="27.1" y2="184.7" stroke-width="0.8" opacity="0.55"/><line x1="27.2" y1="170.0" x2="22.0" y2="171.7" stroke-width="0.8" opacity="0.55"/><line x1="23.8" y1="157.1" x2="18.5" y2="158.2" stroke-width="0.8" opacity="0.55"/><line x1="21.9" y1="143.9" x2="16.6" y2="144.3" stroke-width="0.8" opacity="0.55"/><line x1="21.7" y1="130.5" x2="16.3" y2="130.3" stroke-width="0.8" opacity="0.55"/><line x1="23.0" y1="117.3" x2="17.7" y2="116.4" stroke-width="0.8" opacity="0.55"/><line x1="25.9" y1="104.2" x2="20.7" y2="102.8" stroke-width="0.8" opacity="0.55"/><line x1="30.2" y1="91.6" x2="21.5" y2="88.0" stroke-width="1.6" opacity="0.9"/><line x1="36.1" y1="79.6" x2="31.3" y2="77.0" stroke-width="0.8" opacity="0.55"/><line x1="43.3" y1="68.3" x2="38.9" y2="65.2" stroke-width="0.8" opacity="0.55"/><line x1="51.7" y1="58.0" x2="47.8" y2="54.4" stroke-width="0.8" opacity="0.55"/><line x1="61.4" y1="48.8" x2="57.8" y2="44.7" stroke-width="0.8" opacity="0.55"/><line x1="72.0" y1="40.7" x2="69.0" y2="36.2" stroke-width="0.8" opacity="0.55"/><line x1="83.5" y1="34.0" x2="81.1" y2="29.1" stroke-width="0.8" opacity="0.55"/><line x1="95.8" y1="28.6" x2="93.9" y2="23.5" stroke-width="0.8" opacity="0.55"/><line x1="108.5" y1="24.7" x2="107.3" y2="19.5" stroke-width="0.8" opacity="0.55"/><line x1="121.7" y1="22.4" x2="121.0" y2="17.0" stroke-width="0.8" opacity="0.55"/><line x1="135.0" y1="21.6" x2="135.0" y2="12.2" stroke-width="1.6" opacity="0.9"/><line x1="148.3" y1="22.4" x2="149.0" y2="17.0" stroke-width="0.8" opacity="0.55"/><line x1="161.5" y1="24.7" x2="162.7" y2="19.5" stroke-width="0.8" opacity="0.55"/><line x1="174.2" y1="28.6" x2="176.1" y2="23.5" stroke-width="0.8" opacity="0.55"/><line x1="186.5" y1="34.0" x2="188.9" y2="29.1" stroke-width="0.8" opacity="0.55"/><line x1="198.0" y1="40.7" x2="201.0" y2="36.2" stroke-width="0.8" opacity="0.55"/><line x1="208.6" y1="48.8" x2="212.2" y2="44.7" stroke-width="0.8" opacity="0.55"/><line x1="218.3" y1="58.0" x2="222.2" y2="54.4" stroke-width="0.8" opacity="0.55"/><line x1="226.7" y1="68.3" x2="231.1" y2="65.2" stroke-width="0.8" opacity="0.55"/><line x1="233.9" y1="79.6" x2="238.7" y2="77.0" stroke-width="0.8" opacity="0.55"/><line x1="239.8" y1="91.6" x2="248.5" y2="88.0" stroke-width="1.6" opacity="0.9"/><line x1="244.1" y1="104.2" x2="249.3" y2="102.8" stroke-width="0.8" opacity="0.55"/><line x1="247.0" y1="117.3" x2="252.3" y2="116.4" stroke-width="0.8" opacity="0.55"/><line x1="248.3" y1="130.5" x2="253.7" y2="130.3" stroke-width="0.8" opacity="0.55"/><line x1="248.1" y1="143.9" x2="253.4" y2="144.3" stroke-width="0.8" opacity="0.55"/><line x1="246.2" y1="157.1" x2="251.5" y2="158.2" stroke-width="0.8" opacity="0.55"/><line x1="242.8" y1="170.0" x2="248.0" y2="171.7" stroke-width="0.8" opacity="0.55"/><line x1="238.0" y1="182.5" x2="242.9" y2="184.7" stroke-width="0.8" opacity="0.55"/><line x1="231.7" y1="194.3" x2="236.3" y2="197.1" stroke-width="0.8" opacity="0.55"/><line x1="224.1" y1="205.2" x2="228.3" y2="208.5" stroke-width="0.8" opacity="0.55"/><line x1="215.2" y1="215.2" x2="221.9" y2="221.9" stroke-width="1.6" opacity="0.9"/></g><circle cx="203.7" cy="66.3" r="12.2" fill="var(--moss)" opacity=".18"/><circle cx="203.7" cy="66.3" r="5.4" fill="var(--moss)"/></svg><div class="pv-val"><small>مستوى الثقة</small><b>4<span>/6</span></b><em>يُنجز بموافقتك</em></div></div>
+          <div class="pv-lv" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></div>
+          <div class="pv-lvl" aria-hidden="true"><span>يراقب</span><span>يقترح</span><span>يُنجز وحده</span></div>
+          <div class="pv-rows">
+            <div class="pv-row"><i aria-hidden="true">✎</i><div><b>تعلّم «حجز موعد»</b><small>من موظفة الاستقبال · الأحد</small></div><em>41 مرة</em></div>
+            <div class="pv-row"><i aria-hidden="true">✓</i><div><b>أتقن «مطالبة تأمين»</b><small>بلا أخطاء في 12 محاولة</small></div><em>ارتقى</em></div>
+          </div>
+        </div>
+        <div class="pv-ap">
+          <div class="pv-ah"><span class="pv-dot" aria-hidden="true"></span>بانتظار موافقتك</div>
+          <b>استرجاع مبلغ لمريض</b><small>قرار حسّاس · السياسة تتطلب إذنك</small>
+          <div class="pv-ab" aria-hidden="true"><span class="y">وافق</span><span class="n">ارفض</span><span class="w">لماذا؟</span></div>
+        </div>
+        <figcaption class="pv-cap">مثال توضيحي للواجهة — الأزرار هنا للعرض فقط.</figcaption>
+      </figure>
     </div>
   </section>
 
