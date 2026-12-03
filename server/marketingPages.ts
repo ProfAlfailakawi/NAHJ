@@ -317,6 +317,15 @@ const LANDING_STYLE = `
     .hero { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:48px; }
   }
   @media (max-width:900px) { .hero { grid-template-columns:1fr; padding-top:40px; } .hero-visual { order:2; } }
+  /* iPhone Duo نصف مفتوح كتاباً طولياً (640–720 × ≥760، انظر docs/IPHONE-DUO-FINAL-ACCEPTANCE.md): البطل صفحتان وكعبٌ 32px في المنتصف فلا يقطع المفصلَ نصٌّ. */
+  @media screen and (min-width:640px) and (max-width:720px) and (min-height:760px) and (orientation:portrait) {
+    body main > .wrap:has(> .hero), body .wrap:has(> .hero) { padding-left:16px; padding-right:16px; }
+    .hero { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:32px; align-items:start; }
+    .hero-visual { order:0; }
+    .hero h1 { font-size:28px; } .hero p.lead { font-size:16px; } .hero .actions .btn { flex:1 1 100%; padding-inline:12px; }
+    .pv { padding-inline:0; } .pv-flag { inset-inline-start:0; } .pv-panel { padding:20px 16px 56px !important; } .pv-ap { inset-inline-end:0; padding:14px 16px; }
+    .pv-row em { display:none; }
+  }
   .hero .eyebrow { display:inline-block; font-size:14px; font-weight:800; color:#276b56; background:var(--moss-soft); padding:6px 12px; border-radius:999px; }
   @media (min-width:700px) and (max-height:700px) { .hero { padding-block:36px 16px; } .hero h1 { font-size:clamp(32px, 4.6vw, 46px) !important; margin:12px 0 10px !important; } }
   .contact textarea { resize:vertical; min-height:96px; }
