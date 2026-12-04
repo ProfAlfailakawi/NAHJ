@@ -1584,3 +1584,22 @@ main p, main h1, main h2, main h3, main h4, main strong, main small, main li, ma
 @keyframes noticePaveLtr{0%{transform:translateX(0);background:var(--amber)}60%,100%{transform:translateX(18px);background:#7fc4a8}}
 @media(max-width:900px){.nahj-updating-notice{inset-inline:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:none}}
 @media(prefers-reduced-motion:reduce){.nahj-updating-notice,.nahj-updating-notice:after{animation:none}.nahj-updating-notice:after{transform:translateX(-9px)}[dir="ltr"].nahj-updating-notice:after{transform:translateX(9px)}}
+
+/* ==== تمريرة الصفحات 2026-12 ==============================================
+ * «حساب جديد»: قاعدة `.accounts-create .field{flex:1 1 180px}` أقوى من
+ * `.accounts-password-field`، فيضيق حقل كلمة المرور إلى 256px ويدفع زرَّي
+ * الإظهار و«توليد» خارجه فوق حقل «الدور» (و«توليد» مقصوص في 40px). */
+.accounts-create .accounts-password-field{flex:1 1 320px}
+.accounts-password-row input{min-width:0}
+.accounts-password-row button{flex:0 0 auto;white-space:nowrap}
+/* قائمة «الدور» في بطاقة كل حساب ورثت حدّاً أبيض شفافاً من الثيم الداكن القديم
+   فتبدو نصاً عائماً بلا حقل؛ تأخذ الآن حدّ حقول «حساب جديد» نفسه. والأيقونة لا تنكمش. */
+.accounts-controls select{border:1px solid var(--line-strong);background:var(--white)}
+.accounts-controls button{justify-content:center}
+.accounts-controls svg{flex:0 0 auto}
+/* بطاقة الحساب على الهاتف: زر «إنهاء الجلسات» (أيقونة فقط) كان وحيداً في نصف صفٍّ؛
+   يجلس الآن بجانب «تعليق» و«كلمة مؤقتة» في صفٍّ واحد. */
+@media screen and (max-width:620px){
+  .accounts-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px}
+  .accounts-password-row button{flex:1 1 0}
+}
