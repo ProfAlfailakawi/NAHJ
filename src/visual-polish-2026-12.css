@@ -1,0 +1,293 @@
+/*
+ * الصقل البصري — ديسمبر 2026 (عرضٌ فقط، يُحمَّل آخر الطبقات).
+ * من ملاحظات التدقيق البصري: رأس الهاتف المضغوط، زرّ الطوارئ الهادئ، نصٌّ مقروء للفقرات،
+ * تسطيح البطاقة داخل البطاقة، و«نبض اليوم» مع دائرة الأطلس على الهاتف.
+ */
+
+:root {
+  /* وجهٌ للنص الجاري: الخط الكوفي (Cairo) يبقى للعناوين والأرقام، والفقرات بخط النظام العربي الأوضح. */
+  --text-face: system-ui, -apple-system, "SF Arabic", "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, sans-serif;
+  --text-strong: color-mix(in srgb, var(--ink) 78%, var(--paper));
+  --orb-low: var(--moss);
+  --orb-med: var(--amber);
+  --orb-high: var(--rose);
+  --orb-empty: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* ── 4. الفقرات: وجهٌ مقروء ووزنٌ عادي وتباينٌ أقوى ── */
+.page-heading p,
+.content-stage p:not([class*="dna"]),
+.approval-object > p,
+.decision-record p,
+.signal-note,
+.pulse-card p,
+.decision-muted {
+  font-family: var(--text-face);
+  font-weight: 450;
+  color: var(--text-strong);
+  letter-spacing: 0;
+}
+.page-heading p { line-height: 1.65; }
+
+/* ── 8. «اعتمد ونفّذ» زرٌّ أساسي واضح، حتى وهو ينتظر السبب ── */
+.approval-actions button.approve {
+  background: var(--moss-dark, #205d4b);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--moss) 30%, transparent);
+  flex-wrap: wrap;
+  row-gap: 0;
+  line-height: 1.2;
+}
+:root[data-theme="dark"] .approval-actions button.approve { background: var(--moss); color: #0d1f19; }
+.approval-actions button.approve:disabled,
+.approval-actions button.approve.needs-reason { opacity: 1; filter: saturate(.75); box-shadow: none; }
+.approval-actions button.approve .approve-need { flex-basis: 100%; font-size: 13px; font-weight: 600; opacity: .9; }
+.approval-actions button.approve.needs-reason { min-height: 52px; }
+
+/* ── 2. زرّ الطوارئ: في متناول اليد، لكنه ليس أعلى ما في الشاشة ── */
+@media (max-width: 1023px) {
+  .emergency-fab:not(.paused) {
+    background: var(--white);
+    color: var(--rose-ink, #a8392d);
+    border: 1px solid color-mix(in srgb, var(--rose) 38%, var(--line));
+    box-shadow: 0 6px 18px rgba(16, 37, 31, .12);
+  }
+  .emergency-fab:not(.paused):active { background: var(--rose-soft); }
+  :root[data-theme="dark"] .emergency-fab:not(.paused) { background: var(--paper-2, #1b1a15); color: var(--rose-ink); }
+}
+
+/* ── 1. رأس الهاتف: العنوان والسطر الشارح والإجراء في كتلةٍ قصيرة ── */
+@media (max-width: 700px) {
+  .content-stage .page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 2px 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+  }
+  .content-stage .page-heading .eyebrow { margin-bottom: 2px; font-size: 13px; }
+  .content-stage .page-heading h1 { font-size: 24px; line-height: 1.2; letter-spacing: -.02em; }
+  .content-stage .page-heading p {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .content-stage .page-heading > .shrink-0 { align-self: start; margin-top: 18px; }
+  .content-stage .page-heading > .shrink-0 .btn-primary,
+  .content-stage .page-heading > .shrink-0 > button {
+    width: auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    font-size: 14px;
+    box-shadow: none;
+  }
+
+  /* شريط العرض: صفٌّ واحد بأزرارٍ مسمّاة */
+  .demo-banner[role="region"] {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 12px;
+  }
+  .demo-banner[role="region"] > svg { width: 16px; }
+  .demo-banner[role="region"] > p { display: none !important; }
+  .demo-banner[role="region"] .demo-banner-switch { flex: 1 1 auto !important; min-width: 0; }
+  .demo-banner[role="region"] .demo-banner-switch label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .demo-banner[role="region"] .demo-banner-switch select { height: 44px; min-width: 0; width: 100%; font-size: 14px; }
+  .demo-banner[role="region"] > button {
+    width: auto !important;
+    min-width: 44px;
+    height: 44px !important;
+    padding: 0 10px !important;
+    gap: 4px !important;
+    flex: none !important;
+    margin: 0 !important;
+  }
+  .demo-banner[role="region"] > button svg { width: 15px !important; }
+  .demo-banner[role="region"] > button span[data-short] {
+    position: static !important; width: auto !important; height: auto !important; clip: auto !important;
+    overflow: visible !important; white-space: nowrap;
+    font-size: 0;
+  }
+  .demo-banner[role="region"] > button span[data-short]::after { content: attr(data-short); font-size: 13px; font-weight: 700; }
+
+  /* مساحةٌ تحت المحتوى بقدر الشريط السفلي والمنطقة الآمنة: لا شيء يختبئ تحته */
+  .content-stage { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* ── 5. تسطيح: لا بطاقة داخل بطاقة داخل بطاقة ── */
+  .impact-metrics .impact-metric,
+  .signal-quads .signal-mini,
+  .sub-stats > * {
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .signal-quads { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0 !important; border-top: 1px solid var(--line); padding-top: 10px; }
+  .signal-quads .signal-mini { padding: 4px 6px !important; text-align: center; min-height: 0 !important; }
+  .signal-quads .signal-mini + .signal-mini { border-inline-start: 1px solid var(--line) !important; }
+  .impact-metrics { display: grid !important; grid-template-columns: 1fr !important; gap: 0 !important; }
+  .impact-metrics .impact-metric { min-height: 0 !important; padding: 12px 4px !important; }
+  .impact-metrics .impact-metric + .impact-metric { border-top: 1px solid var(--line) !important; }
+
+  /* «اليوم»: إحصاءات أربع في شريطٍ واحد بدل شبكة 2×2 */
+  .pulse-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .pulse-stats .stat-tile { min-height: 0 !important; padding: 10px 8px !important; border-radius: var(--r-md) !important; box-shadow: none !important; }
+  .pulse-stats .stat-tile::after { display: none; }
+  .pulse-stats .stat-tile > strong { font-size: 17px !important; line-height: 1.2; letter-spacing: -.01em; }
+  .memory-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0 !important; border-block: 1px solid var(--line); }
+  .memory-strip .memory-glyph { display: grid; grid-template-columns: 1fr !important; justify-items: center; text-align: center; background: none !important; border: 0 !important; border-radius: 0 !important; min-height: 0 !important; padding: 10px 4px !important; }
+  .memory-strip .memory-glyph + .memory-glyph { border-inline-start: 1px solid var(--line) !important; }
+  .memory-strip .memory-glyph > span { display: none !important; }
+  .memory-strip .memory-bar-wrap { grid-column: 1 / -1; padding-top: 10px; }
+  .pulse-stats .stat-icon { display: none; }
+  .pulse-stats .stat-top { font-size: 13px; letter-spacing: 0; }
+
+  /* البطاقة القديمة «إشارة تحتاجك» يحلّ محلّها «نبض اليوم» على الهاتف */
+  .decision-deck.is-pulsed { display: none; }
+
+  /* ── 8. مرشّح السجل: خمس خانات بلا خانة يتيمة ── */
+  .dna-seg.audit-kinds { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .dna-seg.audit-kinds .dna-segb { grid-column: span 2; }
+  .dna-seg.audit-kinds .dna-segb:nth-child(-n+2) { grid-column: span 3; }
+}
+
+/* ── 8. «المزيد»: مجموعاتٌ بأسمائها وهرمٌ في الوزن ── */
+.mobile-sheet-group + .mobile-sheet-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mobile-sheet-group h3 { margin: 0 4px 6px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+.mobile-sheet-group .mobile-sheet-grid { margin: 0; }
+.mobile-sheet-group .mobile-sheet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.mobile-sheet-group .mobile-sheet-grid button { min-height: 68px; padding: 8px 2px; gap: 4px; font-size: 13px; }
+.mobile-sheet-group.group-core .mobile-sheet-grid button { min-height: 76px; font-size: 14px; }
+.mobile-sheet-group.group-core .mobile-sheet-grid button { color: var(--ink); }
+.mobile-sheet-group.group-core .mobile-sheet-grid button svg { color: var(--moss-text, var(--moss)); }
+.mobile-sheet-group.group-operate .mobile-sheet-grid button svg { color: var(--sky); }
+.mobile-sheet-group.group-govern .mobile-sheet-grid button,
+.mobile-sheet-group.group-owner .mobile-sheet-grid button { min-height: 60px; color: var(--text-strong); font-weight: 600; }
+.mobile-sheet-group.group-govern .mobile-sheet-grid button svg,
+.mobile-sheet-group.group-owner .mobile-sheet-grid button svg { color: var(--muted); width: 18px; height: 18px; }
+.mobile-sheet-group.group-owner .mobile-sheet-grid button svg { color: var(--violet); }
+.mobile-sheet-group .mobile-sheet-grid button.active,
+.mobile-sheet-group .mobile-sheet-grid button.active svg { color: #fff !important; }
+.mobile-sheet-help {
+  margin-top: 10px; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: transparent; color: var(--muted); font-weight: 700; font-size: 14px;
+}
+.mobile-sheet-help svg { width: 16px; }
+.mobile-sheet { max-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ── 6. سطح المكتب: أسماء الكواكب سطران ومساحة أقلّ فراغاً ── */
+.living-atlas .planet-name { paint-order: stroke; stroke: var(--white); stroke-width: 4px; stroke-linejoin: round; }
+@media (min-width: 1024px) {
+  .impact-layout { align-items: start; }
+  .weekly-visual .bars { min-height: 220px; }
+}
+
+/* ════════ «نبض اليوم» ════════ */
+.pulse-deck { margin: 0 0 16px; }
+.pulse-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.pulse-head em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--moss-text, var(--moss)); }
+.pulse-head strong { font-size: 14px; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.pulse-deck.is-empty .pulse-head { padding: 14px 16px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--moss) 8%, var(--white)); }
+.pulse-progress { display: flex; gap: 4px; margin-bottom: 12px; }
+.pulse-progress i { flex: 1; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); transition: background-color .3s; }
+.pulse-progress i.done { background: var(--moss); }
+.pulse-progress i.now { background: color-mix(in srgb, var(--moss) 55%, transparent); }
+.pulse-stack { position: relative; padding-bottom: 14px; }
+.pulse-card {
+  border-radius: 24px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -18px rgba(16, 37, 31, .28);
+}
+.pulse-card.ghost { position: absolute; inset-inline: 14px; top: 10px; bottom: 4px; z-index: 0; opacity: .7; }
+.pulse-card.ghost.g2 { inset-inline: 28px; top: 20px; bottom: 0; opacity: .4; }
+.pulse-card.top {
+  position: relative; z-index: 1; padding: 18px 18px 16px; touch-action: pan-y; user-select: none;
+  transition: transform .26s var(--ease), opacity .26s var(--ease);
+  --strip: var(--moss);
+  outline: none;
+}
+.pulse-card.top::before { content: ""; position: absolute; top: 0; inset-inline: 22px; height: 4px; border-radius: 0 0 4px 4px; background: var(--strip); }
+.pulse-card.top:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 45%, transparent), 0 18px 40px -18px rgba(16, 37, 31, .28); }
+.pulse-card.top.risk-medium { --strip: var(--amber); }
+.pulse-card.top.risk-high, .pulse-card.top.risk-critical { --strip: var(--rose); }
+.pulse-card.top.signal { --strip: var(--sky); }
+.pulse-kind { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pulse-kind svg { width: 15px; height: 15px; }
+.pulse-card h3 { margin: 8px 0 6px; font-size: 19px; line-height: 1.35; font-weight: 800; color: var(--ink); }
+.pulse-card p { margin: 0; font-size: 15px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pulse-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pulse-chips span { padding: 4px 10px; border-radius: var(--r-pill); font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--text-strong); }
+.pulse-chips .risk-chip.risk-low { background: var(--mint); color: var(--moss-text, var(--moss-dark)); }
+.pulse-chips .risk-chip.risk-medium { background: var(--amber-soft); color: var(--amber-ink, #8a5a17); }
+.pulse-chips .risk-chip.risk-high, .pulse-chips .risk-chip.risk-critical { background: var(--rose-soft); color: var(--rose-ink, #a8392d); }
+.pulse-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 16px; }
+.pulse-btn {
+  min-height: 48px; padding: 0 16px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px; color: var(--ink); cursor: pointer;
+}
+.pulse-btn svg { width: 16px; height: 16px; }
+.pulse-btn.primary { background: var(--moss-dark, #205d4b); color: #fff; border-color: transparent; }
+:root[data-theme="dark"] .pulse-btn.primary { background: var(--moss); color: #0d1f19; }
+.pulse-stamp {
+  position: absolute; top: 14px; padding: 4px 10px; border-radius: var(--r-sm); font-size: 13px; font-weight: 800;
+  border: 2px solid currentColor; opacity: 0; transition: opacity .15s; pointer-events: none; background: var(--white);
+}
+/* السحب يميناً يُظهر الختم في اليسار (والعكس)، أياً كان اتجاه اللغة. */
+.pulse-stamp.open { left: 14px; color: var(--moss); }
+.pulse-stamp.later { right: 14px; color: var(--muted); }
+.pulse-card.intent-open .pulse-stamp.open, .pulse-card.intent-later .pulse-stamp.later { opacity: 1; }
+.pulse-hint { margin: 2px 0 0; font-size: 13px !important; color: var(--muted) !important; text-align: center; }
+.pulse-done { padding: 22px 16px; border-radius: 24px; background: color-mix(in srgb, var(--moss) 8%, var(--white)); display: grid; justify-items: center; gap: 8px; text-align: center; }
+.pulse-done > svg { width: 28px; height: 28px; color: var(--moss); }
+.pulse-done p { margin: 0; }
+
+/* ════════ دائرة الأطلس ════════ */
+.atlas-orb {
+  width: 100%; margin: 0 0 16px; padding: 22px 16px 16px; border-radius: var(--r-xl); border: 1px solid var(--line);
+  background: radial-gradient(70% 60% at 50% 40%, color-mix(in srgb, var(--moss) 9%, var(--white)), var(--white));
+  display: grid; justify-items: center; gap: 12px; cursor: pointer; color: var(--ink);
+}
+.orb-ring {
+  position: relative; width: 176px; height: 176px; border-radius: 50%; display: grid; place-items: center;
+  animation: orbBreathe 6s ease-in-out infinite;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--moss) 6%, transparent), 0 0 0 22px color-mix(in srgb, var(--moss) 3%, transparent);
+}
+.orb-core {
+  width: 142px; height: 142px; border-radius: 50%; background: var(--ink-bg); color: #fff;
+  display: grid; place-items: center; align-content: center; gap: 0; text-align: center;
+}
+.orb-core svg { width: 20px; height: 20px; opacity: .8; }
+.orb-core b { font-size: 38px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+.orb-core small { font-size: 13px; font-weight: 700; opacity: .85; }
+.orb-waiting {
+  position: absolute; top: 8px; inset-inline-end: 8px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px;
+  background: var(--amber); color: #2b1d07; font-weight: 800; font-size: 15px; display: grid; place-items: center;
+  border: 3px solid var(--white);
+}
+.orb-legend { display: flex; gap: 14px; font-size: 13px; font-weight: 700; color: var(--text-strong); }
+.orb-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.orb-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.orb-legend i.l { background: var(--orb-low); } .orb-legend i.m { background: var(--orb-med); } .orb-legend i.h { background: var(--orb-high); }
+.orb-cta { font-size: 13px; font-weight: 700; color: var(--moss-text, var(--moss)); }
+.atlas-orb.is-paused .orb-ring { animation: none; filter: grayscale(.6); }
+.atlas-fold {
+  display: block; margin: -6px auto 16px; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong); background: var(--white); color: var(--ink); font-weight: 700; font-size: 14px;
+}
+@keyframes orbBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-ring { animation: none; }
+  .pulse-card.top, .pulse-progress i { transition: none !important; }
+}

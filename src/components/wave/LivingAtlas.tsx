@@ -162,7 +162,12 @@ export function LivingAtlas({ ar, skills, workItems, approvals, audit, paused = 
               {p.waiting > 0 && <circle className="planet-glow" r={p.r + 10} />}
               <circle className="planet-body" r={p.r} />
               <text className="planet-runs" y={geo.runs * 0.35} fontSize={geo.runs} textAnchor="middle">{p.skill.usageCount ?? 0}</text>
-              <text className="planet-name" y={p.r + 17} textAnchor="middle">{shorten(ar ? dataText(p.skill.name, ar) : (p.skill.nameEn || p.skill.name), geo === TALL ? 12 : 18)}</text>
+              <text className="planet-name" y={p.r + 17} textAnchor="middle">{(() => {
+                /* سطران بدل البتر: الاسم الكامل يُقرأ على سطح المكتب، والاسم الكامل في <title> دائماً. */
+                const full = ar ? dataText(p.skill.name, ar) : (p.skill.nameEn || p.skill.name);
+                const lines = wrapLabel(full, geo === TALL ? 12 : 16);
+                return <>{lines.map((ln, li) => <tspan key={li} x={0} dy={li ? "1.15em" : 0}>{ln}</tspan>)}<title>{full}</title></>;
+              })()}</text>
               <title>{`${ar ? p.skill.name : p.skill.nameEn || p.skill.name} — ${ar ? "تشغيل" : "runs"}: ${p.skill.usageCount ?? 0}`}</title>
             </g>
           ))}
@@ -206,4 +211,12 @@ export function LivingAtlas({ ar, skills, workItems, approvals, audit, paused = 
   );
 }
 
+function wrapLabel(s: string, max: number): string[] {
+  if (s.length <= max) return [s];
+  const words = s.split(/\s+/); let a = "";
+  for (const w of words) { if ((a + " " + w).trim().length > max && a) break; a = (a + " " + w).trim(); }
+  if (!a) a = s.slice(0, max);
+  const rest = s.slice(a.length).trim();
+  return [a, shorten(rest, max)];
+}
 function shorten(s: string, max: number) { return s.length > max ? `${s.slice(0, max - 1)}…` : s; }
