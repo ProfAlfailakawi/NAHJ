@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { ApprovalRequest, AuditEvent, LearningProposal, Organization, Skill, WorkItem } from "../../types";
 import { LivingAtlas } from "../wave/LivingAtlas";
+import { AtlasOrb, PulseDeck, useCompact } from "../wave/TodayPulse";
 import { DnaSegmented } from "../dna";
 import type { SectionId } from "../Shell";
 import { workStepText, workSteps } from "./WorkView";
@@ -55,6 +56,9 @@ export function TodayView({ lang, organization, onNavigate, approvals, proposals
   const [orbitOpen, setOrbitOpen] = React.useState(false);
   /* الأطلس الحي يجمع الخريطتين في مشهدٍ واحد؛ خريطة الأقسام باقية بزرّ واحد بمداخلها كلها. */
   const [mapMode, setMapMode] = React.useState<"atlas"|"sections">("atlas");
+  /* على الهاتف: «نبض اليوم» أولاً، والأطلس دائرةٌ واحدة تُفتح بلمسة. */
+  const compact = useCompact();
+  const [atlasOpen, setAtlasOpen] = React.useState(false);
   const open = proposals.filter(p=>p.status==="pending");
   const active = workItems.filter(w=>w.state!=="completed").slice(0,3);
   const conflictCount = open.filter(p=>p.type==="conflict"||p.type==="process_drift").length;
@@ -87,15 +91,20 @@ export function TodayView({ lang, organization, onNavigate, approvals, proposals
         ]}/>
       )}
 
+      {compact && workItems.length > 0 && <PulseDeck ar={ar} approvals={approvals} proposals={proposals} onApproval={onApproval} onNavigate={onNavigate}/>}
+
       {/* خريطة التطبيق: إضافةٌ للعرض فقط، وخريطة الذاكرة أدناه كما كانت. */}
       <DnaSegmented className="atlas-switch" ariaLabel={ar?"طريقة عرض الخريطة":"Map view"} value={mapMode} onChange={setMapMode}
         options={[{value:"atlas",label:ar?"الأطلس الحي":"Living atlas"},{value:"sections",label:ar?"خريطة الأقسام":"Sections map"}]}/>
-      {mapMode==="atlas"
+      {mapMode==="atlas" && compact && !atlasOpen
+        ? <AtlasOrb ar={ar} workItems={workItems} approvals={approvals} paused={paused} onOpen={()=>setAtlasOpen(true)}/>
+        : mapMode==="atlas"
         ? <LivingAtlas ar={ar} skills={skills} workItems={workItems} approvals={approvals} audit={audit} paused={paused} onNavigate={onNavigate} onApproval={onApproval}/>
         : <AppHub ar={ar} onNavigate={onNavigate} documented={memory?.documentedSkills ?? 0} active={memory?.activeSkills ?? 0}
         pending={open.length} practice={practiceCount} workActive={workItems.filter(w=>w.state!=="completed").length}
         hours={todayMetrics?.hoursSavedThisMonth ?? organization.hoursSavedMonth} policies={policiesActive}
         singlePerson={memory?.singlePersonDependencies ?? 0} auditToday={todayMetrics?.auditEventsToday ?? 0}/>}
+      {compact && atlasOpen && mapMode==="atlas" && <button type="button" className="atlas-fold" onClick={()=>setAtlasOpen(false)}>{ar?"اطوِ الأطلس إلى دائرته":"Collapse the atlas"}</button>}
 
       <section className="hero-grid">
         <article className="brain-hero-wrap">
@@ -133,7 +142,7 @@ export function TodayView({ lang, organization, onNavigate, approvals, proposals
       </section>
 
       <section className="today-lower-grid">
-        <article className="decision-deck surface-strong">
+        <article className={`decision-deck surface-strong ${compact && workItems.length > 0 ? "is-pulsed" : ""}`}>
           <SectionTitle title={ar?"إشارة تحتاجك":"Needs you"} meta={`${approvals.length + open.length}`} icon={<ShieldCheck/>}/>
           <div className="decision-stack">
             {approvals.filter(a=>a.status==="pending").length===0&&open.length===0&&<p className="empty-note">{ar?"لا شيء ينتظرك الآن. ما يحتاج قرارك يظهر هنا.":"Nothing needs you right now."}</p>}

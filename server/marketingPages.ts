@@ -352,11 +352,22 @@ const LANDING_STYLE = `
   .sector a.try:hover { background:color-mix(in srgb, var(--accent) 10%, var(--card)); }
   .sector a.try:focus-visible { outline:3px solid var(--moss); outline-offset:2px; }
   .sector a.more { margin-top:auto; min-height:44px; padding-top:6px; display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:15.5px; color:var(--accent); text-decoration:none; }
-  .sector a.more::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+  /* إجراءٌ واحد واضح لكل بطاقة: «شاهده الآن» زرٌّ ممتلئ بلون القطاع، وطلب العرض رابطٌ هادئ بجانبه. */
+  .sector .acts { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:6px; }
+  .sector:has(a.try) a.more { margin-top:0; font-size:14px; font-weight:700; color:var(--muted); text-decoration:underline; text-underline-offset:4px; text-decoration-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+  .sector .acts a.try { background:var(--accent); color:#fff; border-color:transparent; box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 28%, transparent); }
+  .sector .acts a.try:hover { background:color-mix(in srgb, var(--accent) 86%, #000); }
+  /* تنويع التركيب: القطاع الأول بطاقةٌ عريضة بأمثلة بجانب الوصف، والبقية أبسط بلا خلفية متدرّجة. */
+  @media (min-width: 900px) {
+    .sectors .sector:first-child { grid-column:span 2; display:grid; grid-template-columns:1.1fr .9fr; column-gap:24px; align-content:start; }
+    .sectors .sector:first-child .head, .sectors .sector:first-child p { grid-column:1; }
+    .sectors .sector:first-child ul { grid-column:2; grid-row:1 / span 2; align-self:center; flex-direction:column; align-items:flex-start; }
+    .sectors .sector:first-child .acts { grid-column:1 / -1; }
+  }
+  .sectors .sector:nth-child(n+2) { background:var(--card); border-top:3px solid color-mix(in srgb, var(--accent) 60%, var(--line)); }
   .sector a.more svg { width:18px; height:18px; transition:transform .2s; }
   .sector:hover a.more svg { transform:translateX(-5px); }
-  .sector a.more:focus-visible { outline:none; }
-  .sector a.more:focus-visible::after { outline:3px solid var(--moss); outline-offset:2px; }
+  .sector a.more:focus-visible { outline:3px solid var(--moss); outline-offset:2px; border-radius:6px; }
   .steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; counter-reset:step; }
   .step { background:linear-gradient(180deg, color-mix(in srgb, var(--moss) 7%, var(--card)), var(--card) 55%); border:1px solid var(--line); border-radius:20px; padding:22px; box-shadow:0 12px 28px -22px var(--moss); }
   .step b { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:linear-gradient(145deg, var(--ink), color-mix(in srgb, var(--moss) 55%, var(--ink))); color:var(--bg); font-size:22px; font-weight:900; font-variant-numeric:lining-nums; box-shadow:0 8px 18px -8px var(--moss); margin-bottom:12px; }
@@ -470,8 +481,10 @@ export function renderLandingPage(): string {
         <div><h3>${escapeHtml(sector.nameAr)}</h3><div class="org">مثال: ${escapeHtml(sector.organizationName)}</div></div></div>
       <p>${escapeHtml(sector.descriptionAr)}</p>
       <ul aria-label="أمثلة على ما يتولّاه">${examples.map(example => `<li>${escapeHtml(example)}</li>`).join("")}</ul>
-      <a class="more" href="?sector=${encodeURIComponent(sector.code)}#contact" data-sector="${escapeHtml(sector.code)}" aria-label="اطلب عرضاً لقطاع ${escapeHtml(sector.nameAr)}">اطلب عرضاً لقطاعك ${ARROW}</a>
+      <div class="acts">
       ${tryEnabled ? `<a class="try" href="/try/${encodeURIComponent(sector.code)}" aria-label="شاهد تجربة قطاع ${escapeHtml(sector.nameAr)} الآن">شاهده الآن ${ARROW}</a>` : ""}
+      <a class="more" href="?sector=${encodeURIComponent(sector.code)}#contact" data-sector="${escapeHtml(sector.code)}" aria-label="اطلب عرضاً لقطاع ${escapeHtml(sector.nameAr)}">اطلب عرضاً ${tryEnabled ? "" : ARROW}</a>
+      </div>
     </article>`;
   }).join("");
 

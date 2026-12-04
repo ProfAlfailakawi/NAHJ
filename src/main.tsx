@@ -17,6 +17,7 @@ import './duo-beauty-5.css';
 import './responsive-2026-11.css';
 import './dock-motion.css';
 import './visual-wave.css';
+import './visual-polish-2026-12.css';
 import './duo-adaptive.css';
 import './duo-device.css';
 import {installDuoMarkers} from './lib/duo-markers';

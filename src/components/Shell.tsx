@@ -56,6 +56,13 @@ const nav: { id: SectionId; ar: string; en: string; icon: React.ElementType; gro
   { id: "partners", ar: "المسوّقون", en: "Partners", icon: HandCoins, group:"owner" },
 ];
 
+const SHEET_GROUPS: { id: "core"|"operate"|"govern"|"owner"; ar: string; en: string }[] = [
+  { id: "core", ar: "العقل", en: "Brain" },
+  { id: "operate", ar: "التشغيل", en: "Operate" },
+  { id: "govern", ar: "الحوكمة والإدارة", en: "Govern" },
+  { id: "owner", ar: "المالك", en: "Owner" },
+];
+
 /* الألقاب لا تُعدّ اسماً: «د. هيا ناصر» اسمها الأول «هيا». */
 const TITLE_WORDS = /^(د\.?|أ\.?|م\.?|أ\.د\.?|Dr\.?|Mr\.?|Mrs\.?|Ms\.?|Eng\.?)$/i;
 function firstName(name: string) {
@@ -246,12 +253,22 @@ export function Shell({
                 </div>
               </div>
               {onSearch && <button type="button" className="mobile-sheet-search" onClick={()=>{setMoreOpen(false);onSearch()}}><Search aria-hidden="true"/><span>{ar ? "ابحث في عقل المؤسسة" : "Search the company brain"}</span></button>}
-              <div className="mobile-sheet-grid">
-                {visibleNav.map(({id, icon:Icon, ar:a, en})=>(
-                  <button key={id} className={section===id?"active":""} onClick={()=>go(id)}><Icon/><span>{ar?a:en}</span></button>
-                ))}
-                {onHelp && <button onClick={()=>{setMoreOpen(false);onHelp()}}><CircleHelp/><span>{ar?"دليل سريع":"Quick guide"}</span></button>}
-              </div>
+              {/* مجموعاتٌ بأسمائها بدل ثمانية عشر مدخلاً بالوزن نفسه: الأساسي أكبر، والإدارة أهدأ. */}
+              {SHEET_GROUPS.map(g => {
+                const items = visibleNav.filter(item => item.group === g.id);
+                if (!items.length) return null;
+                return (
+                  <div key={g.id} className={`mobile-sheet-group group-${g.id}`}>
+                    <h3>{ar ? g.ar : g.en}</h3>
+                    <div className="mobile-sheet-grid">
+                      {items.map(({id, icon:Icon, ar:a, en})=>(
+                        <button key={id} className={section===id?"active":""} onClick={()=>go(id)} aria-current={section===id?"page":undefined}><Icon aria-hidden="true"/><span>{ar?a:en}</span></button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {onHelp && <button type="button" className="mobile-sheet-help" onClick={()=>{setMoreOpen(false);onHelp()}}><CircleHelp aria-hidden="true"/><span>{ar?"دليل سريع":"Quick guide"}</span></button>}
             </div>
           </div>
         )}

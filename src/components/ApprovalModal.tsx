@@ -137,7 +137,7 @@ export function ApprovalModal({ lang, approval, busy = false, onClose, onApprove
 
       <div className="approval-actions">
         <button type="button" disabled={busy} onClick={() => onTakeOver(approval.workItemId)}><Hand aria-hidden="true" />{ar ? "استلم الحالة" : "Take over"}</button>
-        <button type="button" disabled={busy || reasonMissing} className="approve" onClick={() => onApprove(approval.id, reason.trim())}><Check aria-hidden="true" />{ar ? "اعتمد ونفّذ" : "Approve & execute"}</button>
+        <button type="button" disabled={busy || reasonMissing} className={`approve ${reasonMissing ? "needs-reason" : ""}`} onClick={() => onApprove(approval.id, reason.trim())}><Check aria-hidden="true" />{ar ? "اعتمد ونفّذ" : "Approve & execute"}{reasonMissing && <small className="approve-need">{ar ? "اكتب السبب أولاً" : "Add a reason first"}</small>}</button>
       </div>
       <div className="reject-row">
         <button type="button" disabled={busy || reasonMissing} onClick={() => onReject(approval.id, reason.trim())}><X aria-hidden="true" />{ar ? "ارفض الطلب" : "Reject"}</button>

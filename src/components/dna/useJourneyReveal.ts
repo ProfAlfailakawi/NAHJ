@@ -243,7 +243,15 @@ export function usePlayOnView<T extends Element = HTMLElement>({ playKey, thresh
       { threshold: t },
     );
     io.observe(node);
-    return () => io.disconnect();
+    /*
+     * شبكة أمان: رسمٌ لم يُرَ يبقى فارغاً للأبد — في لقطة صفحة كاملة، في الطباعة، وفي
+     * WebView لا يُطلق IntersectionObserver (كان «نبض الأسبوع» و«توزيع المخاطر» فارغين).
+     * بعد مهلة قصيرة أو قبل الطباعة تُعرض الحالة النهائية بلا حركة.
+     */
+    const settle = () => { if (phaseRef.current === 'pre') { io.disconnect(); setPhase('final'); } };
+    const timer = window.setTimeout(settle, 2500);
+    window.addEventListener('beforeprint', settle);
+    return () => { io.disconnect(); window.clearTimeout(timer); window.removeEventListener('beforeprint', settle); };
   }, [playKey, threshold, go]);
 
   // The element was seen while held: start as soon as the hold is released.
