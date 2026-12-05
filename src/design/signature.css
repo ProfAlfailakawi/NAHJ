@@ -1,0 +1,17 @@
+/* «توقيع نهج» — last layer (presentation only). */
+
+/* One calm surface: the graph-paper grid behind every screen goes; the paper colour stays. */
+.ambient-canvas{background-image:none!important}
+
+/* The pause button stays where it is (same handler, same placement) but stops shouting:
+   a quiet surface with a red mark, solid red only while the autopilot is actually paused. */
+.emergency-fab:not(.paused){
+  background:var(--surface,#fff)!important;color:#b42318!important;
+  border:1px solid rgba(180,35,24,.28)!important;box-shadow:0 8px 22px -14px rgba(16,24,40,.35)!important;
+}
+
+/* Inside the Apple app the sections are a native tab bar / sidebar (NativeShell.swift). */
+html[data-native-shell] .mobile-dock,
+html[data-native-shell] .mobile-sheet-backdrop{display:none!important}
+html[data-native-shell] .emergency-fab{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;inset-inline-end:12px!important}
+html[data-native-shell="split"] .rail-nav{display:none!important}
