@@ -4,6 +4,7 @@ import { Activity, UserRoundCheck, BarChart3, Bell, BookOpenCheck, BrainCircuit,
 import { BrandLockup, NahjMark } from "./Brand";
 import type { Organization, User } from "../types";
 import { isAppleNativeShell } from "../lib/platform";
+import { publishNativeNav } from "../native/nativeNav";
 
 export type SectionId = "today" | "learn" | "teach" | "skills" | "practice" | "work" | "simulator" | "connections" | "analytics" | "control" | "audit" | "accounts" | "billing" | "owner" | "sectors" | "partners" | "partnerPortal" | "people";
 
@@ -97,6 +98,20 @@ export function Shell({
   const dockItems = visibleNav.slice(0, 4); /* أربعة مداخل + «المزيد»: ستة أزرار كانت تُزاحم أسماء «المهارات» و«التدرّب» في عرض 390px. */
   const moreActive = !dockItems.some(item => item.id === section);
   const go = (id: SectionId) => { setMoreOpen(false); onSection(id); };
+  /* تطبيق Apple (NativeShell.swift): الأقسام نفسها بمجموعاتها شريطَ تبويبات أصليًّا وشريطًا جانبيًّا؛ الاختيار ينادي onSection نفسها. */
+  const navKey = visibleNav.map(item => item.id).join(",");
+  const onSectionRef = React.useRef(onSection); onSectionRef.current = onSection;
+  const onSearchRef = React.useRef(onSearch); onSearchRef.current = onSearch;
+  React.useEffect(() => {
+    const SYM: Partial<Record<SectionId, string>> = { today: "waveform.path.ecg", learn: "sparkles", teach: "graduationcap", skills: "brain", practice: "book", work: "point.3.connected.trianglepath.dotted", simulator: "bubble.left.and.bubble.right", connections: "powerplug", analytics: "chart.bar", control: "checkmark.shield", people: "person.crop.circle.badge.checkmark", audit: "clock.arrow.circlepath", accounts: "person.2", billing: "creditcard", sectors: "building.2", owner: "crown", partners: "hands.sparkles" };
+    const tabs = new Set(visibleNav.slice(0, 4).map(item => item.id));
+    publishNativeNav(
+      { items: visibleNav.map(item => ({ id: item.id, label: ar ? item.ar : item.en, symbol: SYM[item.id] ?? "circle", tab: tabs.has(item.id), group: tabs.has(item.id) ? undefined : (() => { const g = SHEET_GROUPS.find(x => x.id === item.group); return g ? (ar ? g.ar : g.en) : undefined; })() })), active: section, themePref: null, search: Boolean(onSearch) },
+      { open: id => onSectionRef.current(id as SectionId), search: () => onSearchRef.current?.() },
+    );
+    return () => publishNativeNav(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navKey, section, ar, Boolean(onSearch)]);
   React.useEffect(() => {
     if (!moreOpen) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreOpen(false); };

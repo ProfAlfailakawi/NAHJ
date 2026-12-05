@@ -20,6 +20,7 @@ import './visual-wave.css';
 import './visual-polish-2026-12.css';
 import './duo-adaptive.css';
 import './duo-device.css';
+import './design/signature.css'; // «توقيع نهج»: keep last
 import {installDuoMarkers} from './lib/duo-markers';
 import {installDockMotion} from './lib/dockMotion';
 import {installInkTheme} from './lib/inkTheme';
