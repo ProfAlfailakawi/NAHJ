@@ -161,7 +161,7 @@ export const BASE_STYLE = `${FONT_FACE_CSS}
   footer .wrap { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:center; }
   footer nav { display:flex; flex-wrap:wrap; gap:4px 18px; }
   footer nav a { display:inline-flex; align-items:center; min-height:44px; }
-  footer a { text-decoration:none; font-weight:700; }
+  footer a { text-decoration:none; font-weight:700; display:inline-flex; align-items:center; min-height:32px; color:#4a5c56; }
   footer a:hover { color:var(--ink); }
   @media (max-width:720px) {
     body { font-size:16px; }
@@ -278,7 +278,7 @@ const LANDING_STYLE = `
   .hero-visual { display:flex; justify-content:center; overflow-x:clip; }
   .pv { --pv-track:#ecebe4; --pv-tick:#b8bfb9; --pv-soft:#f5f4ee; --lime:#e8f05a; position:relative; margin:0; width:min(100%, 560px); padding:0 14px 150px; overflow:hidden; }
   .hero h1 .hl { color:var(--moss); }
-  .pv-flag { position:absolute; top:0; inset-inline-start:14px; z-index:2; font-size:12.5px; font-weight:800; color:var(--amber); background:var(--amber-soft); padding:4px 12px; border-radius:999px; }
+  .pv-flag { position:absolute; top:0; inset-inline-start:14px; z-index:2; font-size:12.5px; font-weight:800; color:color-mix(in srgb, var(--amber) 58%, #000); background:var(--amber-soft); padding:4px 12px; border-radius:999px; }
   .pv-panel { margin-top:14px; padding-bottom:60px !important; background:var(--card); border-radius:32px; padding:26px 28px 24px; box-shadow:0 40px 80px -40px rgba(16,37,31,.35); border:1px solid var(--line); }
   .pv-head { display:flex; align-items:center; gap:12px; }
   .pv-head small { display:block; font-size:13px; color:var(--muted); line-height:1.4; } .pv-head b { font-size:21px; }
@@ -346,7 +346,7 @@ const LANDING_STYLE = `
   .sector .org { font-size:14px; color:var(--muted); }
   .sector p { margin:0; color:var(--muted); font-size:15.5px; }
   .sector ul { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px; }
-  .sector li { font-size:13.5px; font-weight:700; background:color-mix(in srgb, var(--accent) 12%, var(--card)); color:var(--accent); padding:4px 10px; border-radius:999px; }
+  .sector li { font-size:13.5px; font-weight:700; background:color-mix(in srgb, var(--accent) 12%, var(--card)); color:color-mix(in srgb, var(--accent) 55%, #000); padding:4px 10px; border-radius:999px; }
   .sector a.try { position:relative; z-index:2; align-self:flex-start; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius:999px; font-weight:800; font-size:15px; color:color-mix(in srgb, var(--accent) 60%, var(--ink)); text-decoration:none; background:var(--card); }
   .sector a.try svg { width:18px; height:18px; }
   .sector a.try:hover { background:color-mix(in srgb, var(--accent) 10%, var(--card)); }
@@ -355,8 +355,8 @@ const LANDING_STYLE = `
   /* إجراءٌ واحد واضح لكل بطاقة: «شاهده الآن» زرٌّ ممتلئ بلون القطاع، وطلب العرض رابطٌ هادئ بجانبه. */
   .sector .acts { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:6px; }
   .sector:has(a.try) a.more { margin-top:0; font-size:14px; font-weight:700; color:var(--muted); text-decoration:underline; text-underline-offset:4px; text-decoration-color:color-mix(in srgb, var(--accent) 45%, transparent); }
-  .sector .acts a.try { background:var(--accent); color:#fff; border-color:transparent; box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 28%, transparent); }
-  .sector .acts a.try:hover { background:color-mix(in srgb, var(--accent) 86%, #000); }
+  .sector .acts a.try { background:color-mix(in srgb, var(--accent) 72%, #000); color:#fff; border-color:transparent; box-shadow:0 8px 20px color-mix(in srgb, var(--accent) 28%, transparent); }
+  .sector .acts a.try:hover { background:color-mix(in srgb, var(--accent) 62%, #000); }
   /* تنويع التركيب: القطاع الأول بطاقةٌ عريضة بأمثلة بجانب الوصف، والبقية أبسط بلا خلفية متدرّجة. */
   @media (min-width: 900px) {
     .sectors .sector:first-child { grid-column:span 2; display:grid; grid-template-columns:1.1fr .9fr; column-gap:24px; align-content:start; }
