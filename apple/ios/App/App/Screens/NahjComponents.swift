@@ -1,0 +1,398 @@
+import SwiftUI
+
+// MARK: - Which web destination each native screen replaces
+
+enum NahjScreen: String, CaseIterable {
+    case today, learn, work
+    /// The id the page publishes for it in `window.__nativeNav` (also the id of its tab).
+    var root: String { rawValue }
+}
+
+// MARK: - A native screen laid over the web view that stays underneath it
+
+/// What a native screen may ask of the shell.
+@MainActor
+final class NahjHostActions: ObservableObject {
+    fileprivate var openApprovalSheet: (String) -> Void = { _ in }
+    fileprivate var openPage: () -> Void = {}
+    fileprivate var goTo: (String) -> Void = { _ in }
+    /// Present an approval request (the decision sheet), exactly as the page's own dialog does.
+    func openApproval(_ id: String) { openApprovalSheet(id) }
+    /// Bring the page forward on this very section («افتح في الويب»).
+    func showPage() { openPage() }
+    /// Go to another destination of the dock (a tab, or «المزيد» for the rest).
+    func go(_ id: String) { goTo(id) }
+}
+
+/// The web view is never taken out of the window (sign-in, the live atlas, print, downloads and every web
+/// destination live in it). The native screen is drawn above the very slot the page would have filled; an explicit
+/// «افتح في الويب» lifts the native layer, and the page's own sections stay exactly as they were.
+struct NahjHost<Content: View>: View {
+    @ObservedObject var model: ShellModel
+    let screen: NahjScreen
+    let placement: ShellPlacement
+    var stopsAtBottomBar = false
+    var ignoredEdges: Edge.Set = [.top, .bottom]
+    @ViewBuilder var native: () -> Content
+
+    @ObservedObject private var data = NahjNative.shared
+    @StateObject private var actions = NahjHostActions()
+    @State private var forcedWeb = false
+    @State private var sheetApproval: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// This destination is the one the person is on (all tabs exist at once in a tab bar; only this one answers the page).
+    private var isActive: Bool { model.active == screen.root }
+    private var showWeb: Bool { forcedWeb }
+
+    var body: some View {
+        ZStack {
+            WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+                .ignoresSafeArea(edges: ignoredEdges)
+                .accessibilityHidden(!showWeb)
+                .allowsHitTesting(showWeb)
+            if !showWeb {
+                native()
+                    .environmentObject(actions)
+                    .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
+                    .environment(\.locale, Locale(identifier: data.arabic ? "ar" : "en"))
+                    .background(KitTheme.background.ignoresSafeArea())
+                    .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if showWeb {
+                Button { backToNative() } label: {
+                    Label(data.arabic ? "الشاشة الأصلية" : "Native screen", systemImage: "rectangle.on.rectangle.angled")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(.regularMaterial, in: Capsule())
+                        .overlay(Capsule().strokeBorder(KitTheme.separator, lineWidth: 0.5))
+                }
+                .buttonStyle(KitPress())
+                .foregroundStyle(KitTheme.accent)
+                .padding(14)
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .onAppear {
+            actions.openPage = {
+                withAnimation(KitMotion.animation(KitMotion.quick, reduce: reduceMotion)) { forcedWeb = true }
+            }
+            actions.openApprovalSheet = { id in
+                KitHaptics.select()
+                sheetApproval = id
+            }
+            actions.goTo = { id in
+                KitHaptics.select()
+                model.open(id)
+            }
+            takePageApproval()
+        }
+        // The person moved to another destination: coming back finds the native screen again.
+        .onChange(of: model.active) { _ in
+            if forcedWeb, !isActive { backToNativeState(notify: false) }
+            takePageApproval()
+        }
+        // The page opened an approval by itself (a push tap, the bell, the command palette): shown natively, closed there.
+        .onChange(of: data.pageApproval) { _ in takePageApproval() }
+        .onChange(of: forcedWeb) { forced in
+            if forced { data.webForced.insert(screen.root) } else { data.webForced.remove(screen.root) }
+            takePageApproval()
+        }
+        // The page stands in for the native screen: the split view's own bar is hidden there, as for any web destination.
+        .modifier(HideSplitBar(hidden: placement == .split && forcedWeb))
+        .sheet(item: Binding(get: { sheetApproval.map(NahjSheetID.init) }, set: { sheetApproval = $0?.id })) { item in
+            NahjApprovalSheet(approvalID: item.id)
+                .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
+                .environment(\.locale, Locale(identifier: data.arabic ? "ar" : "en"))
+        }
+    }
+
+    private func takePageApproval() {
+        guard isActive, !showWeb, let id = data.pageApproval, sheetApproval != id else { return }
+        sheetApproval = id
+        NahjNative.shared.closePageApproval()
+    }
+
+    private func backToNative() {
+        KitHaptics.select()
+        backToNativeState(notify: true)
+    }
+
+    private func backToNativeState(notify: Bool) {
+        withAnimation(KitMotion.animation(KitMotion.quick, reduce: reduceMotion)) { forcedWeb = false }
+        if notify { NotificationCenter.default.post(name: .nahjReturnedFromPage, object: nil) }
+    }
+}
+
+struct NahjSheetID: Identifiable { let id: String }
+
+private struct HideSplitBar: ViewModifier {
+    let hidden: Bool
+    func body(content: Content) -> some View {
+        if hidden { content.toolbar(.hidden, for: .navigationBar) } else { content }
+    }
+}
+
+/// What a destination shows: the native screen when it has one, else the page as before.
+struct NahjContent: View {
+    @ObservedObject var model: ShellModel
+    let id: String
+    let placement: ShellPlacement
+    var stopsAtBottomBar = false
+    var ignoredEdges: Edge.Set = [.top, .bottom]
+
+    var body: some View {
+        if let screen = NahjScreen(rawValue: id) {
+            NahjHost(model: model, screen: screen, placement: placement, stopsAtBottomBar: stopsAtBottomBar, ignoredEdges: ignoredEdges) {
+                NahjScreens.view(screen)
+            }
+        } else {
+            WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
+                .ignoresSafeArea(edges: ignoredEdges)
+                // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
+                .modifier(HideSplitBar(hidden: placement == .split))
+        }
+    }
+}
+
+@MainActor
+enum NahjScreens {
+    @ViewBuilder
+    static func view(_ screen: NahjScreen) -> some View {
+        switch screen {
+        case .today: NahjTodayScreen()
+        case .learn: NahjLearnScreen()
+        case .work: NahjWorkScreen()
+        }
+    }
+}
+
+// MARK: - Navigation: own stack, or the parent's («المزيد» already pushes the screen inside its own stack)
+
+private struct NahjEmbeddedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var nahjEmbedded: Bool {
+        get { self[NahjEmbeddedKey.self] }
+        set { self[NahjEmbeddedKey.self] = newValue }
+    }
+}
+
+struct NahjStack<Content: View>: View {
+    @Environment(\.nahjEmbedded) private var embedded
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        if embedded { content() } else { NavigationStack { content() } }
+    }
+}
+
+/// A pushed case (its own type, so it never collides with the shell's own destinations).
+struct NahjWorkRoute: Hashable { let id: String }
+
+// MARK: - Small building blocks
+
+/// The reading width on a wide screen (iPad, Mac, Duo open): content never stretches edge to edge.
+struct NahjReadable: ViewModifier {
+    var maxWidth: CGFloat = 820
+    func body(content: Content) -> some View {
+        content.frame(maxWidth: maxWidth).frame(maxWidth: .infinity)
+    }
+}
+extension View { func nahjReadable(_ width: CGFloat = 820) -> some View { modifier(NahjReadable(maxWidth: width)) } }
+
+/// A native screen's menu: refresh (⌘R on a keyboard) and «open on the web».
+struct NahjMenu: ToolbarContent {
+    var arabic: Bool
+    var refresh: (() -> Void)?
+    var openWeb: (() -> Void)?
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            if refresh != nil || openWeb != nil {
+                Menu {
+                    if let refresh {
+                        Button { refresh() } label: { Label(arabic ? "تحديث" : "Refresh", systemImage: "arrow.clockwise") }
+                            .keyboardShortcut("r", modifiers: .command)
+                    }
+                    if let openWeb { Button { openWeb() } label: { Label(arabic ? "افتح هذه الشاشة في الويب" : "Open this screen on the web", systemImage: "safari") } }
+                } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
+            }
+        }
+    }
+}
+
+/// A failed action, inline; the screen stays as it was.
+struct NahjBanner: View {
+    let message: String
+    var tone: Color = KitTheme.danger
+    var symbol = "exclamationmark.circle.fill"
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol)
+            Text(message).font(.footnote).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(tone)
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tone.opacity(0.1), in: RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The page's primary button: the brand's deep green with white text.
+struct NahjPrimaryButton: View {
+    let title: String
+    var symbol: String?
+    var busy = false
+    var disabled = false
+    var tone: Color = KitTheme.brand
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if busy { ProgressView().tint(.white) }
+                else if let symbol { Image(systemName: symbol) }
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .padding(.horizontal, 16)
+            .background(tone.opacity(disabled ? 0.4 : 1), in: RoundedRectangle(cornerRadius: KitTheme.Radius.s + 2, style: .continuous))
+        }
+        .buttonStyle(KitPress())
+        .disabled(disabled || busy)
+    }
+}
+
+/// The secondary button: outlined.
+struct NahjSecondaryButton: View {
+    let title: String
+    var symbol: String?
+    var busy = false
+    var disabled = false
+    var tone: Color = KitTheme.accent
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if busy { ProgressView() } else if let symbol { Image(systemName: symbol) }
+                Text(title).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(tone)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .padding(.horizontal, 16)
+            .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.s + 2, style: .continuous).strokeBorder(tone.opacity(disabled ? 0.3 : 0.6), lineWidth: 1))
+        }
+        .buttonStyle(KitPress())
+        .disabled(disabled || busy)
+    }
+}
+
+/// A visitor on a screen that needs an account.
+struct NahjSignedOut: View {
+    let arabic: Bool
+    var body: some View {
+        KitEmptyView(symbol: "person.crop.circle.badge.questionmark",
+                     title: arabic ? "ادخل لترى عملك" : "Sign in to see your work",
+                     message: arabic ? "تظهر هنا بيانات مؤسستك بعد الدخول." : "Your organisation's data appears here once you sign in.")
+    }
+}
+
+extension NLabels {
+    @MainActor static func riskTint(_ risk: String) -> Color {
+        switch risk {
+        case "critical": return KitTheme.danger
+        case "high": return KitTheme.danger
+        case "medium": return KitTheme.warning
+        default: return KitTheme.success
+        }
+    }
+}
+
+/// A section's heading with its count, the page's `SectionTitle`.
+struct NahjSectionTitle: View {
+    let title: String
+    var meta: String?
+    var symbol: String?
+    var body: some View {
+        HStack(spacing: 8) {
+            if let symbol { Image(systemName: symbol).foregroundStyle(KitTheme.accent).accessibilityHidden(true) }
+            Text(title).font(KitTheme.headline())
+            Spacer(minLength: 8)
+            if let meta { Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
+        }
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// One number with its words: a tile of the pulse. The number rolls to its new value (still, under Reduce Motion).
+struct NahjStat: View {
+    let value: String
+    let label: String
+    var symbol: String
+    var tint: Color = KitTheme.accent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.footnote.weight(.bold)).foregroundStyle(tint)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(tint.opacity(0.14)))
+                    .accessibilityHidden(true)
+                Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            Text(value).font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary).minimumScaleFactor(0.6).lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(KitMotion.animation(KitMotion.spring, reduce: reduceMotion), value: value)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard(padding: KitTheme.Space.m)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The case's stages, drawn from its `state` alone. Under Reduce Motion nothing moves.
+struct NahjStepper: View {
+    let steps: [NStep]
+    var compact = false
+    private func tint(_ s: NStep.State) -> Color {
+        switch s {
+        case .done: return KitTheme.success
+        case .current: return KitTheme.accent
+        case .returned: return KitTheme.warning
+        case .blocked: return KitTheme.warning
+        case .pending: return KitTheme.separator
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach(steps) { s in
+                    Capsule().fill(tint(s.state)).frame(height: compact ? 4 : 6)
+                }
+            }
+            .accessibilityHidden(true)
+            if !compact {
+                // Only what a person needs: where the case is now, and the stages in words for a screen reader.
+                if let now = steps.first(where: { $0.state == .current || $0.state == .blocked || $0.state == .returned }) {
+                    Text(now.label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(steps.map { "\($0.label): \(Self.word($0.state))" }.joined(separator: "، "))
+    }
+    private static func word(_ s: NStep.State) -> String {
+        let ar = NahjNative.shared.arabic
+        switch s {
+        case .done: return ar ? "تمّت" : "done"
+        case .current: return ar ? "الآن" : "current"
+        case .pending: return ar ? "لاحقاً" : "upcoming"
+        case .returned: return ar ? "رُفعت" : "returned"
+        case .blocked: return ar ? "موقوفة" : "paused"
+        }
+    }
+}

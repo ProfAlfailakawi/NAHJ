@@ -30,12 +30,13 @@ import { DemoOwnerPreview } from "./components/views/DemoOwnerPreview";
 import { DemoBanner, type DemoSector } from "./components/DemoBanner";
 import { PeopleView } from "./components/views/PeopleView";
 import type { PromoteOptions } from "./components/views/SkillsView";
-import { api, apiStrict, ApiError, setApiLang, apiOrNull, authApi, SubscriptionBlockedError, UnauthorizedError, type BillingSnapshot, type Plan } from "./lib/api";
+import { api, apiStrict, ApiError, csrfToken, setApiLang, apiOrNull, authApi, SubscriptionBlockedError, UnauthorizedError, type BillingSnapshot, type Plan } from "./lib/api";
 import { LoginScreen } from "./components/LoginScreen";
 import { OrgSetupView } from "./components/OrgSetupView";
 import { PageHeader } from "./components/Primitives";
 import { APPLE_PLANS_NOTICE, isAppleNativeShell } from "./lib/platform";
 import { onNativePushOpened } from "./lib/nativePush";
+import { buildNativeData, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from "./native/nativeData";
 import { sectionFromHash, withViewTransition, writeSectionHash } from "./lib/sectionHash";
 import type { ApprovalRequest,AuditEvent,AutonomyLevel,Connector,LearningProposal,Organization,ShadowComparison,Skill,TestCase,User,WorkItem } from "./types";
 
@@ -299,6 +300,18 @@ export default function App(){
       if(error instanceof UnauthorizedError)setAuthState("anonymous");
     }
   },[refreshBilling,refreshAutopilot]);
+
+  /*
+   * الشاشات الأصلية في تطبيق Apple (apple/ios/App/App/Screens): الصفحة تنشر لقطة قراءة صغيرة (الحساب واللغة وطلب الاعتماد
+   * المفتوح) وتضيف رمز CSRF ولغة الواجهة إلى كل طلب أصلي — يُنفَّذ كـ fetch هنا فلا يخرج شيء منهما إلى Swift.
+   * وبعد أن تحسم الشاشة الأصلية قراراً أو تستلم حالة، تُحدَّث بيانات الصفحة لئلا تُعرض قديمةً في الشاشات الباقية.
+   * لا أثر لشيءٍ من هذا في المتصفح ولا في أندرويد (لا أحد يقرأ هذه المتغيّرات).
+   */
+  useEffect(()=>{
+    publishNativeData(buildNativeData({accountId:account?.id,role:account?.role,authenticated:authState==="authenticated",locale:lang,approval:activeApproval,demo:demoActive,demoSector}));
+  },[account,authState,lang,activeApproval,demoActive,demoSector]);
+  useEffect(()=>{ registerNativeAuth(()=>nativeRequestHeaders(csrfToken(),lang)); },[lang]);
+  useEffect(()=>{ registerNativeActions({closeApproval:()=>setActiveApproval(null),refresh:()=>{void loadAll()}}); },[loadAll]);
 
   const refreshDemoConfig=useCallback(async()=>{
     const cfg=await apiOrNull<{enabled:boolean;active:boolean;sector?:string|null;sectors?:DemoSector[]}>("/demo/config");
