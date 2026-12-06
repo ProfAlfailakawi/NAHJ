@@ -3,6 +3,7 @@ import { listSectors, getSectorPack, EDUCATION_CODE } from "./packs/index.ts";
 import { escapeHtml, publicPlans, CUSTOM_PRICE } from "./publicPages.ts";
 import { sectorGlyph } from "./sectorIcons.ts";
 import { FONT_FACE_CSS, FONT_PRELOAD_LINK } from "./fontFace.ts";
+import { THEME_BOOT_SCRIPT, THEME_COLOR } from "../src/lib/themeBoot.ts";
 
 /*
  * الصفحات التسويقية: الهبوط، والشروط، والخصوصية.
@@ -124,13 +125,20 @@ export const DUO_WIDGET_CSS = `
 /* ------------------------------------------------------------ الإطار */
 
 export const BASE_STYLE = `${FONT_FACE_CSS}
-  :root { --ink:#10251f; --muted:#5d716b; --line:#e2e8e4; --moss:#2f7d65; --moss-soft:#e7f1ec; --amber:#b9852f; --amber-soft:#f6ecd6; --sky:#4a63cf; --sky-soft:#e8ecfb; --coral:#c2553f; --violet:#7357c4; --err:#b3392b; --bg:#f4f1e8; --card:#fffdf7; --r:20px; --shadow:0 18px 40px -26px rgba(16,37,31,.45); }
+  :root { color-scheme:light; --ink:#10251f; --muted:#5d716b; --line:#e2e8e4; --moss:#2f7d65; --moss-soft:#e7f1ec; --moss-ink:#276b56; --amber:#b9852f; --amber-soft:#f6ecd6; --amber-ink:#7d5712; --sky:#4a63cf; --sky-soft:#e8ecfb; --sky-ink:#3a4fb0; --coral:#c2553f; --violet:#7357c4; --err:#b3392b; --bg:#f4f1e8; --card:#fffdf7; --foot:#4a5c56; --shade:#000; --top-shadow:rgba(16,37,31,.5); --r:20px; --shadow:0 18px 40px -26px rgba(16,37,31,.45); }
+  /* الليلي: سطوحٌ من حبرٍ وطحلبٍ عميق لا قلبٌ آلي للألوان. يضعه سكربت المظهر (src/lib/themeBoot.ts) قبل أول رسم. */
+  :root[data-theme="dark"] { color-scheme:dark; --ink:#e8eee9; --muted:#a3b6ae; --line:#26372f; --moss:#5fc29e; --moss-soft:#173629; --moss-ink:#93dcbd; --amber:#e3a653; --amber-soft:#382a14; --amber-ink:#f0c584; --sky:#93a6f4; --sky-soft:#1c2545; --sky-ink:#b9c5f8; --coral:#ef9079; --violet:#b39cf1; --err:#f2978a; --bg:#0e1814; --card:#14231e; --foot:#b4c4bd; --shade:#fff; --top-shadow:rgba(0,0,0,.7); --shadow:0 18px 40px -24px rgba(0,0,0,.85); }
+  /* الشعار ثابتٌ في المظهرين: ألوانه هي نفسها (لا يتبع رموز الليلي). */
+  /* الإجراء الأساسي في الليلي طحلبيٌّ مضيء بحبرٍ داكن — لا زرٌّ أبيض يبهر العين. */
+  :root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .top nav a.cta { background:var(--moss); color:#06120d; border-color:var(--moss); }
+  :root[data-theme="dark"] .top nav a.cta:hover { background:#79d3b1; }
+  :root[data-theme="dark"] .brand svg { --card:#fffdf7; --line:#e2e8e4; --ink:#10251f; --moss:#2f7d65; }
     * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:"Cairo",system-ui,"Segoe UI",Tahoma,sans-serif; line-height:1.85; font-size:17px; }
   a { color:inherit; }
   .wrap { max-width:1120px; margin:0 auto; padding:0 20px; }
-  .top { position:sticky; top:0; z-index:5; background:var(--bg); box-shadow:0 8px 22px -20px rgba(16,37,31,.5); border-bottom:1px solid var(--line); }
+  .top { position:sticky; top:0; z-index:5; background:var(--bg); box-shadow:0 8px 22px -20px var(--top-shadow); border-bottom:1px solid var(--line); }
   .top .wrap { display:flex; align-items:center; gap:18px; height:66px; }
   .brand { display:flex; align-items:center; min-height:44px; gap:10px; font-weight:900; font-size:21px; text-decoration:none; }
   .brand svg { width:34px; height:34px; }
@@ -147,10 +155,10 @@ export const BASE_STYLE = `${FONT_FACE_CSS}
   .btn.primary { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .btn.primary:hover { border-color:var(--ink); }
   .btn:disabled { opacity:.6; cursor:progress; transform:none; box-shadow:none; }
-  .chip { display:inline-flex; align-items:center; gap:6px; font-weight:800; font-size:13.5px; line-height:1.4; padding:3px 12px; border-radius:999px; background:var(--moss-soft); color:#276b56; white-space:nowrap; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font-weight:800; font-size:13.5px; line-height:1.4; padding:3px 12px; border-radius:999px; background:var(--moss-soft); color:var(--moss-ink); white-space:nowrap; }
   .chip::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
-  .chip.sim { background:var(--amber-soft); color:#7d5712; }
-  .chip.soon { background:var(--sky-soft); color:#3a4fb0; }
+  .chip.sim { background:var(--amber-soft); color:var(--amber-ink); }
+  .chip.soon { background:var(--sky-soft); color:var(--sky-ink); }
   .honest { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:24px; }
   .honest ul { margin:12px 0 0; padding:0; list-style:none; display:grid; gap:12px; }
   .honest li { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; align-items:start; }
@@ -161,8 +169,18 @@ export const BASE_STYLE = `${FONT_FACE_CSS}
   footer .wrap { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:center; }
   footer nav { display:flex; flex-wrap:wrap; gap:4px 18px; }
   footer nav a { display:inline-flex; align-items:center; min-height:44px; }
-  footer a { text-decoration:none; font-weight:700; display:inline-flex; align-items:center; min-height:32px; color:#4a5c56; }
+  footer a { text-decoration:none; font-weight:700; display:inline-flex; align-items:center; min-height:32px; color:var(--foot); }
   footer a:hover { color:var(--ink); }
+  /* «المظهر»: تلقائي · نهاري · ليلي. يظهر حين يعمل السكربت فقط (بلا سكربت لا اختيار يُحفظ). */
+  .theme-pick { margin-inline-start:auto; display:flex; align-items:center; gap:10px; }
+  html:not([data-theme-pref]) .theme-pick { display:none; }
+  .theme-pick > span { font-weight:800; color:var(--foot); }
+  .theme-pick .seg { display:inline-flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:999px; background:var(--card); }
+  .theme-pick button { min-height:44px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:var(--foot); font:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+  .theme-pick button:hover { color:var(--ink); }
+  .theme-pick button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+  .theme-pick button:focus-visible { outline:3px solid var(--moss); outline-offset:2px; }
+  @media (max-width:720px) { .theme-pick { margin-inline-start:0; } }
   @media (max-width:720px) {
     body { font-size:16px; }
     .top nav a:not(.cta):not(.keep) { display:none; }
@@ -197,6 +215,12 @@ export const DUO_DEBUG_LOADER = `if(/[?&]duo-debug=1(&|$)/.test(location.search)
 export const IOS_SHELL_HEAD_SCRIPT = `try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='ios'){document.documentElement.classList.add('ios-shell');}}catch(e){}`;
 export const IOS_SHELL_STRIP_SCRIPT = `if(document.documentElement.classList.contains('ios-shell')){document.querySelectorAll('.ios-hide').forEach(function(n){n.remove();});}`;
 
+/* مبدّل «المظهر» في تذييل كل صفحة — المفتاح نفسه في البرنامج (src/components/wave/InkToggle.tsx). */
+export const THEME_PICKER = `<div class="theme-pick" role="group" aria-labelledby="theme-pick-label"><span id="theme-pick-label">المظهر</span><span class="seg">${
+  [["auto", "تلقائي"], ["light", "نهاري"], ["dark", "ليلي"]].map(([pref, label]) => `<button type="button" data-theme-choice="${pref}" aria-pressed="${pref === "auto"}">${label}</button>`).join("")
+}</span></div>`;
+export const THEME_PICKER_SCRIPT = `(function(){var t=window.nahjTheme;if(!t)return;var bs=document.querySelectorAll("[data-theme-choice]");function sync(){var p=t.get();Array.prototype.forEach.call(bs,function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===p))})}Array.prototype.forEach.call(bs,function(b){b.addEventListener("click",function(){t.set(b.getAttribute("data-theme-choice"))})});window.addEventListener("nahj:theme",sync);sync()})();`;
+
 export function page(options: { title: string; description: string; path: string; body: string; style?: string; index?: boolean }): string {
   const base = (process.env.NAHJ_PUBLIC_URL || "").replace(/\/+$/, "");
   const contact = contactEmail();
@@ -208,7 +232,8 @@ export function page(options: { title: string; description: string; path: string
 <meta name="apple-itunes-app" content="app-id=6834584202">
 <title>${escapeHtml(options.title)}</title>
 <meta name="description" content="${escapeHtml(options.description)}">
-<meta name="theme-color" content="#f4f1e8">
+<meta name="theme-color" content="${THEME_COLOR.marketing.light}" data-light="${THEME_COLOR.marketing.light}" data-dark="${THEME_COLOR.marketing.dark}">
+<script>${THEME_BOOT_SCRIPT}</script>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_KW">
 <meta property="og:title" content="${escapeHtml(options.title)}">
@@ -244,8 +269,10 @@ ${FONT_PRELOAD_LINK}
     <a href="/privacy">سياسة الخصوصية</a>
     ${contact ? `<a href="mailto:${escapeHtml(contact)}">${escapeHtml(contact)}</a>` : ""}
   </nav>
+  ${THEME_PICKER}
 </div></footer>
 <script>${IOS_SHELL_STRIP_SCRIPT}</script>
+<script>${THEME_PICKER_SCRIPT}</script>
 </body>
 </html>`;
 }
@@ -278,11 +305,11 @@ const LANDING_STYLE = `
   .hero-visual { display:flex; justify-content:center; overflow-x:clip; }
   .pv { --pv-track:#ecebe4; --pv-tick:#b8bfb9; --pv-soft:#f5f4ee; --lime:#e8f05a; position:relative; margin:0; width:min(100%, 560px); padding:0 14px 150px; overflow:hidden; }
   .hero h1 .hl { color:var(--moss); }
-  .pv-flag { position:absolute; top:0; inset-inline-start:14px; z-index:2; font-size:12.5px; font-weight:800; color:color-mix(in srgb, var(--amber) 58%, #000); background:var(--amber-soft); padding:4px 12px; border-radius:999px; }
+  .pv-flag { position:absolute; top:0; inset-inline-start:14px; z-index:2; font-size:12.5px; font-weight:800; color:color-mix(in srgb, var(--amber) 58%, var(--shade)); background:var(--amber-soft); padding:4px 12px; border-radius:999px; }
   .pv-panel { margin-top:14px; padding-bottom:60px !important; background:var(--card); border-radius:32px; padding:26px 28px 24px; box-shadow:0 40px 80px -40px rgba(16,37,31,.35); border:1px solid var(--line); }
   .pv-head { display:flex; align-items:center; gap:12px; }
   .pv-head small { display:block; font-size:13px; color:var(--muted); line-height:1.4; } .pv-head b { font-size:21px; }
-  .pv-live { margin-inline-start:auto; font-size:13px; font-weight:800; color:#276b56; background:var(--moss-soft); padding:5px 12px; border-radius:12px; }
+  .pv-live { margin-inline-start:auto; font-size:13px; font-weight:800; color:var(--moss-ink); background:var(--moss-soft); padding:5px 12px; border-radius:12px; }
   .pv-trust { position:relative; display:grid; place-items:center; margin-top:-4px; }
   .pv-gauge { width:min(240px, 62vw); height:auto; }
   .pv-val { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; }
@@ -294,7 +321,7 @@ const LANDING_STYLE = `
   .pv-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:18px; background:var(--pv-soft); line-height:1.5; }
   .pv-row i { flex:none; width:38px; height:38px; border-radius:12px; background:var(--ink); color:var(--lime); display:grid; place-items:center; font-style:normal; }
   .pv-row b { font-size:15.5px; } .pv-row small { display:block; font-size:12px; color:var(--muted); }
-  .pv-row em { margin-inline-start:auto; font-style:normal; font-size:13px; font-weight:800; color:#276b56; white-space:nowrap; }
+  .pv-row em { margin-inline-start:auto; font-style:normal; font-size:13px; font-weight:800; color:var(--moss-ink); white-space:nowrap; }
   .pv-ap { position:absolute; bottom:28px; inset-inline-start:0; inset-inline-end:10%; background:#11221d; color:#fff; border-radius:26px; padding:18px 22px; box-shadow:0 30px 60px -20px rgba(16,37,31,.6); line-height:1.5; }
   .pv-ah { display:flex; align-items:center; gap:8px; font-size:13px; color:#e8f05a; font-weight:800; }
   .pv-dot { width:8px; height:8px; border-radius:50%; background:#e8f05a; box-shadow:0 0 0 4px rgba(232,240,90,.25); }
@@ -326,7 +353,7 @@ const LANDING_STYLE = `
     .pv { padding-inline:0; } .pv-flag { inset-inline-start:0; } .pv-panel { padding:20px 16px 56px !important; } .pv-ap { inset-inline-end:0; padding:14px 16px; }
     .pv-row em { display:none; }
   }
-  .hero .eyebrow { display:inline-block; font-size:14px; font-weight:800; color:#276b56; background:var(--moss-soft); padding:6px 12px; border-radius:999px; }
+  .hero .eyebrow { display:inline-block; font-size:14px; font-weight:800; color:var(--moss-ink); background:var(--moss-soft); padding:6px 12px; border-radius:999px; }
   @media (min-width:700px) and (max-height:700px) { .hero { padding-block:36px 16px; } .hero h1 { font-size:clamp(32px, 4.6vw, 46px) !important; margin:12px 0 10px !important; } }
   .contact textarea { resize:vertical; min-height:96px; }
   .hero h1 { font-size:clamp(32px, 4.4vw, 54px); line-height:1.25; margin:18px 0 16px; font-weight:900; letter-spacing:-.5px; max-width:900px; }
@@ -346,7 +373,7 @@ const LANDING_STYLE = `
   .sector .org { font-size:14px; color:var(--muted); }
   .sector p { margin:0; color:var(--muted); font-size:15.5px; }
   .sector ul { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px; }
-  .sector li { font-size:13.5px; font-weight:700; background:color-mix(in srgb, var(--accent) 12%, var(--card)); color:color-mix(in srgb, var(--accent) 55%, #000); padding:4px 10px; border-radius:999px; }
+  .sector li { font-size:13.5px; font-weight:700; background:color-mix(in srgb, var(--accent) 12%, var(--card)); color:color-mix(in srgb, var(--accent) 55%, var(--shade)); padding:4px 10px; border-radius:999px; }
   .sector a.try { position:relative; z-index:2; align-self:flex-start; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius:999px; font-weight:800; font-size:15px; color:color-mix(in srgb, var(--accent) 60%, var(--ink)); text-decoration:none; background:var(--card); }
   .sector a.try svg { width:18px; height:18px; }
   .sector a.try:hover { background:color-mix(in srgb, var(--accent) 10%, var(--card)); }
@@ -451,6 +478,21 @@ const LANDING_STYLE = `
   html.rv .rv-hide { opacity:0; transform:translateY(22px); }
   @media print { html.rv .rv-hide, html.rv .rv-in { opacity:1 !important; transform:none !important; transition:none !important; } }
   html.rv .rv-hide, html.rv .rv-in { transition:opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  /* الليلي: المعاينة والخطوات والخاتمة كانت سطوحاً من --ink الداكن، فتصير جُزراً بيضاء لو تبعت الرموز. لكلٍّ سطحه الليلي. */
+  :root[data-theme="dark"] .pv { --pv-track:#2a3c35; --pv-tick:#55685f; --pv-soft:#1a2c26; }
+  :root[data-theme="dark"] .pv-panel { box-shadow:0 40px 80px -40px rgba(0,0,0,.9); }
+  :root[data-theme="dark"] .pv-val em, :root[data-theme="dark"] .pv-row i { background:#0a1310; box-shadow:inset 0 0 0 1px rgba(232,240,90,.18); }
+  :root[data-theme="dark"] .pv-ap { background:#1c3a30; box-shadow:0 30px 60px -20px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.07); }
+  :root[data-theme="dark"] .pv-ap > small, :root[data-theme="dark"] .pv-ab .w { color:#b3c6be; }
+  :root[data-theme="dark"] .step { box-shadow:0 12px 28px -22px #000; }
+  :root[data-theme="dark"] .step b { background:linear-gradient(145deg, #2f7d65, #1d5745); color:#fff; box-shadow:0 8px 18px -8px rgba(0,0,0,.8); }
+  :root[data-theme="dark"] .trail.live ~ .steps .step.on b { background:var(--moss); color:#08130f; }
+  :root[data-theme="dark"] .sector .acts a.try { background:color-mix(in srgb, var(--accent) 24%, var(--card)); color:color-mix(in srgb, var(--accent) 35%, #fff); border-color:color-mix(in srgb, var(--accent) 50%, transparent); box-shadow:none; }
+  :root[data-theme="dark"] .sector .acts a.try:hover { background:color-mix(in srgb, var(--accent) 34%, var(--card)); }
+  :root[data-theme="dark"] .final { background:radial-gradient(120% 140% at 50% -20%, #1f4a3b, #12271f 60%, #0f1f19); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); }
+  :root[data-theme="dark"] .contact input, :root[data-theme="dark"] .contact select, :root[data-theme="dark"] .contact textarea { border-color:#3d544a; background:#0f1b17; }
+  :root[data-theme="dark"] .final h2 { color:var(--ink); }
+  :root[data-theme="dark"] .final .btn { background:var(--moss); color:#06120d; border-color:var(--moss); }
 `;
 
 export function renderLandingPage(): string {
@@ -745,7 +787,7 @@ const DOC_STYLE = `
   .doc-head .updated, article.doc .updated { color:var(--muted); font-size:14px; margin:0 0 28px; }
   article.doc h2 { font-size:22px; margin:34px 0 8px; padding-top:6px; }
   article.doc p, article.doc li { color:var(--ink); }
-  article.doc a { color:var(--moss); font-weight:700; }
+  article.doc a { color:var(--moss-ink); font-weight:700; }
   article.doc ul { padding-inline-start:22px; }
   article.doc .box { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 20px; margin:18px 0; }
   /* iPhone Duo مفتوحاً عرضاً (كتاب 951–1000): النص كان عموداً واحداً يعبر المفصل. صفحتان متساويتان: العنوان والفهرس

@@ -19,12 +19,28 @@
   --shadow-1:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.3);
   --shadow-2:0 1px 0 rgba(255,255,255,.04) inset,0 26px 70px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.3);
   --dna-core:#24493d;
+  /* نصٌّ على الطحلب والوردي بحبرٍ داكن (الأبيض على #3f9a7d كان 3.4:1)، و--moss-dark لونُ نصٍّ في الأصل فيُضاء على الليلي. */
+  --on-accent:#0d1f19;--moss-dark:#86cdb0;
 }
+:root[data-theme="dark"] .phone-top .org em{background:linear-gradient(135deg,#55b393,#3f9a7d)}
 :root[data-theme="dark"] body{background:var(--paper);color:var(--ink)}
 :root[data-theme="dark"] .people-matrix-scroll{background:none}
 :root[data-theme="dark"] input,:root[data-theme="dark"] textarea,:root[data-theme="dark"] select{background-color:var(--paper-2);color:var(--ink);border-color:var(--line-strong)}
 :root[data-theme="dark"] .toast.error{background:#5a221e}
 .ink-toggle svg{width:18px;height:18px}
+/* «المظهر»: تلقائي · نهاري · ليلي — نافذة صغيرة تحت زرّ شريط الأدوات، والمبدّل نفسه في شاشة الدخول. */
+.ink-menu{position:relative;display:inline-flex}
+.ink-pop{position:absolute;top:calc(100% + 8px);inset-inline-end:0;z-index:80;padding:12px;border-radius:var(--r-md);box-shadow:var(--shadow-2)}
+@media (max-width:640px){.ink-pop{position:fixed;top:calc(env(safe-area-inset-top,0px) + 68px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px))}}
+.theme-picker{display:grid;gap:8px;min-width:0}
+.theme-picker-label{font-size:var(--fs-sm);font-weight:800;color:var(--ink)}
+.theme-picker-seg{display:flex;gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--paper-2);border:1px solid var(--line)}
+.theme-picker-seg button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-sm);font-weight:800;white-space:nowrap;cursor:pointer}
+.theme-picker-seg button svg{width:16px;height:16px;flex:none}
+.theme-picker-seg button:hover{color:var(--ink)}
+.theme-picker-seg button[aria-pressed="true"]{background:var(--white);color:var(--ink);box-shadow:var(--shadow-1)}
+.theme-picker-seg button:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.login-theme{margin-top:6px}
 
 /* انتقالٌ مشترك بين الأقسام: العنوان «يتحوّل» والصفحة تتلاشى بهدوء. */
 .content-stage .page-heading h1{view-transition-name:nahj-page-title}

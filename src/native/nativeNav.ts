@@ -27,7 +27,10 @@ export type NativeNavActions = { open: (id: string) => void; account?: () => voi
 export function publishNativeNav(state: NativeNavState | null, actions?: NativeNavActions) {
   if (typeof window === "undefined") return;
   const w = window as any;
-  w.__nativeNav = state ?? { items: [] };
+  /* المظهر يُعلَن دائماً (حتى بلا وجهات): غلاف Apple يضبط أشرطته الأصلية عليه. الاختيار من src/lib/themeBoot.ts. */
+  const attr = typeof document !== "undefined" ? document.documentElement.getAttribute("data-theme-pref") : null;
+  const pref = attr === "light" || attr === "dark" ? attr : "auto";
+  w.__nativeNav = { ...(state ?? { items: [] }), themePref: state?.themePref ?? pref };
   if (actions) w.__nativeNavActions = actions;
   try {
     window.dispatchEvent(new Event("native-nav"));

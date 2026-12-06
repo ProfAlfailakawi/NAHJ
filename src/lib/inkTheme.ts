@@ -1,48 +1,62 @@
 import { useCallback, useEffect, useState } from "react";
+import { THEME_KEY, type ThemePref } from "./themeBoot";
 
 /*
- * «وضع الحبر»: مظهرٌ داكن اختياري على #14130F (لون خلفية غلاف التطبيق الداكن في apple/app.config.json).
+ * المظهر في البرنامج: «تلقائي» يتبع الجهاز (الأصل)، و«نهاري» و«ليلي» باختيار المستخدم.
  *
- * لا يغيّر شيئاً في السلوك: يضع data-theme="dark" على الجذر فتنقلب رموز :root في
- * src/visual-wave.css. الاختيار يُحفظ في المتصفح، وبغيابه يبقى الفاتح كما كان (الداكن باختيار صريح فقط).
+ * التطبيق الفعلي في سكربت الإقلاع المضمَّن في index.html (src/lib/themeBoot.ts) قبل أول رسم:
+ * يضع data-theme="dark" | "light" على الجذر فتنقلب رموز :root في src/visual-wave.css.
+ * هنا الواجهة إليه فقط. والمفتاح نفسه في الصفحات التسويقية، فالاختيار ينتقل بينهما.
  */
+export type { ThemePref };
 export type InkChoice = "light" | "dark";
-const KEY = "nahj-theme";
-const media = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null);
 
-function stored(): InkChoice | null {
-  try { const v = window.localStorage.getItem(KEY); return v === "light" || v === "dark" ? v : null; } catch { return null; }
+type ThemeApi = { get(): ThemePref; resolved(): InkChoice; set(pref: ThemePref): void };
+const api = (): ThemeApi | null => (typeof window !== "undefined" && (window as any).nahjTheme) || null;
+
+function readPref(): ThemePref {
+  const a = api();
+  if (a) return a.get();
+  try { const v = window.localStorage.getItem(THEME_KEY); return v === "light" || v === "dark" ? v : "auto"; } catch { return "auto"; }
 }
 export function resolvedInk(): InkChoice {
-  return stored() ?? "light";
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
-function apply(choice: InkChoice) {
+export function themePref(): ThemePref {
+  return typeof window === "undefined" ? "auto" : readPref();
+}
+
+/* احتياطٌ إن غاب سكربت الإقلاع: القاعدة نفسها بلا متابعة لتغيّر الجهاز. */
+function fallbackApply(pref: ThemePref) {
   const root = document.documentElement;
-  if (choice === "dark") root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
-  root.style.colorScheme = choice;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    if (!meta.hasAttribute("data-light")) meta.setAttribute("data-light", meta.getAttribute("content") || "");
-    meta.setAttribute("content", choice === "dark" ? "#14130F" : meta.getAttribute("data-light") || "");
-  }
+  const dark = pref === "dark" || (pref === "auto" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+  root.setAttribute("data-theme-pref", pref);
+  root.style.colorScheme = dark ? "dark" : "light";
 }
-/* يُنادى مرة عند الإقلاع قبل أول رسم، ويتابع تغيّر تفضيل النظام ما دام المستخدم لم يختر. */
+
 export function installInkTheme() {
-  if (typeof document === "undefined") return;
-  apply(resolvedInk());
-  media()?.addEventListener?.("change", () => { if (!stored()) { apply(resolvedInk()); window.dispatchEvent(new Event("nahj:ink")); } });
+  if (typeof document === "undefined" || api()) return;
+  fallbackApply(readPref());
 }
+
+export function setThemePref(pref: ThemePref) {
+  const a = api();
+  if (a) { a.set(pref); return; }
+  try { window.localStorage.setItem(THEME_KEY, pref); } catch { /* التخزين محجوب: يبقى الاختيار لهذه الصفحة */ }
+  fallbackApply(pref);
+  window.dispatchEvent(new Event("nahj:theme"));
+}
+
 export function useInkTheme() {
-  const [ink, setInk] = useState<InkChoice>(() => (typeof document === "undefined" ? "light" : resolvedInk()));
+  const [state, setState] = useState(() => ({ pref: themePref(), ink: resolvedInk() }));
   useEffect(() => {
-    const sync = () => setInk(resolvedInk());
-    window.addEventListener("nahj:ink", sync);
-    return () => window.removeEventListener("nahj:ink", sync);
+    const sync = () => setState({ pref: themePref(), ink: resolvedInk() });
+    window.addEventListener("nahj:theme", sync);
+    sync();
+    return () => window.removeEventListener("nahj:theme", sync);
   }, []);
-  const toggle = useCallback(() => {
-    const next: InkChoice = resolvedInk() === "dark" ? "light" : "dark";
-    try { window.localStorage.setItem(KEY, next); } catch { /* التخزين محجوب: يبقى الاختيار لهذه الجلسة */ }
-    apply(next); setInk(next); window.dispatchEvent(new Event("nahj:ink"));
-  }, []);
-  return { ink, toggle };
+  const choose = useCallback((pref: ThemePref) => setThemePref(pref), []);
+  return { pref: state.pref, ink: state.ink, choose };
 }

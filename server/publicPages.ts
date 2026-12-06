@@ -145,7 +145,7 @@ export function publicPlans(): PublicPlanView[] {
 
 const STYLE = `
   .pricing { padding:56px 0 8px; }
-  .pricing .eyebrow { display:inline-block; font-size:14px; font-weight:800; color:#276b56; background:var(--moss-soft); padding:6px 12px; border-radius:999px; }
+  .pricing .eyebrow { display:inline-block; font-size:14px; font-weight:800; color:var(--moss-ink); background:var(--moss-soft); padding:6px 12px; border-radius:999px; }
   .pricing h1 { font-size:clamp(32px, 5.4vw, 50px); line-height:1.25; margin:16px 0 12px; font-weight:900; letter-spacing:-.4px; }
   .pricing .lead { color:var(--muted); max-width:720px; margin:0; font-size:clamp(17px, 2.2vw, 20px); }
   .cycle { display:inline-flex; gap:4px; margin:30px 0 22px; padding:5px; border:1px solid var(--line); background:var(--card); border-radius:999px; flex-wrap:wrap; }
@@ -174,7 +174,7 @@ const STYLE = `
   .feat li { padding:5px 0; font-size:15px; display:flex; gap:10px; align-items:flex-start; line-height:1.7; }
   .dot { width:9px; height:9px; border-radius:50%; margin-top:9px; flex:none; background:var(--moss); }
   .dot.simulated, .dot.planned { background:var(--amber); }
-  .state { font-size:13px; color:#7d5712; font-weight:700; }
+  .state { font-size:13px; color:var(--amber-ink); font-weight:700; }
   .pricing-note { margin:28px 0 0; color:var(--muted); font-size:15px; }
   .honest-wrap { margin-top:36px; }
   .honest h3 { margin:0; font-size:21px; font-weight:900; }
