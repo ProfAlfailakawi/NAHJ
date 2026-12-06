@@ -328,19 +328,25 @@ struct NahjSectionTitle: View {
     }
 }
 
-/// One number with its words: a tile of the pulse.
+/// One number with its words: a tile of the pulse. The number rolls to its new value (still, under Reduce Motion).
 struct NahjStat: View {
     let value: String
     let label: String
     var symbol: String
     var tint: Color = KitTheme.accent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(tint)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.footnote.weight(.bold)).foregroundStyle(tint)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(tint.opacity(0.14)))
+                    .accessibilityHidden(true)
                 Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             Text(value).font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary).minimumScaleFactor(0.6).lineLimit(1)
+                .contentTransition(.numericText())
+                .animation(KitMotion.animation(KitMotion.spring, reduce: reduceMotion), value: value)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .kitCard(padding: KitTheme.Space.m)

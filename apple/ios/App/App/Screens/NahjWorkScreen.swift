@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - العمل (GET /api/work, GET /api/approvals; POST /api/work/:id/takeover | resume-ai)
 
@@ -13,6 +14,10 @@ final class NahjWorkModel: ObservableObject {
     @Published var busy: Set<String> = []
     private var native: NahjNative { NahjNative.shared }
     private static let key = "work"
+    private var forward: AnyCancellable?
+
+    /// The reading is an object of its own: a pushed case (built from it) redraws when it changes, not only when this model does.
+    init() { forward = resource.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() } }
 
     func load(force: Bool = false) async {
         guard native.isSignedIn else { return }

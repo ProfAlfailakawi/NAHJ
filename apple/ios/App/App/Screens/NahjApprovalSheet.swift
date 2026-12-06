@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - بوابة الاعتماد — a decision record, not an «OK» button
 //
@@ -15,6 +16,13 @@ final class NahjApprovalModel: ObservableObject {
     @Published var failure: String?
     @Published var finished = false
     private var native: NahjNative { NahjNative.shared }
+    private var forward: [AnyCancellable] = []
+
+    /// The two readings are objects of their own: the sheet redraws when either of them changes, not only when this model does.
+    init() {
+        forward = [approvals.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() },
+                   record.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }]
+    }
 
     func load(id: String, force: Bool = false) async {
         guard native.isSignedIn else { return }
