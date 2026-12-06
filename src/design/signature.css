@@ -15,3 +15,14 @@ html[data-native-shell] .mobile-dock,
 html[data-native-shell] .mobile-sheet-backdrop{display:none!important}
 html[data-native-shell] .emergency-fab{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;inset-inline-end:12px!important}
 html[data-native-shell="split"] .rail-nav{display:none!important}
+/* «الخروج» في شاشة الحسابات: لغلاف Apple فقط (الموقع فيه زرّ الخروج في الشريط العلوي). */
+.accounts-signout{display:none}
+html[data-native-shell] .accounts-signout{display:block}
+html[data-native-shell] .accounts-signout button{min-height:44px}
+
+/* حدّ أدنى للمس 44px لكل التحكّمات (جولة فحص الأدوار 2026-12-06): كانت شارة العرض 38px، وحقل البحث العلوي 41px،
+   وأزرار التصفية في اليوم/العمل/السجل 40px، وحقول الإدخال تنكمش إلى 26–34px في الأوضاع القصيرة (Duo نصف مفتوح).
+   min-height فقط: لا يغيّر التخطيط حيث الحجم 44 أصلاً. */
+.demo-enter,.command-search,.dna-segb,.dna-hubact,.top-icon,.replay-play,
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,.mobile-sheet-search{min-height:44px!important}
+.demo-enter--icon,.replay-play,.top-icon,.dna-hubact{min-width:44px!important}

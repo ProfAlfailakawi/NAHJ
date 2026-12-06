@@ -109,7 +109,7 @@ export function Shell({
     const tabs = new Set(visibleNav.slice(0, 4).map(item => item.id));
     publishNativeNav(
       { items: visibleNav.map(item => ({ id: item.id, label: ar ? item.ar : item.en, symbol: SYM[item.id] ?? "circle", tab: tabs.has(item.id), group: tabs.has(item.id) ? undefined : (() => { const g = SHEET_GROUPS.find(x => x.id === item.group); return g ? (ar ? g.ar : g.en) : undefined; })() })), active: section, themePref, search: Boolean(onSearch) },
-      { open: id => onSectionRef.current(id as SectionId), search: () => onSearchRef.current?.() },
+      { open: id => onSectionRef.current(id as SectionId), search: () => onSearchRef.current?.(), account: () => onSectionRef.current("accounts") },
     );
     return () => publishNativeNav(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps

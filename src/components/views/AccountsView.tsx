@@ -12,6 +12,9 @@ interface Props {
   notify: (text: string, error?: boolean) => void;
   role?: string;
   isDemo?: boolean;
+  /** يظهر داخل غلاف Apple فقط: صفّ «الحساب» الأصلي يفتح هذه الشاشة، فيجد المستخدم الخروج هنا. */
+  onSignOut?: () => void;
+  signingOut?: boolean;
 }
 
 /*
@@ -32,7 +35,7 @@ const roleLabel = (role: string, ar: boolean) =>
  * ما تفعله الأنظمة المغلقة: المشرف يُصدر كلمة مرور مؤقتة تظهر مرة واحدة على شاشته،
  * ويسلّمها بقناة يثق بها. الشاشة تقول ذلك صراحةً بدل أن توهم بإرسال لا يحدث.
  */
-export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, isDemo }: Props) {
+export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, isDemo, onSignOut, signingOut }: Props) {
   const ar = lang === "ar";
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -148,6 +151,13 @@ export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, is
           </button>
         </form>
       </section>
+
+      {onSignOut && !isDemo && (
+        <section className="surface-strong accounts-signout">
+          <h3 aria-level={2}><LogOut /> {ar ? "الخروج" : "Sign out"}</h3>
+          <button type="button" onClick={onSignOut} disabled={signingOut}>{ar ? "تسجيل الخروج" : "Sign out"}</button>
+        </section>
+      )}
 
       <NativePushSection lang={lang} />
 
