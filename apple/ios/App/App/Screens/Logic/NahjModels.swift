@@ -581,6 +581,7 @@ enum NLabels {
         (#""Teach AI""#, "«علّم»"),
         (#"\(مرحلة الروضة KG\)"#, "(مرحلة الروضة)"),
         (#"\(KG\)"#, "(الروضة)"),
+        (#"الروضة\s+KG2\b"#, "الروضة الثانية"),
         (#"لـ\s?KG2\b"#, "للروضة الثانية"),
         (#"\bKG1/KG2\b"#, "الروضة الأولى والثانية"),
         (#"\bKG1\b"#, "الروضة الأولى"),
@@ -593,7 +594,7 @@ enum NLabels {
     }
     static func dataText(_ value: String?, arabic: Bool) -> String {
         let raw = value ?? ""
-        guard arabic, raw.range(of: "[\u{0600}-\u{06FF}]", options: .regularExpression) != nil else { return raw }
+        guard arabic, raw.unicodeScalars.contains(where: { (0x0600...0x06FF).contains($0.value) }) else { return raw }
         var out = raw
         for (re, rep) in compiled {
             out = re.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out), withTemplate: rep)
@@ -619,7 +620,9 @@ enum NahjPath {
     static func segment(_ id: String) -> String {
         let allowed = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.:")
         let clean = String(id.filter { allowed.contains($0) })
-        return clean == ".." || clean == "." ? "" : clean
+        // Dots stay (ids may hold one), but a run of two or more is the «..» that climbs out of the place.
+        let flat = clean.replacingOccurrences(of: "\\.{2,}", with: "", options: .regularExpression)
+        return flat == "." ? "" : flat
     }
 }
 
