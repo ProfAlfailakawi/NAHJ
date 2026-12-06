@@ -2,6 +2,7 @@ import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
 import { CheckCircle2, LogOut, TriangleAlert } from "lucide-react";
 import { BrandLockup, NahjMark } from "./components/Brand";
 import { Shell,type SectionId } from "./components/Shell";
+import { NativeNavScope } from "./native/NativeNavScope";
 import { TodayView } from "./components/views/TodayView";
 import { LearnView } from "./components/views/LearnView";
 import { TeachView } from "./components/views/TeachView";
@@ -469,6 +470,9 @@ export default function App(){
    */
   if(orgConfigured===false&&!demoActive&&isOwner&&ownerOnly)
     return <div className="partner-shell" dir={lang==="ar"?"rtl":"ltr"}>
+      {/* غلاف Apple: وجهتان (لوحة المالك، إعداد المؤسسة) وصفّ الحساب يخرج؛ المحتوى ويب كما كان. */}
+      <NativeNavScope active="owner" items={[{id:"owner",label:lang==="ar"?"لوحة المالك":"Owner console",symbol:"crown",tab:true},{id:"setup",label:lang==="ar"?"أعِدّ المؤسسة":"Set up organization",symbol:"building.2",tab:true}]}
+        actions={{open:id=>{if(id==="setup")setOwnerOnly(false)},account:()=>{if(window.confirm(lang==="ar"?"تسجيل الخروج؟":"Sign out?"))void signOut()}}}/>
       <div className="ambient-canvas" aria-hidden="true"/>
       <header className="partner-topbar">
         <BrandLockup compact/>
@@ -489,6 +493,9 @@ export default function App(){
 
   if(account?.role==="partner")
     return <div className="partner-shell" dir={lang==="ar"?"rtl":"ltr"}>
+      {/* غلاف Apple: بوابة المسوّق صفحة ويب خاصة، لكن لها تبويبها الأصلي وصفّ «الحساب» للخروج بدل صفحة عارية. */}
+      <NativeNavScope active="partnerPortal" items={[{id:"partnerPortal",label:lang==="ar"?"لوحتي":"My dashboard",symbol:"chart.bar.doc.horizontal",tab:true}]}
+        actions={{open:()=>{},account:()=>{if(window.confirm(lang==="ar"?"تسجيل الخروج؟":"Sign out?"))void signOut()}}}/>
       <div className="ambient-canvas" aria-hidden="true"/>
       <header className="partner-topbar">
         <BrandLockup compact/>
@@ -515,7 +522,7 @@ export default function App(){
     case "control":view=<ControlView lang={lang} governance={governance} paused={paused} pause={autopilot.pause} onPause={()=>setPauseOpen(true)}/>;break;
     case "people":view=<PeopleView lang={lang} canAssign={account?.role==="admin"||account?.role==="owner"||account?.role==="manager"} notify={notify} onChanged={()=>void refreshSkills()} skills={skills} workItems={work}/>;break;
     case "audit":view=<AuditView lang={lang} events={audit}/>;break;
-    case "accounts":view=<AccountsView lang={lang} currentAccountId={account?.id||""} isAdmin={account?.role==="admin"||account?.role==="owner"} notify={notify} role={account?.role} isDemo={demoActive}/>;break;
+    case "accounts":view=<AccountsView lang={lang} currentAccountId={account?.id||""} isAdmin={account?.role==="admin"||account?.role==="owner"} notify={notify} role={account?.role} isDemo={demoActive} onSignOut={()=>void signOut()} signingOut={signingOut}/>;break;
     case "partners":view=isAppleNativeShell()?applePlansNotice:demoActive?<DemoOwnerPreview lang={lang} kind="partners"/>:<PartnersAdminView lang={lang} notify={notify}/>;break;
     case "partnerPortal":view=<PartnerPortalView lang={lang} notify={notify}/>;break;
     case "sectors":view=<SectorsView lang={lang} isDemo={demoActive} canApply={account?.role==="admin"||account?.role==="owner"} notify={notify} onApplied={()=>void loadAll()}/>;break;
