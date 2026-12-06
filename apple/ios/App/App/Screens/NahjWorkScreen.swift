@@ -283,6 +283,9 @@ struct NahjWorkScreen: View {
                         KitChip(text: NLabels.risk(w.riskLevel, arabic: ar), tint: NLabels.riskTint(w.riskLevel))
                     }
                     NahjStepper(steps: NWork.steps(w.state, arabic: ar))
+                    // The page shows the progress beside the stages (WorkView: item.progressPercent).
+                    Text("\(w.progressPercent)%").font(KitTheme.number(.title3)).foregroundStyle(KitTheme.textPrimary)
+                        .accessibilityLabel(ar ? "التقدّم \(w.progressPercent)%" : "Progress \(w.progressPercent)%")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .kitCard()

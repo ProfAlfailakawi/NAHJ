@@ -108,7 +108,7 @@ struct NahjTodayScreen: View {
 
     // The first steps of an organisation that has just begun: what to do first instead of empty zeros.
     private var firstSteps: some View {
-        let steps: [(id: String, symbol: String, title: String, detail: String, done: Bool)] = [
+        var steps: [(id: String, symbol: String, title: String, detail: String, done: Bool)] = [
             ("skills", "brain", say("راجع قوالب مهاراتك", "Review your skill templates"),
              say("عدّل خطواتها بما يطابق عملكم.", "Adjust steps to match how you work."), model.skillsReviewed),
             ("teach", "graduationcap", say("علّم نهج أول عملية", "Teach NAHJ a first process"),
@@ -118,6 +118,11 @@ struct NahjTodayScreen: View {
             ("simulator", "bubble.left.and.bubble.right", say("جرّب محادثة عميل", "Try a customer conversation"),
              say("اكتب كما يكتب عميلك، وشاهد متى يطلب نهج موافقتك.", "See when NAHJ asks for approval."), false),
         ]
+        // The page adds «Add your team» for an admin or the platform owner only (canManageAccounts).
+        if native.role == "admin" || native.role == "owner" {
+            steps.insert(("accounts", "person.2", say("أضف فريقك", "Add your team"),
+                          say("حسابٌ لكل موظف بدوره: مدير يعتمد، وموظف يشغّل، ومشاهد يطّلع.", "One account per person, by role."), false), at: 2)
+        }
         let done = steps.filter(\.done).count
         return VStack(alignment: .leading, spacing: KitTheme.Space.m) {
             HStack {
