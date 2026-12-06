@@ -107,6 +107,7 @@ final class ShellModel: ObservableObject {
             return
         }
         let wasSignedIn = signedIn
+        NahjNative.shared.receive(data: NPageData.decode(dict["data"]))
         let list: [ShellNavItem] = (dict["dock"] as? [[String: Any]] ?? []).compactMap { d in
             guard let id = d["id"] as? String, !id.isEmpty else { return nil }
             return ShellNavItem(id: id, label: (d["label"] as? String) ?? id, badge: (d["badge"] as? Int) ?? 0,
@@ -204,11 +205,14 @@ final class ShellModel: ObservableObject {
         run("window.__nativeShell && window.__nativeShell.place(\(Self.quote(placement.rawValue)))")
     }
 
-    private func run(_ js: String) {
+    private func run(_ js: String) { runPage(js) }
+
+    /// Runs a script in the one web view (the native screens ask the page to close its approval dialog or read its lists again).
+    func runPage(_ js: String) {
         bridge.webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
-    private static func quote(_ s: String) -> String {
+    static func quote(_ s: String) -> String {
         let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
         let arr = String(decoding: data, as: UTF8.self)
         return String(arr.dropFirst().dropLast())
@@ -278,7 +282,8 @@ enum ShellScript {
         return { dock: items.map(function (i) { return { id: String(i.id), label: String(i.label || i.id), badge: Number(i.badge) || 0,
                    symbol: String(i.symbol || 'square.grid.2x2'), tab: !!i.tab, group: String(i.group || '') }; }),
                  active: items.length ? (n.active || null) : null,
-                 themePref: n.themePref || null, search: !!n.search };
+                 themePref: n.themePref || null, search: !!n.search,
+                 data: window.__nativeData || null };
       }
       var last = '', timer = 0;
       function send() {
@@ -307,12 +312,18 @@ enum ShellScript {
         dock: function (id) { act('open', id); },
         search: function () { act('search'); },
         account: function () { act('account'); },
+        // The native screens' closed list of page actions (src/native/nativeData.ts): nothing else can be called.
+        data: function (name) {
+          var a = window.__nativeDataActions;
+          if ((name === 'closeApproval' || name === 'refresh') && a && typeof a[name] === 'function') { a[name](); }
+        },
         refresh: function () { last = ''; schedule(); }
       };
       function start() {
         ensureStyle();
         place('__PLACEMENT__');
         window.addEventListener('native-nav', schedule);
+        window.addEventListener('native-data', function () { last = ''; schedule(); });
         window.addEventListener('storage', schedule);
         schedule();
         watchReady();
@@ -545,8 +556,7 @@ struct TabsShell: View {
     var body: some View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
-                WebSlot(placement: .tabs, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: [.top, .bottom])
+                NahjContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -619,8 +629,8 @@ struct MoreView: View {
             }
             .navigationTitle("المزيد")
             .navigationDestination(for: String.self) { id in
-                WebSlot(placement: .stack, stopsAtBottomBar: true)
-                    .ignoresSafeArea(edges: [.top, .bottom])
+                NahjContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
+                    .environment(\.nahjEmbedded, true)
                     .navigationTitle(model.label(for: id))
                     .navigationBarTitleDisplayMode(.inline)
                     .onAppear {
@@ -686,6 +696,7 @@ private struct GlassCircle: ViewModifier {
 /// iPad, Mac and Duo open: a sidebar with every destination.
 struct SplitShell: View {
     @ObservedObject var model: ShellModel
+    @ObservedObject private var nahj = NahjNative.shared
     @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var hingeSidebarWidth: CGFloat?
     @State private var width: CGFloat = 0
@@ -723,11 +734,10 @@ struct SplitShell: View {
         } detail: {
             // Top and bottom only: the sidebar reports itself as a side safe area, so the page
             // stops at it rather than run underneath.
-            WebSlot(placement: .split)
-                .ignoresSafeArea(edges: .vertical)
-                .toolbar(.hidden, for: .navigationBar)
+            NahjContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: .vertical)
                 .overlay(alignment: .bottom) {
-                    if visibility == .detailOnly {
+                    // A native screen has its own bar, which carries the system's sidebar button.
+                    if visibility == .detailOnly, !nahj.hasNativeBar(for: model.active) {
                         SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
                             .padding(16)
                             .transition(.scale.combined(with: .opacity))
