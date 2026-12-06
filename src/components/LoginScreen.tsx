@@ -3,6 +3,7 @@ import { FlaskConical, LogIn, TriangleAlert } from "lucide-react";
 import { NahjMark } from "./Brand";
 import { ApiError, authApi } from "../lib/api";
 import { isAppleNativeShell } from "../lib/platform";
+import { ThemePicker } from "./wave/InkToggle";
 
 interface Props {
   lang: "ar" | "en";
@@ -151,6 +152,7 @@ export function LoginScreen({ lang, needsSetup, onAuthenticated, demoEnabled, de
             </div>
           </div>
         )}
+        <ThemePicker ar={ar} className="login-theme"/>
       </form>
     </main>
   );

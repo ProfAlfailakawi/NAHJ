@@ -355,15 +355,23 @@ async function startServer() {
     app.use("/fonts", express.static(path.join(distPath, "fonts"), { maxAge: "365d", immutable: true }));
     /* قبل الملفات الثابتة: سكربتها المضمَّن يحتاج nonce الطلب (server/updatingPage.ts). */
     app.get("/updating.html", updatingPageRoute(path.join(distPath, "updating.html")));
+    /*
+     * index.html يُرسل نصّاً لا ملفاً: سكربت المظهر المضمَّن في رأسه (src/lib/themeBoot.ts) يحتاج
+     * nonce الطلب ليمرّ من CSP، وcspMiddleware يضيفه إلى كل HTML يمرّ بـres.send. ولذا يسبق «/»
+     * الملفاتَ الثابتة (وإلا قدّم express.static الملف كما هو بلا nonce).
+     */
+    const indexPath = path.join(distPath, "index.html");
+    let indexHtml: string | null = null;
+    const sendIndex = (_req: express.Request, res: express.Response) => {
+      if (indexHtml === null && fs.existsSync(indexPath)) indexHtml = fs.readFileSync(indexPath, "utf8");
+      if (indexHtml === null) { res.status(200).send("NAHJ OS is active. Preparing static assets..."); return; }
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache");
+      res.send(indexHtml);
+    };
+    app.get(["/", "/index.html"], sendIndex);
     app.use(express.static(distPath));
-    app.get("*", (req, res) => {
-      const indexPath = path.join(distPath, "index.html");
-      if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
-      } else {
-        res.status(200).send("NAHJ OS is active. Preparing static assets...");
-      }
-    });
+    app.get("*", sendIndex);
   }
 }
 

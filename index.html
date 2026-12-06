@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- شريط Safari الرسمي: «حمّل» إن لم يكن التطبيق مثبّتاً، و«افتح» إن كان مثبّتاً. لا يظهر داخل التطبيق نفسه. -->
     <meta name="apple-itunes-app" content="app-id=6834584202" />
-    <meta name="theme-color" content="#f4f1e8" />
+    <meta name="theme-color" content="#f4f1e8" data-light="#f4f1e8" data-dark="#14130f" />
+    <!-- المظهر قبل أول رسم: «تلقائي» يتبع الجهاز، أو اختيار المستخدم (src/lib/themeBoot.ts — نصّه هنا مطابقٌ له، يحرسه server/theme.test.ts). -->
+    <script>(function(){var K="nahj-theme",d=document.documentElement,w=window,mq=null;try{mq=w.matchMedia&&w.matchMedia("(prefers-color-scheme: dark)")}catch(e){}function pref(){var v=null;try{v=w.localStorage.getItem(K)}catch(e){}return v==="light"||v==="dark"?v:"auto"}function apply(p){var t=p==="auto"?(mq&&mq.matches?"dark":"light"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);d.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m&&m.getAttribute("data-"+t))m.setAttribute("content",m.getAttribute("data-"+t));var n=w.__nativeNav;if(n&&typeof n==="object")n.themePref=p;else w.__nativeNav={items:[],themePref:p};return t}function tell(){try{w.dispatchEvent(new Event("nahj:theme"));w.dispatchEvent(new Event("native-nav"))}catch(e){}}apply(pref());if(mq){var on=function(){if(pref()==="auto"){apply("auto");tell()}};if(mq.addEventListener)mq.addEventListener("change",on);else if(mq.addListener)mq.addListener(on)}w.addEventListener("storage",function(e){if(e.key===K){apply(pref());tell()}});w.nahjTheme={get:pref,resolved:function(){return d.getAttribute("data-theme")==="dark"?"dark":"light"},set:function(p){if(p!=="light"&&p!=="dark")p="auto";try{w.localStorage.setItem(K,p)}catch(e){}apply(p);tell()}}})();</script>
     <title>نهج | NAHJ</title>
     <meta name="description" content="نهج يتعلم كيف تعمل المؤسسة، يحول العمل إلى مهارات موثقة، ثم يتدرّب ويكسب حق التنفيذ تدريجيًا." />
     <meta property="og:title" content="نهج | NAHJ" />
@@ -21,7 +23,7 @@
     -->
     <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      html,body,#root{min-height:100%;margin:0}body{background:#f4f1e8}
+      html,body,#root{min-height:100%;margin:0}body{background:#f4f1e8}:root[data-theme="dark"] body,:root[data-theme="dark"] #nahj-splash{background:#14130f}
       #nahj-splash{position:fixed;inset:0;z-index:9999;background:#f4f1e8;display:grid;place-items:center;transition:opacity .38s ease,visibility .38s ease}
       #nahj-splash.out{opacity:0;visibility:hidden}
       #nahj-splash .mark{width:76px;height:76px;filter:drop-shadow(0 18px 30px rgba(16,37,31,.12))}
