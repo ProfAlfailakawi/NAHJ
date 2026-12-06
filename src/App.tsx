@@ -482,7 +482,7 @@ export default function App(){
             title={lang==="ar"?"تسجيل الخروج":"Sign out"} aria-label={lang==="ar"?"تسجيل الخروج":"Sign out"}><LogOut/></button>
         </div>
       </header>
-      <main className="partner-stage"><OwnerView lang={lang} notify={notify} onChanged={()=>void refreshBilling()}/></main>
+      <main className="partner-stage">{isAppleNativeShell()?<div className="page-enter"><PageHeader title={APPLE_PLANS_NOTICE.ar} hint={APPLE_PLANS_NOTICE.en} /></div>:<OwnerView lang={lang} notify={notify} onChanged={()=>void refreshBilling()}/>}</main>
       <ToastRegion toast={toast}/>
     </div>;
 
