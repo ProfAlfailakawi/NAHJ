@@ -82,6 +82,16 @@ final class NahjCompanionTests: XCTestCase {
         XCTAssertFalse(items.contains { $0.uid.contains("wi_100") }, "a completed case is not indexed")
     }
 
+    func testSpotlightNeverCarriesAContactNameOrCaseTitle() throws {
+        let items = NahjSpot.items(from: try bundle(approvals: 2, work: 2), arabic: true)
+        for i in items {
+            let all = ([i.title, i.detail] + i.keywords).joined(separator: " ")
+            XCTAssertFalse(all.contains("عميل"), "a contact's name must not reach Spotlight")
+            XCTAssertFalse(all.contains("حالة"), "a case title must not reach Spotlight")
+            XCTAssertFalse(all.contains("طلب 0"), "an approval's case title must not reach Spotlight")
+        }
+    }
+
     func testSpotlightTargetsAreClosedAndCleaned() {
         XCTAssertEqual(NahjSpot.target(forUID: "nahj:approval:appr_01"), NahjSpotTarget(destination: "today", approval: "appr_01"))
         XCTAssertEqual(NahjSpot.target(forUID: "nahj:work:wi_9"), NahjSpotTarget(destination: "work", approval: nil))

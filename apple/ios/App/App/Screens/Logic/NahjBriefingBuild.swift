@@ -74,16 +74,18 @@ enum NahjSpot {
         for a in bundle.pendingApprovals.prefix(20) {
             let id = NahjPath.segment(a.id)
             guard !id.isEmpty else { continue }
-            let title = [NLang.pick("اعتماد", "Approval", arabic: arabic), a.workTitle].filter { !$0.isEmpty }.joined(separator: ": ")
-            out.append(NahjSpotItem(uid: prefix + "approval:" + id, title: "نهج — " + title, detail: a.actionName,
-                                    keywords: [a.workTitle, a.actionName, "نهج", "NAHJ"].filter { !$0.isEmpty }))
+            // No case title and no contact name: Spotlight keeps the kind of request only (a case title can carry a person's name).
+            let title = [NLang.pick("اعتماد", "Approval", arabic: arabic), a.actionName].filter { !$0.isEmpty }.joined(separator: ": ")
+            out.append(NahjSpotItem(uid: prefix + "approval:" + id, title: "نهج — " + title, detail: "",
+                                    keywords: [a.actionName, "نهج", "NAHJ"].filter { !$0.isEmpty }))
         }
         for w in bundle.work.filter({ $0.state != "completed" }).prefix(20) {
             let id = NahjPath.segment(w.id)
             guard !id.isEmpty else { continue }
-            out.append(NahjSpotItem(uid: prefix + "work:" + id, title: "نهج — " + w.displayName,
-                                    detail: [w.code, w.skillName].filter { !$0.isEmpty }.joined(separator: " · "),
-                                    keywords: [w.code, w.title, w.skillName, "نهج", "NAHJ"].filter { !$0.isEmpty }))
+            // The case's code and service, never the contact's name or the case title.
+            out.append(NahjSpotItem(uid: prefix + "work:" + id, title: "نهج — " + [w.code, w.skillName].filter { !$0.isEmpty }.joined(separator: " · "),
+                                    detail: "",
+                                    keywords: [w.code, w.skillName, "نهج", "NAHJ"].filter { !$0.isEmpty }))
         }
         return out
     }
