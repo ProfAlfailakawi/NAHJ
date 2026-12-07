@@ -469,6 +469,42 @@ enum NWork {
     }
 
     static let pageSize = 24
+
+    // MARK: The river (the page's «نهر العمل»: the same funnel, a channel per stage and a boat per case)
+
+    /// A case a person took over rests on the bank; every other case floats in the channel of its stage.
+    /// Read-only, like the page's: choosing a boat only opens the case. `perChannel` boats show, the rest are counted.
+    static func river(_ items: [NWorkItem], perChannel: Int) -> NRiver {
+        let limit = max(1, perChannel)
+        let stages = funnel(items).map(\.state)
+        let afloat = items.filter { $0.assignedMode != "human_takeover" }
+        let banked = items.filter { $0.assignedMode == "human_takeover" }
+        let channels = stages.map { st -> NRiverChannel in
+            let boats = afloat.filter { $0.state == st }
+            return NRiverChannel(state: st, boats: Array(boats.prefix(limit)), hidden: max(0, boats.count - limit), total: boats.count)
+        }
+        return NRiver(channels: channels, bank: Array(banked.prefix(limit)), bankHidden: max(0, banked.count - limit), bankTotal: banked.count)
+    }
+}
+
+struct NRiverChannel: Equatable {
+    var state: String
+    var boats: [NWorkItem]
+    var hidden: Int
+    var total: Int
+}
+
+struct NRiver: Equatable {
+    var channels: [NRiverChannel]
+    var bank: [NWorkItem]
+    var bankHidden: Int
+    var bankTotal: Int
+}
+
+enum NWorkLayout: String, CaseIterable, Identifiable {
+    case list, river
+    var id: String { rawValue }
+    func title(arabic: Bool) -> String { self == .list ? (arabic ? "قائمة" : "List") : (arabic ? "نهر" : "River") }
 }
 
 // MARK: - Words for the server's codes (the page's lib/labels.ts and lib/glossary.ts, same wording)

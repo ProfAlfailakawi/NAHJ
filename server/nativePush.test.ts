@@ -122,7 +122,11 @@ test("every personal notification in the queue also pushes to its owner", async 
   const paths = fake.sent.slice(1).map(item => item.headers[":path"]);
   assert.deepEqual(paths, [`/3/device/${TOKEN_A}`]);
   assert.equal(JSON.parse(fake.sent[1].body).url, "/#approval=appr_x");
+  assert.equal(JSON.parse(fake.sent[1].body).aps.category, "NAHJ_APPROVAL");
   assert.ok(apnsPayload({ title: "t" }).includes('"sound":"default"'));
+  // أزرار التنبيه: الفئة تُرسل داخل aps فقط إن سُمّيت، ولا أثر لها في التنبيهات الأخرى.
+  assert.equal(JSON.parse(apnsPayload({ title: "t", category: "NAHJ_APPROVAL" })).aps.category, "NAHJ_APPROVAL");
+  assert.equal("category" in JSON.parse(apnsPayload({ title: "t" })).aps, false);
 });
 
 test("the subscribe route needs a session, validates the token and is open to viewers", async () => {

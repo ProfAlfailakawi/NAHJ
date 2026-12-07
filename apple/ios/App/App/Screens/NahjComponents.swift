@@ -55,8 +55,9 @@ struct NahjHost<Content: View>: View {
                 native()
                     .environmentObject(actions)
                     .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
-                    .environment(\.locale, Locale(identifier: data.arabic ? "ar" : "en"))
+                    .environment(\.locale, KitConfig.locale(english: !data.arabic))
                     .background(KitTheme.background.ignoresSafeArea())
+                    .kitPageEnter()
                     .transition(.opacity)
             }
         }
@@ -96,6 +97,7 @@ struct NahjHost<Content: View>: View {
         }
         // The page opened an approval by itself (a push tap, the bell, the command palette): shown natively, closed there.
         .onChange(of: data.pageApproval) { _ in takePageApproval() }
+        .onChange(of: data.deepApproval) { _ in takePageApproval() }
         .onChange(of: forcedWeb) { forced in
             if forced { data.webForced.insert(screen.root) } else { data.webForced.remove(screen.root) }
             takePageApproval()
@@ -105,14 +107,15 @@ struct NahjHost<Content: View>: View {
         .sheet(item: Binding(get: { sheetApproval.map(NahjSheetID.init) }, set: { sheetApproval = $0?.id })) { item in
             NahjApprovalSheet(approvalID: item.id)
                 .environment(\.layoutDirection, data.arabic ? .rightToLeft : .leftToRight)
-                .environment(\.locale, Locale(identifier: data.arabic ? "ar" : "en"))
+                .environment(\.locale, KitConfig.locale(english: !data.arabic))
         }
     }
 
     private func takePageApproval() {
-        guard isActive, !showWeb, let id = data.pageApproval, sheetApproval != id else { return }
+        let deep = data.deepApproval
+        guard isActive, !showWeb, let id = deep ?? data.pageApproval, sheetApproval != id else { return }
         sheetApproval = id
-        NahjNative.shared.closePageApproval()
+        if deep != nil { NahjNative.shared.consumeDeepApproval() } else { NahjNative.shared.closePageApproval() }
     }
 
     private func backToNative() {

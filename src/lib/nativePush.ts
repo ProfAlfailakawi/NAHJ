@@ -79,14 +79,15 @@ export async function nativePushSubscriptionId(token: string): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** يستدعي cb بالرابط المرافق حين يلمس المستخدم تنبيهاً من النظام (لفتح وجهته). */
-export async function onNativePushOpened(cb: (url: string) => void): Promise<() => void> {
+/** يستدعي cb بالرابط المرافق حين يلمس المستخدم تنبيهاً من النظام (لفتح وجهته)، ومعه معرّف الزر إن لُمس زرّ إجراءٍ. */
+export async function onNativePushOpened(cb: (url: string, actionId?: string) => void): Promise<() => void> {
   const plugin = getPlugin();
   if (!plugin) return () => {};
   try {
     const handle = await plugin.addListener("pushNotificationActionPerformed", (action: any) => {
       const url = String(action?.notification?.data?.url || "");
-      if (url) cb(url);
+      const actionId = String(action?.actionId || "");
+      if (url) cb(url, actionId && actionId !== "tap" ? actionId : undefined);
     });
     return () => void handle.remove().catch(() => undefined);
   } catch {

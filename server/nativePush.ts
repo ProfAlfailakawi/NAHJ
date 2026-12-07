@@ -133,6 +133,8 @@ export function pushApprovalRequested(input: { id: string; workTitle: string; ac
     body: `${input.workTitle} — ${input.actionName}`.slice(0, 200),
     url: `/#approval=${encodeURIComponent(input.id)}`,
     tag: `approval:${input.id}`,
+    /* أزرار التنبيه («راجع الطلب» و«افتح اليوم») تفتح التطبيق ولا تحسم شيئاً من شاشة القفل. */
+    category: "NAHJ_APPROVAL",
   });
 }
 

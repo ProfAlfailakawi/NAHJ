@@ -21,7 +21,12 @@ final class NahjTodayModel: ObservableObject {
             async let work: NWorkList = Self.soft(NWorkList(workItems: [])) { try await native.api.get("/api/work") }
             return try await NTodayBundle(today: today, approvals: approvals.approvalRequests, proposals: learn.proposals, work: work.workItems)
         }
-        if let b = resource.value, b.isFresh { await loadFirstSteps() }
+        if let b = resource.value {
+            // What leaves the app: the widget's reading and the Spotlight entries (the same lists the screen shows).
+            NahjCompanion.shared.update(NahjBriefingBuild.make(bundle: b, account: native.account, role: native.role, arabic: native.arabic))
+            NahjCompanion.shared.index(NahjSpot.items(from: b, arabic: native.arabic))
+            if b.isFresh { await loadFirstSteps() }
+        }
     }
 
     private func loadFirstSteps() async {
