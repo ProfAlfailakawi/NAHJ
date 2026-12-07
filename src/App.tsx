@@ -226,7 +226,9 @@ export default function App(){
    */
   useEffect(()=>{
     let stop=()=>{};
-    void onNativePushOpened(url=>{
+    void onNativePushOpened((url,actionId)=>{
+      /* زرّ «افتح اليوم» في تنبيه الاعتماد: الشاشة الرئيسية لا الطلب. أي معرّف آخر يتبع الرابط كما كان. */
+      if(actionId==="today"){setSection("today");return;}
       const hash=url.includes("#")?decodeURIComponent(url.slice(url.indexOf("#")+1)):"";
       if(hash.startsWith("approval=")){setSection("today");setActiveApproval(hash.slice(9));return;}
       if(/^[a-zA-Z]+$/.test(hash))setSection(hash as SectionId);

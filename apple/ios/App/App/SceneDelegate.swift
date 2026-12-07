@@ -17,19 +17,23 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = ShellHostingController()
         #endif
         window?.makeKeyAndVisible()
+        NahjCompanion.shared.start()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
         // Launched from a Home Screen quick action or a Spotlight result (see ShellModel).
         if let item = connectionOptions.shortcutItem { _ = ShellModel.handle(shortcut: item) }
-        for activity in connectionOptions.userActivities { _ = ShellModel.handle(activity: activity) }
+        for activity in connectionOptions.userActivities where !NahjCompanion.shared.handle(activity: activity) { _ = ShellModel.handle(activity: activity) }
+        // nahj://open/<screen> (widgets) is the shell's own; every other URL goes on as before.
+        for context in connectionOptions.urlContexts { _ = NahjCompanion.shared.handle(url: context.url) }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+        let others = URLContexts.filter { !NahjCompanion.shared.handle(url: $0.url) }
+        if !others.isEmpty { SceneDelegateProxy.shared.scene(scene, openURLContexts: others) }
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
-        if ShellModel.handle(activity: userActivity) { return }
+        if NahjCompanion.shared.handle(activity: userActivity) || ShellModel.handle(activity: userActivity) { return }
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 

@@ -36,7 +36,39 @@
 		2007168FD5624EE8D4F08231 /* NahjWorkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81F023F47E290CC814747E27 /* NahjWorkScreen.swift */; };
 		A0B7352ABD1BB033F73F90B3 /* NahjLearnScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBABB9683CA13BA0A37F19FD /* NahjLearnScreen.swift */; };
 		F5453965E67AFC96BC561445 /* NahjModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1093CF73BF453FB818B900F /* NahjModels.swift */; };
+		9CCF23A07D89DB01FAC807CB /* NahjWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62B6873EEA3A6EBBF0CC022 /* NahjWidgets.swift */; };
+		F820011B2CC2DECEA1C72C29 /* NahjBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C476326E9E6945C45887D607 /* NahjBriefing.swift */; };
+		DF94512E2FFEDB21F9F6E4E7 /* NahjShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A866B197C430F39138F7932 /* NahjShared.swift */; };
+		F2EF863110A861E4924BDEE5 /* NahjBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C476326E9E6945C45887D607 /* NahjBriefing.swift */; };
+		ADFFD7994899C5EAFC7D8C3F /* NahjShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A866B197C430F39138F7932 /* NahjShared.swift */; };
+		3D88BE058156F2BB322823BD /* NahjCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */; };
+		EBF2701ABEBA48054872193A /* NahjBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */; };
+		7575B993B06E7A47B22214CA /* NahjWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E1AF945AA5C1176667B5CEDA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3EF20D23B69F6C670B972A90;
+			remoteInfo = NahjWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DC8C9E92921AD85ABE86F4D2 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7575B993B06E7A47B22214CA /* NahjWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -71,6 +103,14 @@
 		81F023F47E290CC814747E27 /* NahjWorkScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWorkScreen.swift; sourceTree = "<group>"; };
 		BBABB9683CA13BA0A37F19FD /* NahjLearnScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjLearnScreen.swift; sourceTree = "<group>"; };
 		B1093CF73BF453FB818B900F /* NahjModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjModels.swift; sourceTree = "<group>"; };
+		C62B6873EEA3A6EBBF0CC022 /* NahjWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjWidgets.swift; sourceTree = "<group>"; };
+		4C2BAD7921F6BF10359AC7AB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		53613C5072F7D28104E049F8 /* NahjWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = NahjWidgets.entitlements; sourceTree = "<group>"; };
+		C476326E9E6945C45887D607 /* NahjBriefing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjBriefing.swift; sourceTree = "<group>"; };
+		5A866B197C430F39138F7932 /* NahjShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjShared.swift; sourceTree = "<group>"; };
+		3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjCompanion.swift; sourceTree = "<group>"; };
+		6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjBriefingBuild.swift; sourceTree = "<group>"; };
+		CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NahjWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,12 +122,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FF51A14C9F0937A952683963 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
+				4A5B82A7F813125BAC3E077D /* Shared */,
+				085C851E505AF19702364975 /* NahjWidgets */,
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
@@ -97,6 +146,7 @@
 		504EC3051FED79650016851F /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */,
 				504EC3041FED79650016851F /* App.app */,
 			);
 			name = Products;
@@ -144,6 +194,7 @@
 		9D333768C58B2AFE8F3FACBB /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */,
 				F6D5DF4EB3797A05CF43120C /* NahjNative.swift */,
 				78C58BD6B916DC4A58996DD4 /* NahjComponents.swift */,
 				A7E26462A082A1799C9FE762 /* NahjApprovalSheet.swift */,
@@ -158,9 +209,31 @@
 		1E22AEDB55AB812C457E8E27 /* Logic */ = {
 			isa = PBXGroup;
 			children = (
+				6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */,
 				B1093CF73BF453FB818B900F /* NahjModels.swift */,
 			);
 			path = Logic;
+			sourceTree = "<group>";
+		};
+		4A5B82A7F813125BAC3E077D /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				C476326E9E6945C45887D607 /* NahjBriefing.swift */,
+				5A866B197C430F39138F7932 /* NahjShared.swift */,
+			);
+			name = Shared;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		085C851E505AF19702364975 /* NahjWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				C62B6873EEA3A6EBBF0CC022 /* NahjWidgets.swift */,
+				4C2BAD7921F6BF10359AC7AB /* Info.plist */,
+				53613C5072F7D28104E049F8 /* NahjWidgets.entitlements */,
+			);
+			name = NahjWidgets;
+			path = NahjWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -173,10 +246,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				DC8C9E92921AD85ABE86F4D2 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				DA8826ED3F14A72403DF5B5B /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -185,6 +260,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		3EF20D23B69F6C670B972A90 /* NahjWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 771D4EF832D1D4F7FF98D011 /* Build configuration list for PBXNativeTarget "NahjWidgets" */;
+			buildPhases = (
+				C9E3868DE775839B50ECF9DF /* Sources */,
+				FF51A14C9F0937A952683963 /* Frameworks */,
+				B53FADFD76DF6D1D8A315284 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NahjWidgets;
+			productName = NahjWidgets;
+			productReference = CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -219,6 +311,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				3EF20D23B69F6C670B972A90 /* NahjWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -238,6 +331,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B53FADFD76DF6D1D8A315284 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -245,6 +345,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F2EF863110A861E4924BDEE5 /* NahjBriefing.swift in Sources */,
+				ADFFD7994899C5EAFC7D8C3F /* NahjShared.swift in Sources */,
+				3D88BE058156F2BB322823BD /* NahjCompanion.swift in Sources */,
+				EBF2701ABEBA48054872193A /* NahjBriefingBuild.swift in Sources */,
 				BED86A6F05E4EA98FF599AC8 /* OfflineBanner.swift in Sources */,
 				66970D0902F466AF04B45B56 /* NetworkWatcher.swift in Sources */,
 				A848F8562B724461B1ABF89F /* NativeShell.swift in Sources */,
@@ -269,6 +373,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C9E3868DE775839B50ECF9DF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9CCF23A07D89DB01FAC807CB /* NahjWidgets.swift in Sources */,
+				F820011B2CC2DECEA1C72C29 /* NahjBriefing.swift in Sources */,
+				DF94512E2FFEDB21F9F6E4E7 /* NahjShared.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -289,6 +403,15 @@
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
+
+/* Begin PBXTargetDependency section */
+		DA8826ED3F14A72403DF5B5B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = NahjWidgets;
+			target = 3EF20D23B69F6C670B972A90 /* NahjWidgets */;
+			targetProxy = E1AF945AA5C1176667B5CEDA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		504EC3141FED79650016851F /* Debug */ = {
@@ -454,6 +577,61 @@
 			};
 			name = Release;
 		};
+		55B44F4F440C74F0B76A5FEB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = NahjWidgets/NahjWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NahjWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		866A935C0138401FC1D34606 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = NahjWidgets/NahjWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NahjWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -471,6 +649,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		771D4EF832D1D4F7FF98D011 /* Build configuration list for PBXNativeTarget "NahjWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				55B44F4F440C74F0B76A5FEB /* Release */,
+				866A935C0138401FC1D34606 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

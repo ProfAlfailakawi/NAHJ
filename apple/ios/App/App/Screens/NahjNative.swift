@@ -154,6 +154,8 @@ final class NahjNative: ObservableObject {
     @Published private(set) var arabic = true
     /// An approval the page opened by itself (a push tap, the bell, the command palette): the native screen shows it.
     @Published private(set) var pageApproval: String?
+    /// An approval a Spotlight result or a Handoff asked for: shown by the Today screen like one the page opened.
+    @Published private(set) var deepApproval: String?
     @Published private(set) var demo = false
     /// The page has published its data at least once (so «visitor» is a fact, not a wait).
     @Published private(set) var settled = false
@@ -205,7 +207,7 @@ final class NahjNative: ObservableObject {
     /// unless this very run saw the person signed in: then it is a real sign-out and nothing is left behind.
     private func adopt(account next: String?) {
         if let next {
-            if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll() }
+            if let old = UserDefaults.standard.string(forKey: Self.lastAccountKey), old != next { store.eraseAll(); NahjCompanion.shared.forget() }
             store.identity = next
             UserDefaults.standard.set(next, forKey: Self.lastAccountKey)
             sawSignedIn = true
@@ -213,6 +215,7 @@ final class NahjNative: ObservableObject {
         } else {
             if sawSignedIn {
                 store.eraseAll()
+                NahjCompanion.shared.forget()
                 UserDefaults.standard.removeObject(forKey: Self.lastAccountKey)
                 sawSignedIn = false
             }
@@ -222,6 +225,9 @@ final class NahjNative: ObservableObject {
     }
 
     var isSignedIn: Bool { account != nil }
+
+    func requestApproval(_ id: String) { deepApproval = NahjPath.segment(id).isEmpty ? nil : NahjPath.segment(id) }
+    func consumeDeepApproval() { deepApproval = nil }
 
     // MARK: Native -> page (a closed list of safe actions the page offers)
 
@@ -258,7 +264,7 @@ enum NDates {
         guard let iso, !iso.isEmpty else { return nil }
         guard let date = parse(iso) else { return iso }
         let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: arabic ? "ar" : "en")
+        f.locale = KitConfig.locale(english: !arabic)
         f.unitsStyle = .short
         return f.localizedString(for: date, relativeTo: Date())
     }

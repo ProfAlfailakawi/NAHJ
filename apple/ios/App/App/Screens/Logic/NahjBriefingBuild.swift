@@ -1,0 +1,136 @@
+import Foundation
+
+// MARK: - What leaves the app's own screens: the widget's reading, Spotlight entries, Handoff and notification buttons
+//
+// Pure Foundation (the unit tests in apple/NativeTests run this very file). Everything here is built from what the
+// person's own native screens already loaded; no name of a customer or a person is ever written to the widget.
+
+// MARK: Widget reading
+
+enum NahjBriefingBuild {
+    /// Latin digits everywhere (the page prints them the same way).
+    private static func n(_ v: Int) -> String { String(v) }
+
+    static func requests(_ count: Int, arabic: Bool) -> String {
+        if arabic {
+            switch count {
+            case 1: return "طلب واحد ينتظرك"
+            case 2: return "طلبان ينتظرانك"
+            case 3...10: return "\(n(count)) طلبات تنتظرك"
+            default: return "\(n(count)) طلبًا ينتظرك"
+            }
+        }
+        return count == 1 ? "1 request needs you" : "\(n(count)) requests need you"
+    }
+
+    static func inProgress(_ count: Int, arabic: Bool) -> String {
+        if arabic {
+            switch count {
+            case 0: return "لا حالات عمل جارية"
+            case 1: return "حالة عمل جارية واحدة"
+            case 2: return "حالتا عمل جاريتان"
+            case 3...10: return "\(n(count)) حالات عمل جارية"
+            default: return "\(n(count)) حالة عمل جارية"
+            }
+        }
+        return count == 0 ? "No cases in progress" : count == 1 ? "1 case in progress" : "\(n(count)) cases in progress"
+    }
+
+    /// The reading for the widget, or nil when there is no signed-in person to speak for.
+    static func make(bundle: NTodayBundle, account: String?, role: String?, arabic: Bool, now: Date = Date()) -> NahjBriefing? {
+        guard let account, !account.isEmpty else { return nil }
+        let needs = bundle.needsYou
+        let active = bundle.work.filter { $0.state != "completed" }.count
+        let headline = needs > 0 ? requests(needs, arabic: arabic) : (arabic ? "لا شيء ينتظرك الآن" : "Nothing needs you now")
+        return NahjBriefing(account: account, role: role ?? "", updatedAt: now, headline: headline,
+                            detail: inProgress(active, arabic: arabic),
+                            primary: needs, primaryLabel: arabic ? "ينتظرك" : "Needs you",
+                            secondary: active, secondaryLabel: arabic ? "عمل جارٍ" : "In progress",
+                            destination: needs > 0 ? "today" : "work", arabic: arabic)
+    }
+}
+
+// MARK: Spotlight (pending approvals and cases in motion: what the person already sees on their own screens)
+
+struct NahjSpotItem: Equatable {
+    var uid: String
+    var title: String
+    var detail: String
+    var keywords: [String]
+}
+
+struct NahjSpotTarget: Equatable {
+    /// The destination of the dock to open.
+    var destination: String
+    /// An approval request to present once there.
+    var approval: String?
+}
+
+enum NahjSpot {
+    static let prefix = "nahj:"
+
+    static func items(from bundle: NTodayBundle, arabic: Bool) -> [NahjSpotItem] {
+        var out: [NahjSpotItem] = []
+        for a in bundle.pendingApprovals.prefix(20) {
+            let id = NahjPath.segment(a.id)
+            guard !id.isEmpty else { continue }
+            // No case title and no contact name: Spotlight keeps the kind of request only (a case title can carry a person's name).
+            let title = [NLang.pick("اعتماد", "Approval", arabic: arabic), a.actionName].filter { !$0.isEmpty }.joined(separator: ": ")
+            out.append(NahjSpotItem(uid: prefix + "approval:" + id, title: "نهج — " + title, detail: "",
+                                    keywords: [a.actionName, "نهج", "NAHJ"].filter { !$0.isEmpty }))
+        }
+        for w in bundle.work.filter({ $0.state != "completed" }).prefix(20) {
+            let id = NahjPath.segment(w.id)
+            guard !id.isEmpty else { continue }
+            // The case's code and service, never the contact's name or the case title.
+            out.append(NahjSpotItem(uid: prefix + "work:" + id, title: "نهج — " + [w.code, w.skillName].filter { !$0.isEmpty }.joined(separator: " · "),
+                                    detail: "",
+                                    keywords: [w.code, w.skillName, "نهج", "NAHJ"].filter { !$0.isEmpty }))
+        }
+        return out
+    }
+
+    /// Where a Spotlight result leads. Only this file's own uids; the id is cleaned like any path segment.
+    static func target(forUID uid: String) -> NahjSpotTarget? {
+        guard uid.hasPrefix(prefix) else { return nil }
+        let rest = uid.dropFirst(prefix.count)
+        if rest.hasPrefix("approval:") {
+            let id = NahjPath.segment(String(rest.dropFirst("approval:".count)))
+            return id.isEmpty ? nil : NahjSpotTarget(destination: "today", approval: id)
+        }
+        if rest.hasPrefix("work:") {
+            let id = NahjPath.segment(String(rest.dropFirst("work:".count)))
+            return id.isEmpty ? nil : NahjSpotTarget(destination: "work", approval: nil)
+        }
+        return nil
+    }
+}
+
+// MARK: Handoff (the section only)
+
+enum NahjHandoff {
+    static let activityType = "com.dralfailakawi.nahj.section"
+    /// The page's own address for a section (`/#today`): what another device's browser opens. Letters only, like the page's router.
+    static func webURL(for id: String, base: URL) -> URL? {
+        guard !id.isEmpty, id.allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
+        return URL(string: base.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/#" + id)
+    }
+}
+
+// MARK: Notification buttons (every one opens the app: nothing is decided from a lock screen)
+
+struct NahjNotifyAction: Equatable { var id: String; var title: String }
+struct NahjNotifyCategory: Equatable { var id: String; var actions: [NahjNotifyAction] }
+
+enum NahjNotify {
+    /// The category the server names in `aps.category` for a new approval request.
+    static let approval = "NAHJ_APPROVAL"
+
+    /// Approving or rejecting needs the evidence and, often, a written reason: so no button here decides. They open the request or the day.
+    static func categories(arabic: Bool) -> [NahjNotifyCategory] {
+        [NahjNotifyCategory(id: approval, actions: [
+            NahjNotifyAction(id: "review", title: arabic ? "راجع الطلب" : "Review request"),
+            NahjNotifyAction(id: "today", title: arabic ? "افتح اليوم" : "Open Today"),
+        ])]
+    }
+}

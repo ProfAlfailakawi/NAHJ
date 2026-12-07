@@ -57,6 +57,7 @@ struct NahjWorkScreen: View {
     @EnvironmentObject private var actions: NahjHostActions
     @StateObject private var model = NahjWorkModel()
     @State private var filter: NWorkFilter = .all
+    @State private var layout: NWorkLayout = .list
     @State private var shown = NWork.pageSize
     @State private var selectedID: String?
     @Environment(\.scenePhase) private var scenePhase
@@ -157,18 +158,23 @@ struct NahjWorkScreen: View {
             NahjSectionTitle(title: say("الجاري", "Live"),
                              meta: ar ? "\(NWork.notCompleted(b.work)) لم تكتمل بعد" : "\(NWork.notCompleted(b.work)) not completed")
             if !b.work.isEmpty {
-                funnel(b.work)
-                filters(counts)
+                layoutPicker
+                if layout == .river {
+                    river(b.work, selectable: selectable)
+                } else {
+                    funnel(b.work)
+                    filters(counts)
+                }
             }
             if b.work.isEmpty {
                 KitEmptyView(symbol: "tray", title: say("لا حالات عمل بعد", "No cases yet"),
                              message: say("تبدأ حين تُفعَّل أول مهارة أو تصل أول محادثة.", "They start when the first skill is activated or the first conversation arrives."))
                     .frame(minHeight: 220)
-            } else if filtered.isEmpty {
+            } else if layout == .list, filtered.isEmpty {
                 Text(say("لا حالات في هذا التصنيف.", "No cases in this group.")).font(.subheadline).foregroundStyle(KitTheme.textSecondary)
             }
             LazyVStack(spacing: 8) {
-                ForEach(filtered.prefix(shown)) { w in
+                ForEach(layout == .list ? Array(filtered.prefix(shown)) : []) { w in
                     Group {
                         if selectable {
                             Button { KitHaptics.select(); selectedID = w.id } label: { card(w, selected: (selectedID ?? b.work.first?.id) == w.id) }
@@ -184,12 +190,79 @@ struct NahjWorkScreen: View {
                     .accessibilityAddTraits(.isButton)
                 }
             }
-            if filtered.count > shown {
+            if layout == .list, filtered.count > shown {
                 let next = min(NWork.pageSize, filtered.count - shown)
                 NahjSecondaryButton(title: ar ? "عرض المزيد (\(next) من \(filtered.count - shown) متبقية)" : "Show more (\(next) of \(filtered.count - shown) left)") { shown += NWork.pageSize }
             }
         }
         .kitCard()
+    }
+
+    private var layoutPicker: some View {
+        Picker(say("طريقة العرض", "View"), selection: Binding(get: { layout }, set: { v in KitHaptics.select(); withAnimation(KitMotion.quick) { layout = v } })) {
+            ForEach(NWorkLayout.allCases) { Text($0.title(arabic: ar)).tag($0) }
+        }
+        .pickerStyle(.segmented)
+    }
+
+    /// The page's river: a channel per stage with a boat per case; a case a person took over rests on «your bank».
+    /// Nothing is written here: a boat only opens its case.
+    private func river(_ items: [NWorkItem], selectable: Bool) -> some View {
+        let r = NWork.river(items, perChannel: selectable ? 14 : 6)
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(r.channels, id: \.state) { c in
+                channel(title: NLabels.workState(c.state, arabic: ar), total: c.total, boats: c.boats, hidden: c.hidden,
+                        gate: c.state == "waiting_approval", selectable: selectable)
+            }
+            channel(title: say("ضفّتك — استلمها موظف", "Your bank — taken over"), total: r.bankTotal, boats: r.bank, hidden: r.bankHidden,
+                    gate: false, selectable: selectable, emptyText: say("لا حالة مستلمة الآن", "Nothing taken over"))
+        }
+    }
+
+    private func channel(title: String, total: Int, boats: [NWorkItem], hidden: Int, gate: Bool, selectable: Bool, emptyText: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(gate && total > 0 ? KitTheme.warning : KitTheme.textSecondary)
+                Spacer(minLength: 6)
+                Text(verbatim: String(total)).font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(KitTheme.textPrimary)
+            }
+            if boats.isEmpty {
+                if let emptyText, total == 0 { Text(emptyText).font(.footnote).foregroundStyle(KitTheme.textSecondary) }
+            } else {
+                FlowChips {
+                    ForEach(boats) { w in boat(w, selectable: selectable) }
+                    if hidden > 0 { Text(verbatim: "+\(hidden)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(KitTheme.textSecondary).padding(.horizontal, 6) }
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(KitTheme.surfaceRaised.opacity(0.55), in: RoundedRectangle(cornerRadius: KitTheme.Radius.s + 2, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: KitTheme.Radius.s + 2, style: .continuous).strokeBorder(gate && total > 0 ? KitTheme.warning : .clear, lineWidth: 1))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ar ? "\(title): \(total)" : "\(title): \(total)")
+    }
+
+    @ViewBuilder
+    private func boat(_ w: NWorkItem, selectable: Bool) -> some View {
+        let label = "\(w.code), \(NLabels.dataText(w.displayName, arabic: ar)), \(NLabels.workState(w.state, arabic: ar))"
+        let face = HStack(spacing: 5) {
+            Image(systemName: w.isAI ? "sparkle" : "person.fill").font(.caption2)
+            Text(w.code).font(.caption.weight(.bold).monospaced())
+        }
+        .foregroundStyle(KitTheme.textPrimary)
+        .padding(.horizontal, 10).frame(minHeight: 44)
+        .background(Capsule().fill(KitTheme.surface))
+        .overlay(Capsule().strokeBorder(NLabels.riskTint(w.riskLevel), lineWidth: 1.5))
+        if selectable {
+            Button { KitHaptics.select(); selectedID = w.id } label: { face }
+                .buttonStyle(KitPress()).accessibilityLabel(label)
+        } else {
+            NavigationLink(value: NahjWorkRoute(id: w.id)) { face }
+                .buttonStyle(KitPress())
+                .simultaneousGesture(TapGesture().onEnded { KitHaptics.select() })
+                .accessibilityLabel(label)
+        }
     }
 
     /// How many cases sit at each stage (the page's funnel): drawn from the cases themselves.
