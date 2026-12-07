@@ -27,6 +27,14 @@ final class NahjCompanion {
             .store(in: &bag)
     }
 
+    // MARK: Live Activity (approvals waiting for this person)
+
+    /// A new list from the Today screen: starts, refreshes or ends the Live Activity to match it.
+    func updateLive(_ state: NahjLiveState?) {
+        guard ShellModel.shared.signedIn else { NahjLive.end(); return }
+        NahjLive.sync(state)
+    }
+
     // MARK: A new reading
 
     /// nil means «nothing to say from this screen» (another role's screen, no person): the reading already there is left alone.
@@ -45,6 +53,7 @@ final class NahjCompanion {
     /// Signed out (or another account): nothing of the last person remains outside the app.
     func forget() {
         lastBriefing = nil
+        NahjLive.end()
         NahjShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
