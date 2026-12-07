@@ -17,6 +17,8 @@
 	<array>
 		<string>com.dralfailakawi.nahj.section</string>
 	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleAllowMixedLocalizations</key>

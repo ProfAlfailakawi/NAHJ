@@ -3,7 +3,12 @@ import SwiftUI
 
 @main
 struct NahjWidgetsBundle: WidgetBundle {
-    var body: some Widget { NahjNowWidget() }
+    var body: some Widget {
+        NahjNowWidget()
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) { NahjApprovalsLiveActivity() }
+        #endif
+    }
 }
 
 struct NahjEntry: TimelineEntry {

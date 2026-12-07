@@ -50,6 +50,33 @@ enum NahjBriefingBuild {
     }
 }
 
+// MARK: Live Activity (approvals waiting for this person)
+//
+// Only the count, the age of the oldest request and the highest risk level: no case title, no contact, no action name.
+
+enum NahjLiveBuild {
+    private static let withFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
+    }()
+    private static let plain: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f
+    }()
+
+    static func parse(_ raw: String) -> Date? {
+        let s = raw.trimmingCharacters(in: .whitespaces)
+        return s.isEmpty ? nil : (withFraction.date(from: s) ?? plain.date(from: s))
+    }
+
+    /// The Live Activity to show now, or nil when nothing waits (then any running one ends).
+    static func state(bundle: NTodayBundle, arabic: Bool, now: Date = Date()) -> NahjLiveState? {
+        let waiting = bundle.pendingApprovals
+        guard !waiting.isEmpty else { return nil }
+        let since = waiting.compactMap { parse($0.requestedAt) }.filter { $0 <= now }.min()
+        let risk = waiting.map { NahjLiveRules.riskRank($0.riskLevel) }.max() ?? 0
+        return NahjLiveState(pending: waiting.count, since: since, risk: risk, arabic: arabic)
+    }
+}
+
 // MARK: Spotlight (pending approvals and cases in motion: what the person already sees on their own screens)
 
 struct NahjSpotItem: Equatable {
