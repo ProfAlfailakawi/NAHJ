@@ -44,6 +44,8 @@
 		3D88BE058156F2BB322823BD /* NahjCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */; };
 		EBF2701ABEBA48054872193A /* NahjBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */; };
 		7575B993B06E7A47B22214CA /* NahjWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7640E688CC01E532214B0273 /* NahjMoreScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7068DEC30DB9F88AB77FB9B2 /* NahjMoreScreens.swift */; };
+		C56BA6CB3630C6B45D84C0B8 /* NahjMoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A822D272B7F307A0707F97 /* NahjMoreModels.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -111,6 +113,8 @@
 		3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjCompanion.swift; sourceTree = "<group>"; };
 		6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjBriefingBuild.swift; sourceTree = "<group>"; };
 		CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NahjWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7068DEC30DB9F88AB77FB9B2 /* NahjMoreScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjMoreScreens.swift; sourceTree = "<group>"; };
+		C0A822D272B7F307A0707F97 /* NahjMoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjMoreModels.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -202,6 +206,7 @@
 				81F023F47E290CC814747E27 /* NahjWorkScreen.swift */,
 				BBABB9683CA13BA0A37F19FD /* NahjLearnScreen.swift */,
 				1E22AEDB55AB812C457E8E27 /* Logic */,
+				7068DEC30DB9F88AB77FB9B2 /* NahjMoreScreens.swift */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -211,6 +216,7 @@
 			children = (
 				6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */,
 				B1093CF73BF453FB818B900F /* NahjModels.swift */,
+				C0A822D272B7F307A0707F97 /* NahjMoreModels.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -370,6 +376,8 @@
 				2007168FD5624EE8D4F08231 /* NahjWorkScreen.swift in Sources */,
 				A0B7352ABD1BB033F73F90B3 /* NahjLearnScreen.swift in Sources */,
 				F5453965E67AFC96BC561445 /* NahjModels.swift in Sources */,
+				7640E688CC01E532214B0273 /* NahjMoreScreens.swift in Sources */,
+				C56BA6CB3630C6B45D84C0B8 /* NahjMoreModels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -48,6 +48,7 @@ struct NahjTodayScreen: View {
     @EnvironmentObject private var actions: NahjHostActions
     @StateObject private var model = NahjTodayModel()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var ar: Bool { native.arabic }
     private func say(_ a: String, _ e: String) -> String { NLang.pick(a, e, arabic: ar) }
@@ -164,7 +165,8 @@ struct NahjTodayScreen: View {
 
     private func pulse(_ b: NTodayBundle) -> some View {
         let m = b.today.metrics
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+        // One column at accessibility sizes: the four tiles stack instead of squeezing side by side.
+        return LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
             NahjStat(value: "\(m?.auditEventsToday ?? 0)", label: say("نشاط اليوم", "ACTIVITY TODAY"), symbol: "waveform.path.ecg", tint: KitTheme.success)
             NahjStat(value: NNumbers.hours(m?.hoursSavedThisMonth ?? 0, arabic: ar), label: say("وقت مستعاد", "TIME BACK"), symbol: "clock", tint: KitTheme.success)
             NahjStat(value: "\(b.openProposals.count)", label: say("تعلّم", "LEARNING"), symbol: "sparkles", tint: KitTheme.success)

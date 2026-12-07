@@ -4,6 +4,8 @@ import SwiftUI
 
 enum NahjScreen: String, CaseIterable {
     case today, learn, work
+    /// Read-mostly sections (NahjMoreScreens.swift); everything that edits stays one tap away on the page.
+    case skills, practice, control, audit, analytics, connections, people, sectors
     /// The id the page publishes for it in `window.__nativeNav` (also the id of its tab).
     var root: String { rawValue }
 }
@@ -168,6 +170,14 @@ enum NahjScreens {
         case .today: NahjTodayScreen()
         case .learn: NahjLearnScreen()
         case .work: NahjWorkScreen()
+        case .skills: NahjSkillsScreen()
+        case .practice: NahjPracticeScreen()
+        case .control: NahjControlScreen()
+        case .audit: NahjAuditScreen()
+        case .analytics: NahjAnalyticsScreen()
+        case .connections: NahjConnectionsScreen()
+        case .people: NahjPeopleScreen()
+        case .sectors: NahjSectorsScreen()
         }
     }
 }
@@ -338,6 +348,7 @@ struct NahjStat: View {
     var symbol: String
     var tint: Color = KitTheme.accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
@@ -347,7 +358,9 @@ struct NahjStat: View {
                     .accessibilityHidden(true)
                 Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            Text(value).font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary).minimumScaleFactor(0.6).lineLimit(1)
+            Text(value).font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary)
+                // At accessibility sizes the number is never squeezed or cut: it wraps and the tile grows.
+                .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.6).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .contentTransition(.numericText())
                 .animation(KitMotion.animation(KitMotion.spring, reduce: reduceMotion), value: value)
         }
