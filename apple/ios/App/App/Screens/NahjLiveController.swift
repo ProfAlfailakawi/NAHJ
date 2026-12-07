@@ -17,8 +17,9 @@ enum NahjLive {
         let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(NahjLiveRules.staleAfter))
         let all = Activity<NahjLiveAttributes>.activities
         // An ended or dismissed activity can linger in the list; it is never shown again, so start afresh.
-        for gone in all where gone.activityState != .active { Task { await gone.end(nil, dismissalPolicy: .immediate) } }
-        let running = all.filter { $0.activityState == .active }
+        for gone in all where gone.activityState == .ended || gone.activityState == .dismissed { Task { await gone.end(nil, dismissalPolicy: .immediate) } }
+        // A stale one (no refresh for three hours) is still the person's activity: refresh it rather than flash a new one.
+        let running = all.filter { $0.activityState == .active || $0.activityState == .stale }
         if let current = running.first {
             for extra in running.dropFirst() { Task { await extra.end(nil, dismissalPolicy: .immediate) } }
             // The stale date moves forward on every refresh, so an identical state is still re-published.
