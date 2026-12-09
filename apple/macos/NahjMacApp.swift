@@ -30,6 +30,65 @@ struct NahjMacApp: App {
         .commands { MacCommands() }
 
         Settings { MacSettings() }
+
+        // «طلبات الاعتماد» in the menu bar: how many wait for this person and the highest risk, never a case or an action.
+        MenuBarExtra(isInserted: $showsMenuBar) {
+            MacApprovalsMenu()
+        } label: {
+            MacApprovalsMenuLabel()
+        }
+        .menuBarExtraStyle(.window)
+    }
+
+    @AppStorage("menuBarApprovals") private var showsMenuBar = true
+}
+
+struct MacApprovalsMenuLabel: View {
+    @ObservedObject private var companion = NahjCompanion.shared
+    var body: some View {
+        if let n = NahjLiveMenu.label(companion.live) {
+            Label(n, systemImage: "checkmark.shield.fill").labelStyle(.titleAndIcon)
+                .accessibilityLabel(NahjLiveMenu.headline(companion.live, arabic: !ShellLang.english))
+        } else {
+            Image(systemName: "checkmark.shield").accessibilityLabel(NahjLiveMenu.headline(nil, arabic: !ShellLang.english))
+        }
+    }
+}
+
+struct MacApprovalsMenu: View {
+    @ObservedObject private var companion = NahjCompanion.shared
+    @ObservedObject private var model = ShellModel.shared
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let arabic = !ShellLang.english
+        VStack(alignment: .leading, spacing: 10) {
+            if model.signedIn {
+                Text(NahjLiveMenu.headline(companion.live, arabic: arabic)).font(.headline)
+                if let live = companion.live, live.pending > 0 {
+                    Label(NahjLiveMenu.risk(live.risk, arabic: arabic), systemImage: live.risk >= 2 ? "exclamationmark.triangle" : "checkmark.shield")
+                        .foregroundStyle(live.risk >= 2 ? Color.orange : Color.secondary)
+                    if let since = live.since {
+                        Text(ShellLang.t("الأقدم منذ ", "Oldest since ") + since.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if companion.readAt == nil {
+                    Text(ShellLang.t("افتح «اليوم» لقراءة الطلبات.", "Open Today to read the requests.")).font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(ShellLang.t("سجّل الدخول في نهج", "Sign in to NAHJ")).font(.headline)
+            }
+            Divider()
+            Button(ShellLang.t("افتح «اليوم»", "Open Today")) {
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+                model.open("today")
+            }
+        }
+        .padding(14)
+        .frame(width: 260)
+        .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
     }
 }
 
@@ -111,6 +170,7 @@ struct MacCommands: Commands {
 struct MacSettings: View {
     @ObservedObject private var model = ShellModel.shared
     @AppStorage(MacWebHost.restoreKey) private var restore = true
+    @AppStorage("menuBarApprovals") private var showsMenuBar = true
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -132,6 +192,7 @@ struct MacSettings: View {
             }
             Section {
                 Toggle(ShellLang.t("عند الفتح: عُد إلى آخر قسم كنت فيه", "On launch: return to the last section I was in"), isOn: $restore)
+                Toggle(ShellLang.t("أظهر طلبات الاعتماد في شريط القوائم (عددها وأعلى خطورة فقط)", "Show approvals in the menu bar (count and highest risk only)"), isOn: $showsMenuBar)
             }
             Section {
                 LabeledContent(ShellLang.t("اللغة", "Language")) {

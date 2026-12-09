@@ -34,7 +34,7 @@ import { normalizeManualOptions, renderManualHtml, signManual, verifyManual } fr
 import { SECTOR_COMPLIANCE_PRESETS } from "./engine/policyEngine.ts";
 import { flushNotifications, listNotifications, notifyEmergencyPause, notifyStatus } from "./notify.ts";
 import { incrementUsage, maxAutonomyLevel } from "./billing.ts";
-import { pushApprovalRequested, pushRouter } from "./nativePush.ts";
+import { pushApprovalRequested, pushLiveApprovalsInBackground, pushRouter } from "./nativePush.ts";
 import { blockIfOverLimit, countMonthly, evaluate, noteUsage, recordBlock } from "./entitlements.ts";
 import {
   AuthenticatedRequest,
@@ -1423,6 +1423,8 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
   appr.decidedAt = "الآن";
   appr.decisionReason = reason;
   appr.decisionRecord = { ...record, decision, reason, decidedBy: currentUser.name, decidedAtIso: new Date().toISOString() };
+  /* بطاقة شاشة القفل تتبع القرار: عددٌ أقلّ، أو تُنهى إن لم يبقَ طلب. */
+  if (!db.isDemo) pushLiveApprovalsInBackground(db.approvalRequests);
 
   // If approved, trigger action execution with idempotency & post-verification!
   let executionResult: Awaited<ReturnType<typeof ConnectorLayer.createApplicationRecord>> | null = null;
@@ -1699,7 +1701,10 @@ apiRouter.post("/simulator/message", requireRole("admin", "manager", "operator")
       db.simulatorState.approvalStatus = "pending";
       db.simulatorState.approvalId = approvalId;
       /* البيئة التجريبية لا تُنبّه أحداً: طلبها اصطناعي. */
-      if (!db.isDemo) pushApprovalRequested({ id: approvalId, workTitle: workItem.title, actionName: turn.approval.action, requiredRole: turn.approval.requiredRole });
+      if (!db.isDemo) {
+        pushApprovalRequested({ id: approvalId, workTitle: workItem.title, actionName: turn.approval.action, requiredRole: turn.approval.requiredRole });
+        pushLiveApprovalsInBackground(db.approvalRequests);
+      }
     }
     return res.json({ success: true, state: db.simulatorState });
   }

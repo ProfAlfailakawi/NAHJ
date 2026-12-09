@@ -9,6 +9,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         if #available(iOS 17.0, *) { try? Tips.configure() }
+        // The control «طلبات الاعتماد» (widget extension) runs its intent here: open the most urgent request's sheet.
+        NahjIntentRouter.reviewNext = {
+            if let first = NahjIntentsSupport.briefing()?.approvals.first?.id { NahjCompanion.shared.review(approval: first) }
+            else { NahjCompanion.shared.open(section: .today) }
+        }
+        NahjLive.observe()
         // Override point for customization after application launch.
         return true
     }
