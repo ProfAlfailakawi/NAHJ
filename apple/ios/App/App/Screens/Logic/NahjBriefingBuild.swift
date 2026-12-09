@@ -46,7 +46,23 @@ enum NahjBriefingBuild {
                             detail: inProgress(active, arabic: arabic),
                             primary: needs, primaryLabel: arabic ? "ينتظرك" : "Needs you",
                             secondary: active, secondaryLabel: arabic ? "عمل جارٍ" : "In progress",
-                            destination: needs > 0 ? "today" : "work", arabic: arabic)
+                            destination: needs > 0 ? "today" : "work", arabic: arabic,
+                            approvals: approvalRefs(bundle.pendingApprovals, now: now))
+    }
+
+    /// The waiting requests for the widget and Shortcuts: most urgent first (risk, then the oldest), eight at most.
+    static func approvalRefs(_ pending: [NApproval], now: Date = Date()) -> [NahjApprovalRef] {
+        let refs = pending.compactMap { a -> NahjApprovalRef? in
+            let id = NahjPath.segment(a.id)
+            guard !id.isEmpty else { return nil }
+            let asked = NahjLiveBuild.parse(a.requestedAt).flatMap { $0 <= now ? $0 : nil }
+            return NahjApprovalRef(id: id, kind: a.actionName.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   risk: NahjLiveRules.riskRank(a.riskLevel), requestedAt: asked)
+        }
+        return Array(refs.sorted { x, y in
+            if x.risk != y.risk { return x.risk > y.risk }
+            return (x.requestedAt ?? .distantFuture) < (y.requestedAt ?? .distantFuture)
+        }.prefix(8))
     }
 }
 
