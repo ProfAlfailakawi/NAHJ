@@ -105,6 +105,15 @@ test("الموقع: ios-only مخفيّ افتراضياً ولا يظهر إل�
   assert.deepEqual(run({ isNativePlatform: () => false, getPlatform: () => "web" }), []);
   assert.deepEqual(run({ isNativePlatform: () => true, getPlatform: () => "android" }), []);
   assert.deepEqual(run({ isNativePlatform: () => true, getPlatform: () => "ios" }), ["ios-shell"]);
+  // تطبيق Mac (apple/macos) يضع window.__nahjMacApp قبل سكربتات الصفحة: الحكم نفسه.
+  const runMac = (flag: unknown) => {
+    const added: string[] = [];
+    const documentElement = { classList: { add: (c: string) => added.push(c) } };
+    new Function("window", "document", IOS_SHELL_HEAD_SCRIPT)({ __nahjMacApp: flag }, { documentElement });
+    return added;
+  };
+  assert.deepEqual(runMac(true), ["ios-shell"]);
+  assert.deepEqual(runMac("true"), []);
 });
 
 test("isAppleNativeShell في الواجهة: iOS الأصلي وحده", () => {
@@ -118,6 +127,8 @@ test("isAppleNativeShell في الواجهة: iOS الأصلي وحده", () => 
   withWindow({}, () => assert.equal(isAppleNativeShell(), false));
   withWindow({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "android" } }, () => assert.equal(isAppleNativeShell(), false));
   withWindow({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" } }, () => assert.equal(isAppleNativeShell(), true));
+  withWindow({ __nahjMacApp: true }, () => assert.equal(isAppleNativeShell(), true));
+  withWindow({ __nahjMacApp: "yes" }, () => assert.equal(isAppleNativeShell(), false));
   assert.equal(APPLE_PLANS_NOTICE.ar, "تُرتَّب الباقات مع مؤسستك.");
   assert.equal(APPLE_PLANS_NOTICE.en, "Plans are arranged with your organisation.");
 });

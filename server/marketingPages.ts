@@ -212,7 +212,7 @@ export const DUO_DEBUG_LOADER = `if(/[?&]duo-debug=1(&|$)/.test(location.search)
  * ثم يُزال كل عنصرٍ معلَّم ios-hide من الشجرة نفسها، فلا يبقى سعرٌ في الصفحة ولو مخفياً.
  * الموقع (غير iOS) لا يتغيّر فيه حرف.
  */
-export const IOS_SHELL_HEAD_SCRIPT = `try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='ios'){document.documentElement.classList.add('ios-shell');}}catch(e){}`;
+export const IOS_SHELL_HEAD_SCRIPT = `try{var c=window.Capacitor;if(window.__nahjMacApp===true||(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='ios')){document.documentElement.classList.add('ios-shell');}}catch(e){}`;
 export const IOS_SHELL_STRIP_SCRIPT = `if(document.documentElement.classList.contains('ios-shell')){document.querySelectorAll('.ios-hide').forEach(function(n){n.remove();});}`;
 
 /* مبدّل «المظهر» في تذييل كل صفحة — المفتاح نفسه في البرنامج (src/components/wave/InkToggle.tsx). */

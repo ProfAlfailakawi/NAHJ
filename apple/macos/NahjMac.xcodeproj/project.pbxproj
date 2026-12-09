@@ -1,23 +1,291 @@
 // !$*UTF8*$!
-{ archiveVersion = 1; classes = {}; objectVersion = 60; objects = {
-1BF8E79D44CE2169CE3F857E = {isa = PBXBuildFile; fileRef = FA268E765F9F4950111073BD; };
-141FCB8E83434E97F19D829F = {isa = PBXBuildFile; fileRef = 8FED6EC9FB59ED8681140942; };
-FA268E765F9F4950111073BD = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjMacApp.swift; sourceTree = "<group>"; };
-F4A8B978CF107504B15D1D92 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NahjMac.entitlements; sourceTree = "<group>"; };
-8FED6EC9FB59ED8681140942 = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
-F67CFDBE366C85FFB1A06249 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = NahjMac-Info.plist; sourceTree = "<group>"; };
-5A36C33B7563A10C4D1F43A2 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NahjMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
-143CED7BB1B0E5CD34DC1DB7 = {isa = PBXGroup; children = (FA268E765F9F4950111073BD, F4A8B978CF107504B15D1D92, 8FED6EC9FB59ED8681140942, F67CFDBE366C85FFB1A06249, 316D4AA42394B95511E7AD6D, ); sourceTree = "<group>"; };
-316D4AA42394B95511E7AD6D = {isa = PBXGroup; name = Products; children = (5A36C33B7563A10C4D1F43A2, ); sourceTree = "<group>"; };
-9D70ED5F02B1C3FCD8D06472 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (1BF8E79D44CE2169CE3F857E, ); runOnlyForDeploymentPostprocessing = 0; };
-C46E0179995589526A9E91BB = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-A7A27D59FB5CC8373EB27A2A = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (141FCB8E83434E97F19D829F, ); runOnlyForDeploymentPostprocessing = 0; };
-397EEE221AF6E39BAF4F826B = {isa = PBXNativeTarget; buildConfigurationList = 79778A4D8CCE360D5E2D7C7D; buildPhases = (9D70ED5F02B1C3FCD8D06472, C46E0179995589526A9E91BB, A7A27D59FB5CC8373EB27A2A, ); buildRules = (); dependencies = (); name = NahjMac; productName = NahjMac; productReference = 5A36C33B7563A10C4D1F43A2; productType = "com.apple.product-type.application"; };
-B5EA5271235CE5548C8C34AC = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; TargetAttributes = {397EEE221AF6E39BAF4F826B = {CreatedOnToolsVersion = 27.0; }; }; }; buildConfigurationList = 5C5DEC61B323B27D312741DE; compatibilityVersion = "Xcode 15.0"; developmentRegion = ar; hasScannedForEncodings = 0; knownRegions = (ar, en, Base, ); mainGroup = 143CED7BB1B0E5CD34DC1DB7; productRefGroup = 316D4AA42394B95511E7AD6D; projectDirPath = ""; projectRoot = ""; targets = (397EEE221AF6E39BAF4F826B, ); };
-F8C24B59E9601181F6F23830 = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
-78D1AA349947D4DDB84C8A9A = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
-77E592E5A60CC5EEDD77CFB3 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = NahjMac.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NahjMac-Info.plist; MACOSX_DEPLOYMENT_TARGET = 14.0; MARKETING_VERSION = 1.0.6; PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj; PRODUCT_NAME = NahjMac; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
-44FF5E980289ED2F4F5EF56A = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_ENTITLEMENTS = NahjMac.entitlements; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NahjMac-Info.plist; MACOSX_DEPLOYMENT_TARGET = 14.0; MARKETING_VERSION = 1.0.6; PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj; PRODUCT_NAME = NahjMac; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
-5C5DEC61B323B27D312741DE = {isa = XCConfigurationList; buildConfigurations = (F8C24B59E9601181F6F23830, 78D1AA349947D4DDB84C8A9A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-79778A4D8CCE360D5E2D7C7D = {isa = XCConfigurationList; buildConfigurations = (77E592E5A60CC5EEDD77CFB3, 44FF5E980289ED2F4F5EF56A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-}; rootObject = B5EA5271235CE5548C8C34AC; }
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0233C1CDA57E97E69E9274F7 /* NahjMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD55873D0120D5C5C934A0E /* NahjMacApp.swift */; };
+		DD669EC6B6DD5194EF8BB3A9 /* MacShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9263828BFBF939C5144D87EA /* MacShell.swift */; };
+		204E0629E00CBB20878200CC /* MacWeb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EC14E9007016EDB59510430 /* MacWeb.swift */; };
+		7E59086F2836062001BB78A2 /* MacWebPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A2C6E13A8BBC7DEFE97001 /* MacWebPolicy.swift */; };
+		59FD57637176EA8EC1284D8C /* MacWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2798EC2E5847FDB00827B1 /* MacWorkspace.swift */; };
+		17B658930E6A5563408FD6C2 /* NativeShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC635E32C171C2CBE801A15 /* NativeShell.swift */; };
+		83C2C1514087E7CBBC70BC7F /* KitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D78A6B1E0C8B5FA35A983EC5 /* KitAPI.swift */; };
+		02610DF040A3D70CCF6F8BE2 /* KitConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7851F819F391A7FAE650C740 /* KitConfig.swift */; };
+		0FB7303A5D6445E0A24EC927 /* KitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA2FD606D3EE233DEE0F0E9 /* KitMotion.swift */; };
+		68DB0EE5E1C66073DD120344 /* KitSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3BE966FBBA1A6B30E07BCE /* KitSession.swift */; };
+		88D3388A41E9FFBCE1C6BA09 /* KitStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91644A56A11372E14575025D /* KitStates.swift */; };
+		BC0E93FCFA3D8FFA0097CD19 /* KitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B3197217E6B93360D04D438 /* KitStore.swift */; };
+		428A999B8B92617DD93EA8B6 /* KitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F53BDFD8A472735D3914B949 /* KitTheme.swift */; };
+		522F1CC7058B6392E1DC2E62 /* NahjApprovalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BDA9BDABD1D7939C79CF212 /* NahjApprovalSheet.swift */; };
+		4ECC9B1C14C793FEC087D7CD /* NahjComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD2F0E020C06728929F0E9E /* NahjComponents.swift */; };
+		21B8571AC46886F55281B042 /* NahjLearnScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C9EC57A0CB44DCE5502AD5F /* NahjLearnScreen.swift */; };
+		057DCEDD5383807DA22F2EF1 /* NahjMoreScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 898DA45805B2808B43F109A0 /* NahjMoreScreens.swift */; };
+		21DCB39AB85107FF50A3CF1C /* NahjNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E0F02A632DD4A34C4E837AE /* NahjNative.swift */; };
+		B052334D6BAF1B7226D28FF8 /* NahjTodayScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAAD6E7569000EEBDC20ABD2 /* NahjTodayScreen.swift */; };
+		D41C49F1CD9A68B24E4A451E /* NahjWorkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5363E345728DB8CB99AFF5 /* NahjWorkScreen.swift */; };
+		BDFE77935F102C25F19D0919 /* NahjBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE26E1D147F12569812EB797 /* NahjBriefingBuild.swift */; };
+		1F7E4624E75C6EDCBA4BFC0B /* NahjModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D310E43DFC74BFAFB98EE0F6 /* NahjModels.swift */; };
+		A56E256D7115FEBF0BCB10BF /* NahjMoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2DD126B43BE84A96CCC257 /* NahjMoreModels.swift */; };
+		E6A024D055C54EA308EAD52A /* NahjBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4198BB62204CF762CBBF413A /* NahjBriefing.swift */; };
+		65C229483EF983B681F602CF /* NahjLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63F57B61440B331B0AD9F5C /* NahjLive.swift */; };
+		141FCB8E83434E97F19D829F /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 8FED6EC9FB59ED8681140942 /* AppIcon.icns */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		3FD55873D0120D5C5C934A0E /* NahjMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjMacApp.swift; sourceTree = "<group>"; };
+		9263828BFBF939C5144D87EA /* MacShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacShell.swift; sourceTree = "<group>"; };
+		8EC14E9007016EDB59510430 /* MacWeb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacWeb.swift; sourceTree = "<group>"; };
+		19A2C6E13A8BBC7DEFE97001 /* MacWebPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MacWebPolicy.swift; path = Policy/MacWebPolicy.swift; sourceTree = "<group>"; };
+		6E2798EC2E5847FDB00827B1 /* MacWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacWorkspace.swift; sourceTree = "<group>"; };
+		DEC635E32C171C2CBE801A15 /* NativeShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NativeShell.swift; path = ../ios/App/App/NativeShell.swift; sourceTree = SOURCE_ROOT; };
+		D78A6B1E0C8B5FA35A983EC5 /* KitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitAPI.swift; path = ../ios/App/App/NativeKit/KitAPI.swift; sourceTree = SOURCE_ROOT; };
+		7851F819F391A7FAE650C740 /* KitConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitConfig.swift; path = ../ios/App/App/NativeKit/KitConfig.swift; sourceTree = SOURCE_ROOT; };
+		5BA2FD606D3EE233DEE0F0E9 /* KitMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitMotion.swift; path = ../ios/App/App/NativeKit/KitMotion.swift; sourceTree = SOURCE_ROOT; };
+		AB3BE966FBBA1A6B30E07BCE /* KitSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitSession.swift; path = ../ios/App/App/NativeKit/KitSession.swift; sourceTree = SOURCE_ROOT; };
+		91644A56A11372E14575025D /* KitStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitStates.swift; path = ../ios/App/App/NativeKit/KitStates.swift; sourceTree = SOURCE_ROOT; };
+		9B3197217E6B93360D04D438 /* KitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitStore.swift; path = ../ios/App/App/NativeKit/KitStore.swift; sourceTree = SOURCE_ROOT; };
+		F53BDFD8A472735D3914B949 /* KitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KitTheme.swift; path = ../ios/App/App/NativeKit/KitTheme.swift; sourceTree = SOURCE_ROOT; };
+		3BDA9BDABD1D7939C79CF212 /* NahjApprovalSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjApprovalSheet.swift; path = ../ios/App/App/Screens/NahjApprovalSheet.swift; sourceTree = SOURCE_ROOT; };
+		5BD2F0E020C06728929F0E9E /* NahjComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjComponents.swift; path = ../ios/App/App/Screens/NahjComponents.swift; sourceTree = SOURCE_ROOT; };
+		5C9EC57A0CB44DCE5502AD5F /* NahjLearnScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjLearnScreen.swift; path = ../ios/App/App/Screens/NahjLearnScreen.swift; sourceTree = SOURCE_ROOT; };
+		898DA45805B2808B43F109A0 /* NahjMoreScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjMoreScreens.swift; path = ../ios/App/App/Screens/NahjMoreScreens.swift; sourceTree = SOURCE_ROOT; };
+		9E0F02A632DD4A34C4E837AE /* NahjNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjNative.swift; path = ../ios/App/App/Screens/NahjNative.swift; sourceTree = SOURCE_ROOT; };
+		BAAD6E7569000EEBDC20ABD2 /* NahjTodayScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjTodayScreen.swift; path = ../ios/App/App/Screens/NahjTodayScreen.swift; sourceTree = SOURCE_ROOT; };
+		5D5363E345728DB8CB99AFF5 /* NahjWorkScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjWorkScreen.swift; path = ../ios/App/App/Screens/NahjWorkScreen.swift; sourceTree = SOURCE_ROOT; };
+		CE26E1D147F12569812EB797 /* NahjBriefingBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjBriefingBuild.swift; path = ../ios/App/App/Screens/Logic/NahjBriefingBuild.swift; sourceTree = SOURCE_ROOT; };
+		D310E43DFC74BFAFB98EE0F6 /* NahjModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjModels.swift; path = ../ios/App/App/Screens/Logic/NahjModels.swift; sourceTree = SOURCE_ROOT; };
+		BF2DD126B43BE84A96CCC257 /* NahjMoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjMoreModels.swift; path = ../ios/App/App/Screens/Logic/NahjMoreModels.swift; sourceTree = SOURCE_ROOT; };
+		4198BB62204CF762CBBF413A /* NahjBriefing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjBriefing.swift; path = ../ios/App/Shared/NahjBriefing.swift; sourceTree = SOURCE_ROOT; };
+		D63F57B61440B331B0AD9F5C /* NahjLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NahjLive.swift; path = ../ios/App/Shared/NahjLive.swift; sourceTree = SOURCE_ROOT; };
+		F4A8B978CF107504B15D1D92 /* NahjMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NahjMac.entitlements; sourceTree = "<group>"; };
+		8FED6EC9FB59ED8681140942 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		F67CFDBE366C85FFB1A06249 /* NahjMac-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "NahjMac-Info.plist"; sourceTree = "<group>"; };
+		5A36C33B7563A10C4D1F43A2 /* NahjMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NahjMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C46E0179995589526A9E91BB /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		143CED7BB1B0E5CD34DC1DB7 = {
+			isa = PBXGroup;
+			children = (
+				3FD55873D0120D5C5C934A0E /* NahjMacApp.swift */,
+				9263828BFBF939C5144D87EA /* MacShell.swift */,
+				8EC14E9007016EDB59510430 /* MacWeb.swift */,
+				19A2C6E13A8BBC7DEFE97001 /* MacWebPolicy.swift */,
+				6E2798EC2E5847FDB00827B1 /* MacWorkspace.swift */,
+				F4A8B978CF107504B15D1D92 /* NahjMac.entitlements */,
+				8FED6EC9FB59ED8681140942 /* AppIcon.icns */,
+				F67CFDBE366C85FFB1A06249 /* NahjMac-Info.plist */,
+				81D72AEBD28D262CBAD252EE /* Shared with iOS */,
+				316D4AA42394B95511E7AD6D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		316D4AA42394B95511E7AD6D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5A36C33B7563A10C4D1F43A2 /* NahjMac.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		81D72AEBD28D262CBAD252EE /* Shared with iOS */ = {
+			isa = PBXGroup;
+			children = (
+				2F05458A4E22B490FE959F66 /* Shell */,
+				3CC5EA8BF90DC8C45417F09D /* NativeKit */,
+				ED46F30C2911E89D027D62ED /* Screens */,
+				B37E363C314FE513AE08A852 /* Logic */,
+			);
+			name = "Shared with iOS";
+			sourceTree = "<group>";
+		};
+		2F05458A4E22B490FE959F66 /* Shell */ = {
+			isa = PBXGroup;
+			children = (
+				DEC635E32C171C2CBE801A15 /* NativeShell.swift */,
+			);
+			name = Shell;
+			sourceTree = "<group>";
+		};
+		3CC5EA8BF90DC8C45417F09D /* NativeKit */ = {
+			isa = PBXGroup;
+			children = (
+				D78A6B1E0C8B5FA35A983EC5 /* KitAPI.swift */,
+				7851F819F391A7FAE650C740 /* KitConfig.swift */,
+				5BA2FD606D3EE233DEE0F0E9 /* KitMotion.swift */,
+				AB3BE966FBBA1A6B30E07BCE /* KitSession.swift */,
+				91644A56A11372E14575025D /* KitStates.swift */,
+				9B3197217E6B93360D04D438 /* KitStore.swift */,
+				F53BDFD8A472735D3914B949 /* KitTheme.swift */,
+			);
+			name = NativeKit;
+			sourceTree = "<group>";
+		};
+		ED46F30C2911E89D027D62ED /* Screens */ = {
+			isa = PBXGroup;
+			children = (
+				3BDA9BDABD1D7939C79CF212 /* NahjApprovalSheet.swift */,
+				5BD2F0E020C06728929F0E9E /* NahjComponents.swift */,
+				5C9EC57A0CB44DCE5502AD5F /* NahjLearnScreen.swift */,
+				898DA45805B2808B43F109A0 /* NahjMoreScreens.swift */,
+				9E0F02A632DD4A34C4E837AE /* NahjNative.swift */,
+				BAAD6E7569000EEBDC20ABD2 /* NahjTodayScreen.swift */,
+				5D5363E345728DB8CB99AFF5 /* NahjWorkScreen.swift */,
+			);
+			name = Screens;
+			sourceTree = "<group>";
+		};
+		B37E363C314FE513AE08A852 /* Logic */ = {
+			isa = PBXGroup;
+			children = (
+				CE26E1D147F12569812EB797 /* NahjBriefingBuild.swift */,
+				D310E43DFC74BFAFB98EE0F6 /* NahjModels.swift */,
+				BF2DD126B43BE84A96CCC257 /* NahjMoreModels.swift */,
+				4198BB62204CF762CBBF413A /* NahjBriefing.swift */,
+				D63F57B61440B331B0AD9F5C /* NahjLive.swift */,
+			);
+			name = Logic;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		397EEE221AF6E39BAF4F826B /* NahjMac */ = {isa = PBXNativeTarget; buildConfigurationList = 79778A4D8CCE360D5E2D7C7D; buildPhases = (9D70ED5F02B1C3FCD8D06472 /* Sources */, C46E0179995589526A9E91BB /* Frameworks */, A7A27D59FB5CC8373EB27A2A /* Resources */, ); buildRules = (); dependencies = (); name = NahjMac; productName = NahjMac; productReference = 5A36C33B7563A10C4D1F43A2 /* NahjMac.app */; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B5EA5271235CE5548C8C34AC /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; TargetAttributes = {397EEE221AF6E39BAF4F826B = {CreatedOnToolsVersion = 27.0; }; }; }; buildConfigurationList = 5C5DEC61B323B27D312741DE; compatibilityVersion = "Xcode 15.0"; developmentRegion = ar; hasScannedForEncodings = 0; knownRegions = (ar, en, Base, ); mainGroup = 143CED7BB1B0E5CD34DC1DB7; productRefGroup = 316D4AA42394B95511E7AD6D /* Products */; projectDirPath = ""; projectRoot = ""; targets = (397EEE221AF6E39BAF4F826B /* NahjMac */, ); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A7A27D59FB5CC8373EB27A2A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (141FCB8E83434E97F19D829F /* AppIcon.icns in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9D70ED5F02B1C3FCD8D06472 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0233C1CDA57E97E69E9274F7 /* NahjMacApp.swift in Sources */,
+				DD669EC6B6DD5194EF8BB3A9 /* MacShell.swift in Sources */,
+				204E0629E00CBB20878200CC /* MacWeb.swift in Sources */,
+				7E59086F2836062001BB78A2 /* MacWebPolicy.swift in Sources */,
+				59FD57637176EA8EC1284D8C /* MacWorkspace.swift in Sources */,
+				17B658930E6A5563408FD6C2 /* NativeShell.swift in Sources */,
+				83C2C1514087E7CBBC70BC7F /* KitAPI.swift in Sources */,
+				02610DF040A3D70CCF6F8BE2 /* KitConfig.swift in Sources */,
+				0FB7303A5D6445E0A24EC927 /* KitMotion.swift in Sources */,
+				68DB0EE5E1C66073DD120344 /* KitSession.swift in Sources */,
+				88D3388A41E9FFBCE1C6BA09 /* KitStates.swift in Sources */,
+				BC0E93FCFA3D8FFA0097CD19 /* KitStore.swift in Sources */,
+				428A999B8B92617DD93EA8B6 /* KitTheme.swift in Sources */,
+				522F1CC7058B6392E1DC2E62 /* NahjApprovalSheet.swift in Sources */,
+				4ECC9B1C14C793FEC087D7CD /* NahjComponents.swift in Sources */,
+				21B8571AC46886F55281B042 /* NahjLearnScreen.swift in Sources */,
+				057DCEDD5383807DA22F2EF1 /* NahjMoreScreens.swift in Sources */,
+				21DCB39AB85107FF50A3CF1C /* NahjNative.swift in Sources */,
+				B052334D6BAF1B7226D28FF8 /* NahjTodayScreen.swift in Sources */,
+				D41C49F1CD9A68B24E4A451E /* NahjWorkScreen.swift in Sources */,
+				BDFE77935F102C25F19D0919 /* NahjBriefingBuild.swift in Sources */,
+				1F7E4624E75C6EDCBA4BFC0B /* NahjModels.swift in Sources */,
+				A56E256D7115FEBF0BCB10BF /* NahjMoreModels.swift in Sources */,
+				E6A024D055C54EA308EAD52A /* NahjBriefing.swift in Sources */,
+				65C229483EF983B681F602CF /* NahjLive.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F8C24B59E9601181F6F23830 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		78D1AA349947D4DDB84C8A9A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		77E592E5A60CC5EEDD77CFB3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NahjMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "NahjMac-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj;
+				PRODUCT_NAME = NahjMac;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		44FF5E980289ED2F4F5EF56A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NahjMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "NahjMac-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj;
+				PRODUCT_NAME = NahjMac;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5C5DEC61B323B27D312741DE /* Build configuration list for PBXProject "NahjMac" */ = {isa = XCConfigurationList; buildConfigurations = (F8C24B59E9601181F6F23830 /* Debug */, 78D1AA349947D4DDB84C8A9A /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		79778A4D8CCE360D5E2D7C7D /* Build configuration list for PBXNativeTarget "NahjMac" */ = {isa = XCConfigurationList; buildConfigurations = (77E592E5A60CC5EEDD77CFB3 /* Debug */, 44FF5E980289ED2F4F5EF56A /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = B5EA5271235CE5548C8C34AC /* Project object */;
+}

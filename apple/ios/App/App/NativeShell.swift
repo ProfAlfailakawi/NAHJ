@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import WebKit
 import TipKit
 import CoreSpotlight
@@ -61,6 +63,9 @@ enum ShellLang {
     static func t(_ ar: String, _ en: String) -> String { english ? en : ar }
 }
 
+// UIKit-bound (menus, quick actions, the Capacitor bridge). The Mac target has its own ShellModel (apple/macos/MacShell.swift);
+// the neutral types above and the page script below are shared by both.
+#if canImport(UIKit)
 @MainActor
 final class ShellModel: ObservableObject {
     static let shared = ShellModel()
@@ -241,6 +246,8 @@ final class ShellModel: ObservableObject {
     }
 }
 
+#endif
+
 // MARK: - The page script (read the web's own dock; press its own controls)
 
 enum ShellScript {
@@ -361,6 +368,7 @@ enum ShellScript {
     """#
 }
 
+#if canImport(UIKit)
 // MARK: - The slot that hosts the single web view
 
 /// A container that takes the shared web view when it appears on screen.
@@ -574,7 +582,23 @@ struct LaunchCurtain: View {
             .clipped()
             .ignoresSafeArea()
             .accessibilityHidden(true)
+            // The frame is flat (no mark), so a slow first load (a cold server, a weak network) read as a dead blank
+            // screen for up to 15 s. After a moment it says the app is working: the system spinner, no logo, no words.
+            .overlay {
+                if waiting {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(ShellBrand.primary)
+                        .transition(.opacity)
+                        .accessibilityLabel(ShellLang.t("جارٍ التحميل", "Loading"))
+                }
+            }
+            .task {
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                if !Task.isCancelled { withAnimation(.easeIn(duration: 0.25)) { waiting = true } }
+            }
     }
+    @State private var waiting = false
 }
 
 private func selectionHaptic() {
@@ -611,7 +635,6 @@ struct TabsShell: View {
                 morePath = [r.id]
             }
         }
-        .modifier(AppQuickAccessTipModifier())
     }
 
     private func choose(_ new: String) {
@@ -636,10 +659,18 @@ struct TabsShell: View {
 struct MoreView: View {
     @ObservedObject var model: ShellModel
     @Binding var path: [String]
+    /// The hint row is shown only during the list's first appearance, then never again.
+    @State private var hintVisible = false
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                if hintVisible, #available(iOS 17.0, *) {
+                    TipView(AppQuickAccessTip()) { _ in retireHint() }   // its close button retires it too (.tipClosed)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+                        .listRowBackground(Color.clear)
+                        .simultaneousGesture(TapGesture().onEnded { retireHint() })
+                }
                 ForEach(model.grouped(model.moreItems), id: \.title) { g in
                     Section(g.title) {
                         ForEach(g.items) { item in
@@ -664,6 +695,8 @@ struct MoreView: View {
                 }
             }
             .navigationTitle(ShellLang.t("المزيد", "More"))
+            .onAppear { if AppQuickAccessHint.takeFirstAppearance() { hintVisible = true } }
+            .onChange(of: path) { p in if !p.isEmpty { retireHint() } }   // a row was tapped
             .navigationDestination(for: String.self) { id in
                 NahjContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
                     .environment(\.nahjEmbedded, true)
@@ -678,6 +711,12 @@ struct MoreView: View {
                     .id(id)
             }
         }
+    }
+
+    private func retireHint() {
+        guard hintVisible else { return }
+        hintVisible = false
+        AppQuickAccessHint.done()
     }
 }
 
@@ -957,20 +996,33 @@ enum ShellDebug {
 }
 #endif
 
+// MARK: - First-use hint for «المزيد»
+//
+// Only the first inline row of the «المزيد» list: never over a page, the home screen or the tab bar, and never a
+// presentation (so it cannot stand in the way of a `.sheet`). Shown once (MaxDisplayCount 1), marked done the first
+// time the list appears, and invalidated when closed or when a row is tapped.
+
 @available(iOS 17.0, *)
 private struct AppQuickAccessTip: Tip {
-    var title: Text { Text("أقسام إضافية") }
-    var message: Text? { Text("تابع التعلم والموافقات والمهام من أقسام التطبيق.") }
+    var title: Text { Text(ShellLang.t("أقسام إضافية", "More sections")) }
+    var message: Text? { Text(ShellLang.t("بقية أقسام نهج والمظهر والحساب تحت «المزيد».", "The rest of NAHJ, appearance and your account are under More.")) }
     var image: Image? { Image(systemName: "ellipsis.circle") }
+    var options: [TipOption] { Tips.MaxDisplayCount(1) }
 }
 
-private struct AppQuickAccessTipModifier: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 17.0, *) {
-            content.popoverTip(AppQuickAccessTip(), arrowEdge: .bottom)
-        } else {
-            content
-        }
+@MainActor
+enum AppQuickAccessHint {
+    static let doneKey = "shell.moreHintDone"
+    /// Called from the list's onAppear: true only the very first time (then it is marked done).
+    static func takeFirstAppearance(_ defaults: UserDefaults = .standard) -> Bool {
+        guard !defaults.bool(forKey: doneKey) else { return false }
+        defaults.set(true, forKey: doneKey)
+        return true
+    }
+    /// The hint has done its job and never comes back.
+    static func done() {
+        if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
     }
 }
+
+#endif

@@ -15,9 +15,10 @@ enum NahjScreen: String, CaseIterable {
 /// What a native screen may ask of the shell.
 @MainActor
 final class NahjHostActions: ObservableObject {
-    fileprivate var openApprovalSheet: (String) -> Void = { _ in }
-    fileprivate var openPage: () -> Void = {}
-    fileprivate var goTo: (String) -> Void = { _ in }
+    // Set by the host that draws the screen (NahjHost here; MacHost in the Mac target).
+    var openApprovalSheet: (String) -> Void = { _ in }
+    var openPage: () -> Void = {}
+    var goTo: (String) -> Void = { _ in }
     /// Present an approval request (the decision sheet), exactly as the page's own dialog does.
     func openApproval(_ id: String) { openApprovalSheet(id) }
     /// Bring the page forward on this very section («افتح في الويب»).
@@ -26,6 +27,7 @@ final class NahjHostActions: ObservableObject {
     func go(_ id: String) { goTo(id) }
 }
 
+#if canImport(UIKit)
 /// The web view is never taken out of the window (sign-in, the live atlas, print, downloads and every web
 /// destination live in it). The native screen is drawn above the very slot the page would have filled; an explicit
 /// «افتح في الويب» lifts the native layer, and the page's own sections stay exactly as they were.
@@ -131,8 +133,11 @@ struct NahjHost<Content: View>: View {
     }
 }
 
+#endif
+
 struct NahjSheetID: Identifiable { let id: String }
 
+#if canImport(UIKit)
 private struct HideSplitBar: ViewModifier {
     let hidden: Bool
     func body(content: Content) -> some View {
@@ -161,6 +166,8 @@ struct NahjContent: View {
         }
     }
 }
+
+#endif
 
 @MainActor
 enum NahjScreens {
