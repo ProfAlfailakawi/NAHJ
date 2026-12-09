@@ -43,15 +43,11 @@ final class MacWebHost: NSObject, ObservableObject {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.applicationNameForUserAgent = "NahjMac"
-        // The page opens its printable manual after an awaited request (no user gesture left): allowed, and
-        // `createWebViewWith` below decides what such a window may show.
-        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        // No windows without a user gesture; `createWebViewWith` below also decides what a window may show.
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.preferences.isElementFullscreenEnabled = true
         let content = configuration.userContentController
-        content.add(MacMessages(host: self), name: Self.macHandler)
-        // The page learns it is inside the Mac app (it hides prices and plans there, as inside the iOS app), and
-        // window.print() — a silent no-op in WKWebView — reaches the print panel. Every frame: a framed document prints itself.
-        content.addUserScript(WKUserScript(source: Self.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        installPageScript(on: content)
 
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 1100, height: 760), configuration: configuration)
         view.navigationDelegate = self
@@ -137,7 +133,20 @@ final class MacWebHost: NSObject, ObservableObject {
 
     func printPage() { printFrame(of: webView) }
 
-    private static let pageScript = #"""
+    /// The page learns it is inside the Mac app (it hides prices and plans there, as inside the iOS app), and
+    /// window.print() — a silent no-op in WKWebView — reaches the print panel. Top documents only.
+    fileprivate func installPageScript(on content: WKUserContentController) {
+        content.add(MacMessages(host: self), name: Self.macHandler)
+        content.addUserScript(WKUserScript(source: Self.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    /// Print only for the main frame of the app's main web view or of a window نهج's page opened.
+    fileprivate func mayPrint(from view: WKWebView?, mainFrame: Bool) -> Bool {
+        guard mainFrame, let view else { return false }
+        return view === webView || popups.contains { $0.webView === view }
+    }
+
+    fileprivate static let pageScript = #"""
     (function () {
       try { window.__nahjMacApp = true; } catch (e) {}
       var MH = window.webkit && window.webkit.messageHandlers;
@@ -171,7 +180,11 @@ private final class MacMessages: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let dict = message.body as? [String: Any], (dict["kind"] as? String) == "print" else { return }
         let view = message.webView
-        Task { @MainActor [weak host] in host?.printFrame(of: view) }
+        let mainFrame = message.frameInfo.isMainFrame
+        Task { @MainActor [weak host] in
+            guard let host, host.mayPrint(from: view, mainFrame: mainFrame), let view else { return }
+            host.printFrame(of: view)
+        }
     }
 }
 
@@ -294,12 +307,20 @@ extension MacWebHost: WKUIDelegate {
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction,
                  windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // Only نهج's own top document may open a window: never a frame inside it, never another site.
+        let source = action.sourceFrame
+        guard source.isMainFrame, source.securityOrigin.protocol == "https", source.securityOrigin.host.lowercased() == MacWebPolicy.appHost else { return nil }
         let url = action.request.url
         let blank = url == nil || url?.absoluteString.isEmpty == true || url?.absoluteString == "about:blank"
         switch blank ? .allow : MacWebPolicy.decide(url, isMainFrame: true, inPopup: true) {
         case .allow:
             // نهج's own page asked for a window (a printable manual, a report): a real child web view, so the page
             // keeps its `window.open` reference and can write to it, print it and close it.
+            // The child never shares the shell's script channel (destinations, sign-in state): it gets its own
+            // controller with the Mac page script only (print + the Mac flag).
+            let content = WKUserContentController()
+            installPageScript(on: content)
+            configuration.userContentController = content
             let popup = MacPopup(configuration: configuration, host: self, parent: window(for: webView))
             popups.append(popup)
             return popup.webView

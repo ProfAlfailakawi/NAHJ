@@ -615,7 +615,6 @@ struct TabsShell: View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
                 NahjContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
-                    .modifier(AppQuickAccessTipModifier(visible: selection == item.id && !model.moreItems.isEmpty))
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -634,7 +633,6 @@ struct TabsShell: View {
             } else {
                 selection = ShellScript.moreID
                 morePath = [r.id]
-                AppQuickAccessHint.done()
             }
         }
     }
@@ -646,7 +644,7 @@ struct TabsShell: View {
         }
         selection = new
         selectionHaptic()
-        if new == ShellScript.moreID { morePath = []; AppQuickAccessHint.done() } else { model.openDestination(new) }
+        if new == ShellScript.moreID { morePath = [] } else { model.openDestination(new) }
     }
 
     /// The page moved on its own (a card, a link): the tab follows, without navigating again.
@@ -661,10 +659,18 @@ struct TabsShell: View {
 struct MoreView: View {
     @ObservedObject var model: ShellModel
     @Binding var path: [String]
+    /// The hint row is shown only during the list's first appearance, then never again.
+    @State private var hintVisible = false
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                if hintVisible, #available(iOS 17.0, *) {
+                    TipView(AppQuickAccessTip()) { _ in retireHint() }   // its close button retires it too (.tipClosed)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+                        .listRowBackground(Color.clear)
+                        .simultaneousGesture(TapGesture().onEnded { retireHint() })
+                }
                 ForEach(model.grouped(model.moreItems), id: \.title) { g in
                     Section(g.title) {
                         ForEach(g.items) { item in
@@ -689,6 +695,8 @@ struct MoreView: View {
                 }
             }
             .navigationTitle(ShellLang.t("المزيد", "More"))
+            .onAppear { if AppQuickAccessHint.takeFirstAppearance() { hintVisible = true } }
+            .onChange(of: path) { p in if !p.isEmpty { retireHint() } }   // a row was tapped
             .navigationDestination(for: String.self) { id in
                 NahjContent(model: model, id: id, placement: .stack, stopsAtBottomBar: true)
                     .environment(\.nahjEmbedded, true)
@@ -703,6 +711,12 @@ struct MoreView: View {
                     .id(id)
             }
         }
+    }
+
+    private func retireHint() {
+        guard hintVisible else { return }
+        hintVisible = false
+        AppQuickAccessHint.done()
     }
 }
 
@@ -984,10 +998,9 @@ enum ShellDebug {
 
 // MARK: - First-use hint for «المزيد»
 //
-// An inline TipView drawn inside the selected tab's content, just above the tab bar. It is not a presentation (the
-// popover it replaces was presented from the whole TabView: it covered the bar and, being a presented controller,
-// could stand in the way of a `.sheet`), it never touches the bar, it is shown once (MaxDisplayCount 1) and it is
-// invalidated when closed or when «المزيد» is opened.
+// Only the first inline row of the «المزيد» list: never over a page, the home screen or the tab bar, and never a
+// presentation (so it cannot stand in the way of a `.sheet`). Shown once (MaxDisplayCount 1), marked done the first
+// time the list appears, and invalidated when closed or when a row is tapped.
 
 @available(iOS 17.0, *)
 private struct AppQuickAccessTip: Tip {
@@ -999,30 +1012,17 @@ private struct AppQuickAccessTip: Tip {
 
 @MainActor
 enum AppQuickAccessHint {
-    /// «المزيد» was opened: the hint has done its job and never comes back.
+    static let doneKey = "shell.moreHintDone"
+    /// Called from the list's onAppear: true only the very first time (then it is marked done).
+    static func takeFirstAppearance(_ defaults: UserDefaults = .standard) -> Bool {
+        guard !defaults.bool(forKey: doneKey) else { return false }
+        defaults.set(true, forKey: doneKey)
+        return true
+    }
+    /// The hint has done its job and never comes back.
     static func done() {
         if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
     }
 }
 
-private struct AppQuickAccessTipModifier: ViewModifier {
-    /// Only the tab on screen carries the hint, and only when «المزيد» really holds more sections.
-    var visible = true
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 17.0, *) {
-            content.overlay(alignment: .bottom) {
-                if visible {
-                    TipView(AppQuickAccessTip())   // its own close button invalidates it (.tipClosed)
-                        .tipBackground(.regularMaterial)
-                        .frame(maxWidth: 420)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 8)
-                }
-            }
-        } else {
-            content
-        }
-    }
-}
 #endif
