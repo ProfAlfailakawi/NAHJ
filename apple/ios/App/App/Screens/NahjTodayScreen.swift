@@ -19,7 +19,18 @@ final class NahjTodayModel: ObservableObject {
             async let approvals: NApprovalList = Self.soft(NApprovalList(approvalRequests: [])) { try await native.api.get("/api/approvals") }
             async let learn: NLearnList = Self.soft(NLearnList(proposals: [])) { try await native.api.get("/api/learn") }
             async let work: NWorkList = Self.soft(NWorkList(workItems: [])) { try await native.api.get("/api/work") }
-            return try await NTodayBundle(today: today, approvals: approvals.approvalRequests, proposals: learn.proposals, work: work.workItems)
+            // The map's extra figures (the page reads the same lists): any one that fails stays unread («—»).
+            async let governance: NJSON? = try? native.api.get("/api/governance")
+            async let analytics: NJSON? = try? native.api.get("/api/analytics")
+            async let practice: NJSON? = try? native.api.get("/api/practice")
+            var bundle = try await NTodayBundle(today: today, approvals: approvals.approvalRequests, proposals: learn.proposals, work: work.workItems)
+            let (gov, stats, cases) = await (governance, analytics, practice)
+            bundle.policiesActive = gov?["governance"]["policiesActive"].int
+            if let trend = stats?["trend"], trend["available"].bool == true {
+                bundle.activityTrend = trend["points"].array.map { $0["events"].int ?? 0 }
+            }
+            bundle.practiceCount = cases.map { $0["testCases"].array.count }
+            return bundle
         }
         if let b = resource.value {
             // What leaves the app: the widget's reading and the Spotlight entries (the same lists the screen shows).
@@ -168,7 +179,8 @@ struct NahjTodayScreen: View {
         let m = b.today.metrics
         // One column at accessibility sizes: the four tiles stack instead of squeezing side by side.
         return LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-            NahjStat(value: "\(m?.auditEventsToday ?? 0)", label: say("نشاط اليوم", "ACTIVITY TODAY"), symbol: "waveform.path.ecg", tint: KitTheme.success)
+            NahjStat(value: "\(m?.auditEventsToday ?? 0)", label: say("نشاط اليوم", "ACTIVITY TODAY"), symbol: "waveform.path.ecg", tint: KitTheme.success,
+                     spark: (b.activityTrend?.count ?? 0) > 1 ? b.activityTrend?.map(Double.init) : nil)
             NahjStat(value: NNumbers.hours(m?.hoursSavedThisMonth ?? 0, arabic: ar), label: say("وقت مستعاد", "TIME BACK"), symbol: "clock", tint: KitTheme.success)
             NahjStat(value: "\(b.openProposals.count)", label: say("تعلّم", "LEARNING"), symbol: "sparkles", tint: KitTheme.success)
             NahjStat(value: "\(b.needsYou)", label: say("قرارك", "NEEDS YOU"), symbol: "checkmark.shield", tint: b.needsYou > 0 ? KitTheme.warning : KitTheme.success)
@@ -304,36 +316,57 @@ struct NahjTodayScreen: View {
         .accessibilityLabel(segs.map { "\($0.2): \($0.0)" }.joined(separator: "، ") + (ar ? " من \(documented)" : " of \(documented)"))
     }
 
-    /// The map of sections of the page (knowledge, processes, people, policies, signals): each opens its destination.
+    /// The map of the page's sections (its AppHub): every node with its own figure, each opens its destination.
     private func sections(_ b: NTodayBundle) -> some View {
         let m = b.today.institutionalMemoryCoverage
-        let rows: [(String, String, String, String, Int?)] = [
-            ("skills", "doc.text.magnifyingglass", say("المعرفة", "Knowledge"), say("المهارات", "Skills"), m?.documentedSkills),
-            ("work", "point.3.connected.trianglepath.dotted", say("العمليات", "Processes"), say("العمل", "Work"), m?.activeSkills),
-            ("people", "person.crop.circle.badge.checkmark", say("الأشخاص", "People"), say("الأشخاص", "People"), m?.singlePersonDependencies),
-            ("control", "checkmark.shield", say("السياسات", "Policies"), say("الحوكمة", "Control"), nil),
-            ("learn", "waveform.path", say("الإشارات", "Signals"), say("يتعلّم", "Learn"), b.openProposals.count),
+        let metrics = b.today.metrics
+        struct Node { let id: String, symbol: String, label: String, value: String, hint: String?, attention: Bool }
+        let nodes: [Node] = [
+            Node(id: "learn", symbol: "sparkles", label: say("يتعلّم", "Learn"), value: "\(b.openProposals.count)",
+                 hint: say("اقتراح تعلّم بانتظارك", "proposals waiting"), attention: false),
+            Node(id: "skills", symbol: "brain", label: say("المهارات", "Skills"), value: "\(m?.activeSkills ?? 0)",
+                 hint: say("مهارة فعّالة من \(m?.documentedSkills ?? 0) موثّقة", "active of \(m?.documentedSkills ?? 0) documented"), attention: false),
+            Node(id: "practice", symbol: "book", label: say("التدرّب", "Practice"), value: b.practiceCount.map(String.init) ?? "—",
+                 hint: b.practiceCount == nil ? nil : say("حالة اختبار", "test cases"), attention: false),
+            Node(id: "work", symbol: "point.3.connected.trianglepath.dotted", label: say("العمل", "Work"), value: "\(b.workActive)",
+                 hint: say("حالة عمل جارية", "work items in progress"), attention: false),
+            Node(id: "simulator", symbol: "bubble.left.and.bubble.right", label: say("المحادثة", "Simulator"), value: "—", hint: nil, attention: false),
+            Node(id: "connections", symbol: "powerplug", label: say("الربط", "Connections"), value: "—", hint: nil, attention: false),
+            Node(id: "analytics", symbol: "chart.bar", label: say("الأثر", "Impact"), value: NNumbers.hours(metrics?.hoursSavedThisMonth ?? 0, arabic: ar),
+                 hint: say("وقت مستعاد هذا الشهر", "time back this month"), attention: false),
+            Node(id: "control", symbol: "checkmark.shield", label: say("الحوكمة", "Control"), value: b.policiesActive.map(String.init) ?? "—",
+                 hint: b.policiesActive == nil ? nil : say("سياسة فعّالة", "active policies"), attention: false),
+            Node(id: "people", symbol: "person.crop.circle.badge.checkmark", label: say("الأشخاص", "People"), value: "\(m?.singlePersonDependencies ?? 0)",
+                 hint: say("مهارة تعتمد على شخص واحد", "single-person skills"), attention: (m?.singlePersonDependencies ?? 0) > 0),
+            Node(id: "audit", symbol: "clock.arrow.circlepath", label: say("السجل", "Audit"), value: "\(metrics?.auditEventsToday ?? 0)",
+                 hint: say("حدث مسجّل اليوم", "events today"), attention: false),
         ]
-        return VStack(alignment: .leading, spacing: 0) {
-            NahjSectionTitle(title: say("خريطة الأقسام", "Sections map"), symbol: "square.grid.2x2").padding(.bottom, KitTheme.Space.s)
-            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                Button { actions.go(r.0) } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: r.1).foregroundStyle(KitTheme.accent).frame(width: 28).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(r.2).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
-                            Text(r.3).font(.caption).foregroundStyle(KitTheme.textSecondary)
+        return VStack(alignment: .leading, spacing: KitTheme.Space.m) {
+            NahjSectionTitle(title: say("خريطة نهج", "NAHJ map"), meta: say("\(m?.documentedSkills ?? 0) مهارة موثقة", "\(m?.documentedSkills ?? 0) documented"), symbol: "circle.hexagongrid")
+            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                ForEach(nodes, id: \.id) { n in
+                    Button { actions.go(n.id) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 8) {
+                                Image(systemName: n.symbol).font(.footnote.weight(.bold)).foregroundStyle(n.attention ? KitTheme.warning : KitTheme.accent)
+                                    .frame(width: 28, height: 28).background(Circle().fill((n.attention ? KitTheme.warning : KitTheme.accent).opacity(0.14)))
+                                    .accessibilityHidden(true)
+                                Text(n.label).font(.subheadline.weight(.semibold)).foregroundStyle(KitTheme.textPrimary)
+                                Spacer(minLength: 0)
+                                Image(systemName: ar ? "chevron.left" : "chevron.right").font(.caption).foregroundStyle(KitTheme.textSecondary).accessibilityHidden(true)
+                            }
+                            Text(n.value).font(KitTheme.number(.title3)).foregroundStyle(n.value == "—" ? KitTheme.textSecondary : KitTheme.textPrimary)
+                            if let hint = n.hint { Text(hint).font(.caption).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true) }
                         }
-                        Spacer(minLength: 6)
-                        if let n = r.4 { Text("\(n)").font(.subheadline.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
-                        Image(systemName: ar ? "chevron.left" : "chevron.right").font(.footnote).foregroundStyle(KitTheme.textSecondary).accessibilityHidden(true)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                        .background((n.attention ? KitTheme.warning : KitTheme.accent).opacity(0.06), in: RoundedRectangle(cornerRadius: KitTheme.Radius.s + 4, style: .continuous))
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
+                    .buttonStyle(KitPress())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel([n.label, n.value, n.hint ?? ""].filter { !$0.isEmpty }.joined(separator: "، "))
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                if i < rows.count - 1 { Divider() }
             }
         }
         .kitCard()

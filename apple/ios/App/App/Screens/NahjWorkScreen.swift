@@ -57,7 +57,7 @@ struct NahjWorkScreen: View {
     @EnvironmentObject private var actions: NahjHostActions
     @StateObject private var model = NahjWorkModel()
     @State private var filter: NWorkFilter = .all
-    @State private var layout: NWorkLayout = .list
+    @State private var layout: NWorkLayout = .river   // the page opens on the river too
     @State private var shown = NWork.pageSize
     @State private var selectedID: String?
     @Environment(\.scenePhase) private var scenePhase

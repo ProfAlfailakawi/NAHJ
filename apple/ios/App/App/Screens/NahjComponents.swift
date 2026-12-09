@@ -4,8 +4,9 @@ import SwiftUI
 
 enum NahjScreen: String, CaseIterable {
     case today, learn, work
-    /// Read-mostly sections (NahjMoreScreens.swift); everything that edits stays one tap away on the page.
-    case skills, practice, control, audit, analytics, connections, people, sectors
+    /// The sections of NahjMoreScreens.swift. «المهارات» is not one of them: its promotion review, kill switch, rollback and
+    /// signed manual live on the page, so that tab shows the page itself (its icon and place in the tab bar are unchanged).
+    case practice, control, audit, analytics, connections, people, sectors
     /// The id the page publishes for it in `window.__nativeNav` (also the id of its tab).
     var root: String { rawValue }
 }
@@ -177,7 +178,6 @@ enum NahjScreens {
         case .today: NahjTodayScreen()
         case .learn: NahjLearnScreen()
         case .work: NahjWorkScreen()
-        case .skills: NahjSkillsScreen()
         case .practice: NahjPracticeScreen()
         case .control: NahjControlScreen()
         case .audit: NahjAuditScreen()
@@ -360,6 +360,8 @@ struct NahjStat: View {
     let label: String
     var symbol: String
     var tint: Color = KitTheme.accent
+    /// Recent values drawn as a small line beside the number (the page's DnaSpark on «نشاط اليوم»).
+    var spark: [Double]? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
@@ -370,6 +372,10 @@ struct NahjStat: View {
                     .background(Circle().fill(tint.opacity(0.14)))
                     .accessibilityHidden(true)
                 Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                if let spark, spark.count > 1 {
+                    Spacer(minLength: 4)
+                    NahjSpark(values: spark, tint: tint).frame(width: 64, height: 24)
+                }
             }
             Text(value).font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary)
                 // At accessibility sizes the number is never squeezed or cut: it wraps and the tile grows.
@@ -423,5 +429,128 @@ struct NahjStepper: View {
         case .returned: return ar ? "رُفعت" : "returned"
         case .blocked: return ar ? "موقوفة" : "paused"
         }
+    }
+}
+
+// MARK: - Drawn figures (the page's DnaRing / DnaSpark), still under Reduce Motion
+
+/// A ring that draws itself to its share once, with its number in the middle. `value == nil` shows «—» on an empty track.
+struct NahjRing: View {
+    let value: Double?
+    var max: Double = 100
+    var size: CGFloat = 140
+    var stroke: CGFloat = 12
+    var label: String?
+    var sublabel: String?
+    var tint: Color = KitTheme.accent
+    var accessibilityText: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn = false
+
+    private var fraction: CGFloat {
+        guard let value, max > 0, value.isFinite else { return 0 }
+        return CGFloat(Swift.min(1, Swift.max(0, value / max)))
+    }
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(KitTheme.separator.opacity(0.6), lineWidth: stroke)
+            Circle().trim(from: 0, to: drawn || reduceMotion ? fraction : 0)
+                .stroke(AngularGradient(colors: [tint.opacity(0.75), tint], center: .center), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text(label ?? (value.map { NNumbers.plain(($0 * 10).rounded() / 10) + "%" } ?? "—"))
+                    .font(KitTheme.number(size >= 120 ? .title : .footnote)).foregroundStyle(KitTheme.textPrimary)
+                    .minimumScaleFactor(0.6).lineLimit(1)
+                if let sublabel, size >= 100 {
+                    Text(sublabel).font(.caption2).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center).lineLimit(2)
+                }
+            }
+            .padding(stroke + 6)
+        }
+        .frame(width: size, height: size)
+        .onAppear {
+            guard !drawn else { return }
+            withAnimation(KitMotion.animation(.easeOut(duration: 0.9), reduce: reduceMotion)) { drawn = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText ?? [label ?? value.map { NNumbers.plain($0) } ?? "—", sublabel ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
+    }
+}
+
+/// A small line of recent values (the page's DnaSpark), drawn once.
+struct NahjSpark: View {
+    let values: [Double]
+    var tint: Color = KitTheme.success
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn = false
+    var body: some View {
+        GeometryReader { g in
+            let top = Swift.max(values.max() ?? 1, 1)
+            Path { p in
+                guard values.count > 1 else { return }
+                for (i, v) in values.enumerated() {
+                    let pt = CGPoint(x: g.size.width * CGFloat(i) / CGFloat(values.count - 1),
+                                     y: g.size.height - 2 - (g.size.height - 4) * CGFloat(v / top))
+                    if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                }
+            }
+            .trim(from: 0, to: drawn || reduceMotion ? 1 : 0)
+            .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        }
+        .onAppear {
+            guard !drawn else { return }
+            withAnimation(KitMotion.animation(.easeOut(duration: 0.8), reduce: reduceMotion)) { drawn = true }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A measured number with its basis behind an ⓘ (the page's `Metric` / `Guard`): «94%» of what, on how many cases.
+struct NahjMeasureTile: View {
+    let symbol: String
+    let value: String
+    let label: String
+    var basis: String?
+    var sample: Int?
+    var tint: Color = KitTheme.accent
+    var alarming = false
+    @ObservedObject private var native = NahjNative.shared
+    @State private var open = false
+    private var ar: Bool { native.arabic }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.footnote.weight(.bold)).foregroundStyle(alarming ? KitTheme.danger : tint)
+                    .frame(width: 26, height: 26).background(Circle().fill((alarming ? KitTheme.danger : tint).opacity(0.14)))
+                    .accessibilityHidden(true)
+                Spacer(minLength: 4)
+                if let basis, !basis.isEmpty {
+                    Button { KitHaptics.select(); withAnimation(KitMotion.quick) { open.toggle() } } label: {
+                        Image(systemName: open ? "info.circle.fill" : "info.circle").foregroundStyle(KitTheme.textSecondary)
+                            .frame(minWidth: 32, minHeight: 32)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ar ? "أساس القياس" : "Measurement basis")
+                }
+            }
+            Text(value).font(KitTheme.number(.title2)).foregroundStyle(value == "—" ? KitTheme.textSecondary : (alarming ? KitTheme.danger : KitTheme.textPrimary))
+                .minimumScaleFactor(0.7).lineLimit(1)
+            Text(label).font(.caption.weight(.semibold)).foregroundStyle(KitTheme.textSecondary).fixedSize(horizontal: false, vertical: true)
+            if open, let basis {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(NWords.measureBasis(basis, arabic: ar)).font(.footnote).foregroundStyle(KitTheme.textPrimary).fixedSize(horizontal: false, vertical: true)
+                    if let sample { Text((ar ? "حجم العيّنة: " : "Sample: ") + "\(sample)").font(.caption.monospacedDigit()).foregroundStyle(KitTheme.textSecondary) }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(KitTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: KitTheme.Radius.s, style: .continuous))
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .kitCard(padding: KitTheme.Space.m)
+        .accessibilityElement(children: .contain)
     }
 }
