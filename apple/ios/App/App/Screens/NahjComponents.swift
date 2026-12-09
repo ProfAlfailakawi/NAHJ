@@ -238,6 +238,9 @@ struct NahjMenu: ToolbarContent {
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
             }
+        }
+        ShellRailSpacer()
+        ToolbarItemGroup(placement: .primaryAction) {
             ShellRailButtons()
         }
     }
