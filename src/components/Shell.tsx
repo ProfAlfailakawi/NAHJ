@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { InkToggle } from "./wave/InkToggle";
+import React, { useEffect, useRef, useState } from "react";
+import { InkToggle, ThemePicker } from "./wave/InkToggle";
 import { useInkTheme } from "../lib/inkTheme";
-import { Activity, UserRoundCheck, BarChart3, Bell, BookOpenCheck, BrainCircuit, CircleHelp, Building2, CreditCard, Crown, FlaskConical, HandCoins, GraduationCap, History, Languages, LayoutGrid, LogOut, MessagesSquare, PlugZap, RefreshCw, Search, ShieldCheck, Sparkles, Users, Workflow } from "lucide-react";
+import { Activity, UserRoundCheck, BarChart3, Bell, BookOpenCheck, BrainCircuit, CircleHelp, Building2, CreditCard, Crown, FlaskConical, HandCoins, GraduationCap, History, Languages, LayoutGrid, LogOut, MessagesSquare, PlugZap, RefreshCw, Search, ShieldCheck, Siren, Sparkles, Users, Workflow } from "lucide-react";
 import { BrandLockup, NahjMark } from "./Brand";
 import type { Organization, User } from "../types";
 import { isAppleNativeShell } from "../lib/platform";
@@ -26,6 +26,10 @@ type ShellProps = {
   onResetDemo?: () => void;
   onExitDemo?: () => void;
   onSignOut?: () => void;
+  /** The emergency pause, as a deliberate top-bar control (it used to float over the content). null = not for this person. */
+  emergency?: { paused: boolean; onOpen: () => void } | null;
+  /** On a phone the demo strip folds into the account menu: the same controls (sector, reset, exit), in one quiet place. */
+  demoControls?: React.ReactNode;
   signingOut?: boolean;
   /** يفتح دليل نهج السريع. كان زرّ المساعدة أيقونةً بلا مُعالج نقر. */
   onHelp?: () => void;
@@ -73,10 +77,49 @@ function firstName(name: string) {
 }
 function displayInitial(name: string) { return firstName(name).slice(0, 1); }
 
+/**
+ * The phone's one account menu (the avatar): appearance, language, sign-out, and in the demo its sector / reset / exit.
+ * On a phone these used to be five icons and a strip of controls above every page; now the top bar is the brand,
+ * the emergency control, the bell and this. Wider screens keep their own controls and never show it.
+ */
+function PhoneMenu({ ar, user, organization, onToggleLang, onSignOut, signingOut, demoActive, demoControls }: {
+  ar: boolean; user: User; organization: Organization; onToggleLang: () => void; onSignOut?: () => void; signingOut: boolean;
+  demoActive: boolean; demoControls?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    const onDown = (e: PointerEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
+  }, [open]);
+  return (
+    <div className="phone-menu" ref={wrap}>
+      <button ref={button} type="button" className="phone-menu-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true"
+        aria-label={ar ? `الحساب والإعدادات — ${user.name}` : `Account and settings — ${user.name}`}>
+        {displayInitial(user.name)}{demoActive && <i className="phone-menu-demo" aria-hidden="true"/>}
+      </button>
+      {open && (
+        <div className="ink-pop surface-strong phone-menu-pop" role="dialog" aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
+          <div className="phone-menu-who"><strong>{user.name}</strong><small>{[user.department, ar ? organization.name : organization.nameEn].filter(Boolean).join(" · ")}</small></div>
+          {demoActive && demoControls && <div className="phone-menu-demo-box">{demoControls}</div>}
+          <ThemePicker ar={ar}/>
+          <button type="button" className="phone-menu-row" onClick={() => { onToggleLang(); setOpen(false); }}><Languages aria-hidden="true"/><span>{ar ? "English" : "العربية"}</span></button>
+          {!demoActive && onSignOut && <button type="button" className="phone-menu-row" onClick={onSignOut} disabled={signingOut}><LogOut aria-hidden="true"/><span>{ar ? "تسجيل الخروج" : "Sign out"}</span></button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Shell({
   section, onSection, organization, user, lang, onToggleLang, alerts, onAlert, serverLive = false,
   demoEnabled = false, demoActive = false, demoBusy = false, onEnterDemo, onResetDemo, onExitDemo,
-  onSignOut, signingOut = false, isOwner = false, licenceBanner, onHelp, onSearch, children,
+  onSignOut, signingOut = false, isOwner = false, licenceBanner, onHelp, onSearch, children, emergency = null, demoControls,
 }: ShellProps) {
   const ar = lang === "ar";
   /* مدخل المالك يُحذف من القائمة لا يُعطَّل: قائمةٌ فيها بابٌ مقفل تدعو إلى طرقه. */
@@ -219,8 +262,15 @@ export function Shell({
                 <FlaskConical aria-hidden="true"/>
               </button>
             ) : null}
+            {emergency && (
+              <button type="button" className={`top-icon emergency-top ${emergency.paused ? "is-paused" : ""}`} onClick={emergency.onOpen}
+                aria-label={emergency.paused ? (ar ? "التنفيذ الآلي متوقف — استئناف" : "Execution paused — resume") : (ar ? "إيقاف طارئ للتنفيذ الآلي" : "Emergency pause autopilot")}
+                title={emergency.paused ? (ar ? "متوقف — استئناف" : "Paused — resume") : (ar ? "إيقاف طارئ" : "Emergency pause")}>
+                {emergency.paused ? <ShieldCheck aria-hidden="true"/> : <Siren aria-hidden="true"/>}
+              </button>
+            )}
             <InkToggle ar={ar}/>
-            <button type="button" className="top-icon" onClick={onToggleLang} aria-label={ar ? "English — تغيير اللغة" : "العربية — Switch language"} title={ar ? "تغيير اللغة" : "Switch language"}><Languages aria-hidden="true"/></button>
+            <button type="button" className="top-icon lang-toggle" onClick={onToggleLang} aria-label={ar ? "English — تغيير اللغة" : "العربية — Switch language"} title={ar ? "تغيير اللغة" : "Switch language"}><Languages aria-hidden="true"/></button>
             <button type="button" className="top-icon notification" onClick={onAlert} aria-label={ar ? `التنبيهات${alerts ? ` (${alerts})` : ""}` : `Alerts${alerts ? ` (${alerts})` : ""}`} title={ar ? "التنبيهات" : "Alerts"}><Bell aria-hidden="true"/>{alerts>0&&<b dir="ltr">{alerts>9?"9+":alerts}</b>}</button>
             {/* الاسم الأول بلا اللقب: كان «د. هيا ناصر» يُعرض «د.» وحده، فلا اسم يظهر. */}
             <div className="user-chip" title={`${user.name}${user.department ? ` — ${user.department}` : ""}`}>
@@ -251,6 +301,7 @@ export function Shell({
                 <LogOut aria-hidden="true"/>
               </button>
             ) : null}
+            <PhoneMenu ar={ar} user={user} organization={organization} onToggleLang={onToggleLang} onSignOut={onSignOut} signingOut={signingOut} demoActive={demoActive} demoControls={demoControls}/>
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="content-stage">{licenceBanner}{children}</main>
