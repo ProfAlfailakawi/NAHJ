@@ -101,7 +101,7 @@ struct MacCommands: Commands {
     @ObservedObject private var chrome = MacChrome.shared
 
     private var nativeOnScreen: Bool {
-        guard model.signedIn, let id = model.active, NahjScreen(rawValue: id) != nil else { return false }
+        guard model.signedIn, let id = model.active, NahjScreen.routed(id) != nil else { return false }
         return !native.webForced.contains(id) && !chrome.finding
     }
 

@@ -65,7 +65,7 @@ export function TodayView({ lang, organization, onNavigate, approvals, proposals
   const needsYou = approvals.filter(a=>a.status==="pending").length+conflictCount;
   return (
     <div className="page-enter">
-      <PageHeader eyebrow={ar?"نبض نهج":"NAHJ / PULSE"} title={ar ? "العقل يعمل." : "The brain is working."} hint={ar ? "ما يظهر هنا هو ما يحتاجك أنت. الباقي يمشي وحده أو ينتظر دوره." : "What appears here needs you. The rest runs or waits its turn."} action={<button className="btn-primary" onClick={()=>onNavigate("teach")}><GraduationCap/>{ar?"علّم نهج":"Teach NAHJ"}</button>}/>
+      <PageHeader eyebrow={ar?"نبض نهج":"NAHJ / PULSE"} title={ar ? "العقل يعمل." : "The brain is working."} hint={compact ? undefined : (ar ? "ما يظهر هنا هو ما يحتاجك أنت. الباقي يمشي وحده أو ينتظر دوره." : "What appears here needs you. The rest runs or waits its turn.")} action={<button className={needsYou>0?"btn-secondary":"btn-primary"} onClick={()=>onNavigate("teach")}><GraduationCap/>{ar?"علّم نهج":"Teach NAHJ"}</button>}/>
 
       {/*
         * مؤسسةٌ بدأت للتو: لا حالات بعد، فالشاشة الأولى تقول ماذا تفعل أولاً
@@ -91,7 +91,7 @@ export function TodayView({ lang, organization, onNavigate, approvals, proposals
         ]}/>
       )}
 
-      {compact && workItems.length > 0 && <PulseDeck ar={ar} approvals={approvals} proposals={proposals} onApproval={onApproval} onNavigate={onNavigate}/>}
+      {(workItems.length > 0 || approvals.some(a=>a.status==="pending")) && <PulseDeck ar={ar} approvals={approvals} proposals={proposals} onApproval={onApproval} onNavigate={onNavigate}/>}
 
       {/* خريطة التطبيق: إضافةٌ للعرض فقط، وخريطة الذاكرة أدناه كما كانت. */}
       <DnaSegmented className="atlas-switch" ariaLabel={ar?"طريقة عرض الخريطة":"Map view"} value={mapMode} onChange={setMapMode}

@@ -76,15 +76,3 @@ export function EmergencyPauseDialog({ lang, open, paused, busy, autopilotCount,
     </Dialog>
   );
 }
-
-/** زرٌّ عائم على الهاتف — يُرى فوق شريط التنقّل السفلي من كل شاشة. */
-export function EmergencyFab({ lang, paused, onOpen }: { lang: "ar" | "en"; paused: boolean; onOpen: () => void }) {
-  const ar = lang === "ar";
-  const label = paused ? (ar ? "التنفيذ الآلي متوقف — استئناف" : "Execution paused — resume") : (ar ? "إيقاف طارئ للتنفيذ الآلي" : "Emergency pause autopilot");
-  return (
-    <button type="button" className={`emergency-fab ${paused ? "paused" : ""}`} onClick={onOpen} aria-label={label} title={label}>
-      {paused ? <ShieldCheck aria-hidden="true" /> : <Siren aria-hidden="true" />}
-      <span>{paused ? (ar ? "متوقف" : "Paused") : (ar ? "إيقاف" : "Stop")}</span>
-    </button>
-  );
-}

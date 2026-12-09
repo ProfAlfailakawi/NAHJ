@@ -154,7 +154,7 @@ struct MacSidebar: View {
                     ForEach(group.items) { item in
                         MacSidebarRow(item: item, selected: model.active == item.id,
                                       number: ids.firstIndex(of: item.id).map { $0 + 1 },
-                                      native: NahjScreen(rawValue: item.id) != nil) {
+                                      native: NahjScreen.routed(item.id) != nil) {
                             if model.active != item.id { model.openDestination(item.id) }
                         }
                     }
@@ -334,7 +334,7 @@ struct MacDetail: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var id: String { model.active ?? "" }
-    private var screen: NahjScreen? { model.signedIn ? NahjScreen(rawValue: id) : nil }
+    private var screen: NahjScreen? { model.signedIn ? NahjScreen.routed(id) : nil }
     private var showNative: Bool { screen != nil && !native.webForced.contains(id) && !chrome.finding }
     private var ar: Bool { !model.english }
 

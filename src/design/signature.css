@@ -5,15 +5,11 @@
 
 /* The pause button stays where it is (same handler, same placement) but stops shouting:
    a quiet surface with a red mark, solid red only while the autopilot is actually paused. */
-.emergency-fab:not(.paused){
-  background:var(--surface,#fff)!important;color:#b42318!important;
-  border:1px solid rgba(180,35,24,.28)!important;box-shadow:0 8px 22px -14px rgba(16,24,40,.35)!important;
-}
+
 
 /* Inside the Apple app the sections are a native tab bar / sidebar (NativeShell.swift). */
 html[data-native-shell] .mobile-dock,
 html[data-native-shell] .mobile-sheet-backdrop{display:none!important}
-html[data-native-shell] .emergency-fab{bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;inset-inline-end:12px!important}
 html[data-native-shell="split"] .rail-nav{display:none!important}
 /* «الخروج» في شاشة الحسابات: لغلاف Apple فقط (الموقع فيه زرّ الخروج في الشريط العلوي). */
 .accounts-signout{display:none}
@@ -26,3 +22,46 @@ html[data-native-shell] .accounts-signout button{min-height:44px}
 .demo-enter,.command-search,.dna-segb,.dna-hubact,.top-icon,.replay-play,
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,.mobile-sheet-search{min-height:44px!important}
 .demo-enter--icon,.replay-play,.top-icon,.dna-hubact{min-width:44px!important}
+
+/* ── Phone calm (Dec 9 2026): one quiet top bar, nothing floating, nothing under the tab bar ──
+   The emergency pause is a deliberate top-bar control on every width (it used to float beside the tab bar).
+   On a phone the top bar is the brand, the demo chip, the emergency control, the bell and one account menu
+   (appearance, language, sign-out and — in the demo — sector / reset / exit). Duo keeps its own layout. */
+.phone-menu{display:none;position:relative}
+.emergency-top{color:var(--rose-ink,#a8392d)!important;border-color:color-mix(in srgb,var(--rose,#d9654f) 35%,transparent)!important}
+.emergency-top.is-paused{color:var(--amber-ink,#8a5a17)!important;background:var(--amber-soft,#f6ecd2)!important}
+.phone-menu-btn{width:40px;height:40px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--ink-bg);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center;position:relative;cursor:pointer}
+.phone-menu-demo{position:absolute;inset-block-start:-3px;inset-inline-end:-3px;width:11px;height:11px;border-radius:50%;background:var(--amber);border:2px solid var(--paper)}
+.phone-menu-pop{display:grid;gap:12px;min-width:260px}
+.phone-menu-who{display:grid;gap:2px}
+.phone-menu-who strong{font-size:16px;color:var(--ink)}
+.phone-menu-who small{font-size:13px;color:var(--muted)}
+.phone-menu-row{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.phone-menu-row svg{width:17px;height:17px}
+.phone-menu-demo-box .demo-banner{margin:0!important;display:grid!important;gap:8px!important;padding:10px!important;border-radius:var(--r-md)!important}
+.phone-menu-demo-box .demo-banner > svg,.phone-menu-demo-box .demo-banner > p span{display:none!important}
+.phone-menu-demo-box .demo-banner-switch{display:grid!important;gap:4px}
+.phone-menu-demo-box .demo-banner-switch select{min-height:44px;width:100%}
+.phone-menu-demo-box .demo-banner{grid-template-columns:1fr 1fr}
+.phone-menu-demo-box .demo-banner > p,.phone-menu-demo-box .demo-banner-switch{grid-column:1 / -1}
+.phone-menu-demo-box .demo-banner > button{min-height:44px;justify-content:center}
+@media (max-width:700px){
+  html:not([data-device="duo"]) .phone-menu{display:block}
+  html:not([data-device="duo"]) .top-actions .ink-menu,
+  html:not([data-device="duo"]) .top-actions .lang-toggle,
+  html:not([data-device="duo"]) .top-actions .user-chip,
+  html:not([data-device="duo"]) .top-actions > .top-signout,
+  html:not([data-device="duo"]) .demo-strip-wide{display:none!important}
+  html:not([data-device="duo"]) .top-actions .demo-chip{display:inline-flex!important;align-items:center;gap:4px;height:32px;padding-inline:10px;border-radius:var(--r-pill);opacity:.92}
+  html:not([data-device="duo"]) .top-actions .demo-chip > span{display:inline!important;font-size:13px;font-weight:700}
+  html:not([data-device="duo"]) .top-actions .demo-chip svg{width:15px;height:15px}
+  /* Nothing sits under the tab bar: the page ends a full dock above the bottom edge. */
+  html:not([data-device="duo"]) .content-stage{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+  html[data-native-shell]:not([data-device="duo"]) .content-stage{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))!important}
+}
+
+/* Duo closed (outer screen ≤420px): the top bar keeps one row even with the emergency control and sign-out
+   (index.css lets .top-actions wrap at this width). The icons keep their 44px targets; only the gaps tighten. */
+@media (max-width:420px){
+  html[data-device="duo"] .topbar .top-actions{flex-wrap:nowrap;gap:2px}
+}

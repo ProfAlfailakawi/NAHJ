@@ -264,8 +264,8 @@ test("narrow-phone fixes stay in responsive-2026-11.css", () => {
   assert.match(css, /\.impact-badges\s*\{[^}]*flex-wrap:\s*wrap/);
   /* مستويات الاستقلالية السبعة بأعمدةٍ بلا حدٍّ أدنى للعرض (لا يسقط المستوى ٦ في صفٍّ ثانٍ). */
   assert.match(css, /\.autonomy-chooser\s*\{[^}]*repeat\(7,\s*minmax\(0,\s*1fr\)\)/);
-  /* زرّ الإيقاف الطارئ لا يعلو قائمة «كل الأقسام». */
-  assert.match(css, /:has\(\.mobile-sheet-backdrop\)\s*\.emergency-fab\s*\{[^}]*visibility:\s*hidden/);
+  /* الإيقاف الطارئ صار في الشريط العلوي: لا زرّ عائماً يعلو قائمة «كل الأقسام» أو نوافذ الحوار. */
+  assert.doesNotMatch(css, /emergency-fab/);
   /* لا transform باقٍ على جذر القسم بعد الحركة: وإلا انفلت position:fixed لنوافذ الحوار عن الشاشة. */
   assert.match(css, /\.page-enter\s*\{\s*animation-fill-mode:\s*backwards/);
 });
