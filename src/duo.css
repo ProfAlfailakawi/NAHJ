@@ -89,7 +89,6 @@ button, a, summary, select, label, [role="button"] { touch-action: manipulation;
   .command-search span, .command-search kbd { display: none; }
   .content-stage { padding-top: 14px; }
   .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
-  .emergency-fab { bottom: max(14px, env(safe-area-inset-bottom)); }
 }
 
 /* بين 600 و900 والارتفاع عادي: شريط البحث يظهر حين يتّسع الرأس. */
@@ -107,7 +106,6 @@ button, a, summary, select, label, [role="button"] { touch-action: manipulation;
 }
 @media (min-width: 600px) and (max-width: 900px) and (min-height: 561px) {
   .mobile-dock { inset-inline-end: 12px; }
-  :root:has(.emergency-fab) .mobile-dock { inset-inline-end: 76px; }
   .mobile-dock button { height: 54px; }
   .mobile-dock small { font-size: 13px; }
   .mobile-dock svg { width: 20px; height: 20px; }

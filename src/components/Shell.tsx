@@ -89,8 +89,11 @@ function PhoneMenu({ ar, user, organization, onToggleLang, onSignOut, signingOut
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    // Focus moves into the dialog on open (its first control), and back to the avatar on Escape.
+    pop.current?.querySelector<HTMLElement>("select, button, [tabindex]:not([tabindex='-1'])")?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
     const onDown = (e: PointerEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false); };
     window.addEventListener("keydown", onKey);
@@ -99,12 +102,12 @@ function PhoneMenu({ ar, user, organization, onToggleLang, onSignOut, signingOut
   }, [open]);
   return (
     <div className="phone-menu" ref={wrap}>
-      <button ref={button} type="button" className="phone-menu-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true"
+      <button ref={button} type="button" className="phone-menu-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="dialog"
         aria-label={ar ? `الحساب والإعدادات — ${user.name}` : `Account and settings — ${user.name}`}>
         {displayInitial(user.name)}{demoActive && <i className="phone-menu-demo" aria-hidden="true"/>}
       </button>
       {open && (
-        <div className="ink-pop surface-strong phone-menu-pop" role="dialog" aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
+        <div ref={pop} className="ink-pop surface-strong phone-menu-pop" role="dialog" aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
           <div className="phone-menu-who"><strong>{user.name}</strong><small>{[user.department, ar ? organization.name : organization.nameEn].filter(Boolean).join(" · ")}</small></div>
           {demoActive && demoControls && <div className="phone-menu-demo-box">{demoControls}</div>}
           <ThemePicker ar={ar}/>
@@ -292,7 +295,7 @@ export function Shell({
             {!demoActive && onSignOut ? (
               <button
                 type="button"
-                className="top-icon"
+                className="top-icon top-signout"
                 onClick={onSignOut}
                 disabled={signingOut}
                 title={ar ? "تسجيل الخروج" : "Sign out"}

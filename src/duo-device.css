@@ -58,14 +58,13 @@ html[data-device="duo"] .toast {
 
 /* ==========================================================================
  * ٥) العمود الواحد في Safari (الخارجية طولاً وعرضاً، والداخلية طولاً):
- *    صفٌّ سفليٌّ واحد بلون الصفحة يضمّ الأقسام وزرّ الإيقاف الطارئ، ولا شيء يطفو فوق المحتوى.
+ *    صفٌّ سفليٌّ واحد بلون الصفحة يضمّ الأقسام (الإيقاف الطارئ في الشريط العلوي)، ولا شيء يطفو فوق المحتوى.
  * ========================================================================== */
 @media screen and (orientation: portrait), screen and (orientation: landscape) and (max-height: 520px) {
   html[data-device="duo"][data-shell="browser"] {
     --duo-row: 58px;
   }
-  html[data-device="duo"][data-shell="browser"] body .mobile-dock,
-  html[data-device="duo"][data-shell="browser"]:has(.emergency-fab) body .mobile-dock {
+  html[data-device="duo"][data-shell="browser"] body .mobile-dock {
     display: flex; justify-content: center; position: fixed; z-index: 80;
     left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; transform: none;
     height: auto; margin: 0; gap: 2px; overflow: hidden;
@@ -73,17 +72,6 @@ html[data-device="duo"] .toast {
     border: 0; border-top: 1px solid var(--line); border-radius: 0;
     background: var(--paper); box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
-  /* زرّ الإيقاف الطارئ في طرف الصفّ نفسه (يسار الشاشة)، والأقسام تترك له مكانه. */
-  html[data-device="duo"][data-shell="browser"]:has(.emergency-fab) body .mobile-dock { padding-left: calc(64px + var(--safe-l)); }
-  html[data-device="duo"][data-shell="browser"] body .emergency-fab {
-    position: fixed; z-index: 81; inset-inline-start: auto; inset-inline-end: auto; left: calc(8px + var(--safe-l)); right: auto;
-    bottom: calc(5px + var(--safe-b)); top: auto;
-    width: 48px; height: 48px; min-width: 48px; padding: 0; justify-content: center; border-radius: var(--r-md);
-    box-shadow: none;
-  }
-  html[data-device="duo"][data-shell="browser"] body .emergency-fab span {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
   html[data-device="duo"][data-shell="browser"] body .mobile-dock button {
     flex: 1 1 0; min-width: 0; max-width: 108px; height: 48px; padding: 0 2px;
@@ -110,7 +98,7 @@ html[data-device="duo"] .toast {
 /* ==========================================================================
  * ٦) التطبيق، الشاشة الخارجية (طولاً وعرضاً): عمود الساعة كما يبلغه iOS.
  *    المحتوى يقف قبل العمود؛ وفي العمود تحت الساعة كبسولةٌ زجاجية للأقسام (هي شريط الأقسام نفسه، لا نسخةٌ ثانية)،
- *    وزرّ الإيقاف الطارئ أسفل العمود. لا «+»: لا يوجد في نهج إجراء إنشاءٍ واحدٌ يصلح لكل صفحة.
+ *    والإيقاف الطارئ في الشريط العلوي. لا «+»: لا يوجد في نهج إجراء إنشاءٍ واحدٌ يصلح لكل صفحة.
  *    العمود يتبع data-widget-side بعد التدوير.
  * ========================================================================== */
 /* بداية العمود تحت مربع الساعة والبطارية بفاصلٍ ظاهر، لا ملاصقاً لحافته. على الجهاز الحقيقي يمتدّ المربع على الشاشة
@@ -128,8 +116,7 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
     padding-right: calc(20px + var(--duo-sa-r)) !important; padding-left: calc(12px + var(--duo-sa-l)) !important;
     padding-bottom: calc(24px + var(--duo-sa-b)) !important;
   }
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock,
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]):has(.emergency-fab) body .mobile-dock {
+  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
     position: fixed; z-index: 80; top: var(--duo-clock-end); bottom: auto; transform: none;
     width: 58px; min-width: 0; max-width: 58px; height: auto; padding: 5px; overflow: visible;
@@ -155,22 +142,12 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
   html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock small {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
-  /* عرضاً لا يتّسع العمود تحت الساعة للكبسولة كاملةً: تنتهي فوق زرّ الإيقاف الطارئ وتتمرّر داخلها. */
+  /* عرضاً لا يتّسع العمود تحت الساعة للكبسولة كاملةً: تنتهي قبل حافة العمود وتتمرّر داخلها. */
   @media (orientation: landscape) {
     html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock {
       max-height: calc(100dvh - var(--duo-clock-end) - 14px - var(--duo-sa-b) - 48px - 10px);
       overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
     }
-  }
-  /* الإيقاف الطارئ: دائرةٌ في أسفل عمود الساعة. */
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .emergency-fab {
-    position: fixed; z-index: 81; top: auto; bottom: calc(14px + var(--duo-sa-b)); inset-inline: auto;
-    width: 48px; height: 48px; min-width: 48px; padding: 0; justify-content: center; border-radius: 50%;
-  }
-  html[data-device="duo"][data-shell="app"][data-widget-side="right"] body .emergency-fab { right: calc((var(--duo-sa-r) - 48px) / 2); left: auto; }
-  html[data-device="duo"][data-shell="app"][data-widget-side="left"] body .emergency-fab { left: calc((var(--duo-sa-l) - 48px) / 2); right: auto; }
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .emergency-fab span {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
   /* «كل الأقسام» يُفتح في المساحة المجاورة للعمود. */
   html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-sheet {
@@ -202,8 +179,7 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
     min-height: 0; margin-block: 0 10px; padding: 0; justify-content: flex-end;
   }
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] body #main-content .page-heading::after { display: none; }
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .mobile-dock,
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"]:has(.emergency-fab) body .mobile-dock {
+  html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .mobile-dock {
     display: flex; position: fixed; z-index: 80; top: auto; transform: none;
     inset-inline: auto; right: auto; left: calc(50% - 170px); margin: 0;
     width: 340px; min-width: 0; max-width: none;
@@ -219,14 +195,6 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .mobile-dock button svg { color: inherit; }
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .mobile-dock button::before,
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .mobile-dock button::after { display: none; }
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .emergency-fab {
-    position: fixed; top: auto; inset-inline: auto; right: 24px; left: auto;
-    bottom: max(14px, calc(var(--duo-sa-b) + 2px));
-    width: 56px; height: 56px; min-width: 56px; padding: 0; justify-content: center; border-radius: 50%;
-  }
-  html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .emergency-fab span {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-  }
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .content-stage { padding-bottom: calc(100px + var(--duo-sa-b)); }
   html[data-device="duo"][data-shell="app"][data-widget-side="none"] body .mobile-sheet {
     left: 16px; right: 16px; transform: none; width: auto;
@@ -322,13 +290,12 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
 
 /* ==========================================================================
  * ١٢) الكتاب العرضي في التطبيق: شريط التنقّل كان «فهرسًا» في أسفل الصفحة اليسرى وحدها، فيبدو التنقّل
- *     ملتصقًا بنصفٍ واحد. صار كبسولةً عمودية في عمود الساعة تحت الساعة (كما في الشاشة الخارجية)، وزرّ
- *     الإيقاف الطارئ في أسفل العمود؛ والصفحتان تبقيان للمحتوى. وشريط البيئة التجريبية: أزراره أيقوناتٌ
+ *     ملتصقًا بنصفٍ واحد. صار كبسولةً عمودية في عمود الساعة تحت الساعة (كما في الشاشة الخارجية)، والإيقاف
+ *     الطارئ في الشريط العلوي؛ والصفحتان تبقيان للمحتوى. وشريط البيئة التجريبية: أزراره أيقوناتٌ
  *     (تسميتها باقية لقارئ الشاشة وفي التلميح) فلا ينضغط مبدّل القطاع إلى حرفٍ واحد.
  * ========================================================================== */
 @media screen and (min-width: 721px) and (max-width: 1000px) and (min-height: 520px) and (max-height: 960px) and (orientation: landscape) {
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock,
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]):has(.emergency-fab) body .mobile-dock {
+  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
     position: fixed; z-index: 80; top: calc(var(--duo-clock-end) + 8px); bottom: auto; transform: none;
     width: 58px; min-width: 0; max-width: 58px; height: auto; padding: 5px; overflow: visible;
@@ -349,12 +316,6 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
   html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .mobile-dock small {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
-  html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .emergency-fab {
-    position: fixed; z-index: 81; top: auto; bottom: calc(14px + var(--duo-sa-b)); inset-inline: auto;
-    width: 48px; height: 48px; min-width: 48px; padding: 0; justify-content: center; border-radius: 50%;
-  }
-  html[data-device="duo"][data-shell="app"][data-widget-side="right"] body .emergency-fab { right: calc((var(--duo-sa-r) - 48px) / 2); left: auto; }
-  html[data-device="duo"][data-shell="app"][data-widget-side="left"] body .emergency-fab { left: calc((var(--duo-sa-l) - 48px) / 2); right: auto; }
   /* الصفحة اليسرى لم تعد تحجز أسفلها للفهرس. */
   html[data-device="duo"][data-shell="app"]:not([data-widget-side="none"]) body .content-stage { padding-bottom: calc(24px + var(--duo-sa-b)) !important; }
 

@@ -28,26 +28,7 @@
   .stat-tile[data-rise] { animation: bpTileIn 0.5s var(--ease) calc(var(--i, 0) * 60ms) backwards; }
 }
 
-/* phones: the emergency button lives in the dock row (beside the dock) instead of floating over page content.
-   Offset and spacing only; same button, same handler. Below 380px the existing floating placement is kept. */
-@media (max-width: 900px) and (min-width: 380px) {
-  /* the button is rendered only for accounts that can pause the autopilot, so reserve its slot only then */
-  :root:has(.emergency-fab) .mobile-dock { inset-inline-end: 72px; }
-  .emergency-fab {
-    inset-inline-end: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    width: 52px;
-    height: 52px;
-    min-width: 52px;
-  }
-}
-/* 621–900px (tablet portrait): the slot is 52px wide, so the text label was clipped ("إيقاف" cut off). Icon-only like on phones; the label stays for screen readers. */
-@media (max-width: 900px) and (min-width: 621px) {
-  .emergency-fab { padding: 0; justify-content: center; }
-  .emergency-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
 @media (max-width: 379px) {
-  .emergency-fab { inset-inline-end: 8px; width: 40px; height: 40px; min-width: 40px; border-radius:var(--r-md); }
   .apphub-stage { margin-inline: 14px; }
 }
 

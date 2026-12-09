@@ -5,10 +5,7 @@
 
 /* The pause button stays where it is (same handler, same placement) but stops shouting:
    a quiet surface with a red mark, solid red only while the autopilot is actually paused. */
-.emergency-fab:not(.paused){
-  background:var(--surface,#fff)!important;color:#b42318!important;
-  border:1px solid rgba(180,35,24,.28)!important;box-shadow:0 8px 22px -14px rgba(16,24,40,.35)!important;
-}
+
 
 /* Inside the Apple app the sections are a native tab bar / sidebar (NativeShell.swift). */
 html[data-native-shell] .mobile-dock,
@@ -53,8 +50,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
   html:not([data-device="duo"]) .top-actions .ink-menu,
   html:not([data-device="duo"]) .top-actions .lang-toggle,
   html:not([data-device="duo"]) .top-actions .user-chip,
-  html:not([data-device="duo"]) .top-actions > .top-icon[aria-label="تسجيل الخروج"],
-  html:not([data-device="duo"]) .top-actions > .top-icon[aria-label="Sign out"],
+  html:not([data-device="duo"]) .top-actions > .top-signout,
   html:not([data-device="duo"]) .demo-strip-wide{display:none!important}
   html:not([data-device="duo"]) .top-actions .demo-chip{display:inline-flex!important;align-items:center;gap:4px;height:32px;padding-inline:10px;border-radius:var(--r-pill);opacity:.92}
   html:not([data-device="duo"]) .top-actions .demo-chip > span{display:inline!important;font-size:13px;font-weight:700}
@@ -62,4 +58,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
   /* Nothing sits under the tab bar: the page ends a full dock above the bottom edge. */
   html:not([data-device="duo"]) .content-stage{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
   html[data-native-shell]:not([data-device="duo"]) .content-stage{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))!important}
+}
+
+/* Duo closed (outer screen ≤420px): the top bar keeps one row even with the emergency control and sign-out
+   (index.css lets .top-actions wrap at this width). The icons keep their 44px targets; only the gaps tighten. */
+@media (max-width:420px){
+  html[data-device="duo"] .topbar .top-actions{flex-wrap:nowrap;gap:2px}
 }

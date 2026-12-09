@@ -935,11 +935,8 @@
 .emergency-presets legend{font-size:var(--fs-xs);font-weight:700;margin-bottom:6px;padding:0}
 .emergency-presets button{min-height:40px;padding:0 13px;border-radius:var(--r-md);border:1px solid var(--line-strong);background:var(--white);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer;color:var(--ink)}
 .emergency-presets button.active{background:var(--ink-bg);color:#fff;border-color:var(--ink)}
-.emergency-fab{display:none}
+
 @media(max-width:900px){
-  .emergency-fab{position:fixed;z-index:95;inset-inline-end:16px;bottom:84px;height:52px;min-width:52px;padding:0 16px;border:0;border-radius:var(--r-lg);background:var(--rose);color:var(--on-accent);box-shadow:0 14px 34px rgba(160,50,40,.3);display:flex;align-items:center;gap:7px;font-size:var(--fs-sm);font-weight:700;cursor:pointer}
-  .emergency-fab.paused{background:var(--ink-bg)}
-  .emergency-fab svg{width:18px}
   .emergency-sheet{align-self:end;width:100%;border-radius:28px 28px 0 0}
 }
 
@@ -992,7 +989,6 @@
   .top-actions{gap:2px;min-width:0}
   .mobile-dock{bottom:calc(10px + env(safe-area-inset-bottom));overflow:hidden}
   .mobile-sheet{bottom:calc(84px + env(safe-area-inset-bottom));max-height:calc(100dvh - 120px)}
-  .emergency-fab{bottom:calc(88px + env(safe-area-inset-bottom))}
   .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 
   /* رأس القائمة: من أنا وأين أنا — الاسم كاملاً، والبحث الذي لا يتّسع له الشريط. */
@@ -1114,8 +1110,6 @@
 .queue-card strong,.queue-card small{overflow-wrap:anywhere}
 /* على الهاتف: زرّ الإيقاف الطارئ أيقونةً مدمجة — بالنص كان يغطّي أسماء العقد والبطاقات خلفه. */
 @media(max-width:620px){
-  .emergency-fab{height:46px;min-width:46px;width:46px;padding:0;border-radius:var(--r-md);justify-content:center;bottom:calc(86px + env(safe-area-inset-bottom))}
-  .emergency-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .demo-banner select{max-width:100%;min-width:0;width:100%}
   .demo-banner-switch{flex:1 1 100%}
   .demo-banner-switch select{flex:1}
@@ -1331,7 +1325,6 @@
 /* Phones:the emergency FAB floats above the dock; the page gets enough end-padding that, scrolled to the end, no control (Teach's input row, People's assign buttons) sits under it. */
 @media(max-width:900px){
   .content-stage{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
-  .emergency-fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 }
 
 /* Learn: the resolved-share ring is a quiet gauge, not the page's hero. */
@@ -1376,7 +1369,6 @@
 }
 
 /* The emergency FAB sits under the "more" sheet and its backdrop so it never hides the sheet's last item (Quick guide); closing the sheet restores it. */
-@media(max-width:900px){.emergency-fab{z-index:78}}
 
 /* Teach (phones): the decorative orbit is shorter so the input row and the synthesize button sit within the first screen. */
 @media(max-width:620px){

@@ -24,3 +24,26 @@ test("on a phone the demo strip folds into the account menu and nothing sits und
   // Duo keeps its own layout.
   assert.match(css, /html:not\(\[data-device="duo"\]\) \.phone-menu\{display:block\}/);
 });
+
+test("the account menu is a dialog that takes focus, and sign-out is hidden by class, not by its label text", () => {
+  const shell = read("src/components/Shell.tsx");
+  const css = read("src/design/signature.css");
+  assert.match(shell, /aria-haspopup="dialog"/);
+  assert.match(shell, /pop\.current\?\.querySelector<HTMLElement>\(.*\)\?\.focus\(\);/);
+  assert.match(css, /\.top-actions > \.top-signout/);
+  assert.doesNotMatch(css, /aria-label="(تسجيل الخروج|Sign out)"/);
+  // Duo closed keeps one row.
+  assert.match(css, /html\[data-device="duo"\] \.topbar \.top-actions\{flex-wrap:nowrap/);
+});
+
+test("the pulse card turns in real 3D: perspective on the turning element itself", () => {
+  const css = read("src/visual-polish-2026-12.css");
+  assert.match(css, /\.pulse-flip \{[^}]*transform-style: preserve-3d;[^}]*transform: perspective\(1400px\) rotateY\(0deg\)/);
+  assert.match(css, /\.pulse-flip\.is-flipped \{ transform: perspective\(1400px\) rotateY\(180deg\); \}/);
+});
+
+test("no dead floating-emergency CSS is left behind", () => {
+  for (const f of ["src/index.css", "src/beauty-pass.css", "src/duo.css", "src/duo-adaptive.css", "src/duo-device.css", "src/responsive-2026-11.css", "src/visual-polish-2026-12.css", "src/design/signature.css"]) {
+    assert.doesNotMatch(read(f), /emergency-fab/, f);
+  }
+});
