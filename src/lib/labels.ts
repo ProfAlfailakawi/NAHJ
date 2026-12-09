@@ -296,6 +296,9 @@ export const ACTION_LABEL_AR: Record<string, string> = {
   compileEvidence: "تجميع الأدلة",
   readShiftOrders: "قراءة طلبات الوردية",
   listBuyers: "عرض المشترين",
+  issuePaymentInvoice: "إصدار فاتورة دفع",
+  refund: "رد مبلغ",
+  processTuitionRefund: "رد رسوم دراسية",
 };
 
 /* «POL_MED_02» حدثٌ سُمّي برمز قاعدته: يُعرض الرمز بصيغته المعتادة بعد كلمة «قاعدة». */
@@ -304,6 +307,8 @@ export function actionLabel(action: string, ar: boolean): string {
   /* الإنجليزية: «RUN_SHADOW_COMPARISON» → «Run shadow comparison» — لا رمزٌ خام على شاشة قارئ. */
   if (!ar) return /^[A-Z][A-Z0-9_]+$/.test(raw) ? raw.charAt(0) + raw.slice(1).toLowerCase().replace(/_/g, " ") : raw;
   if (ACTION_LABEL_AR[raw]) return ACTION_LABEL_AR[raw];
+  /* «createApplicationRecord & issuePaymentInvoice»: خطوتان في إجراءٍ واحد، تُسمّى كلٌّ منهما. */
+  if (raw.includes("&")) return raw.split("&").map(part => actionLabel(part.trim(), true)).join(" ثم ");
   if (/^POL_[A-Z]+_\d+$/.test(raw)) return `قاعدة ${raw.replace(/_/g, "-")}`;
   return raw;
 }

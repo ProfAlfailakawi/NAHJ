@@ -68,7 +68,7 @@ export function registerNativeAuth(getHeaders: () => Record<string, string>) {
 }
 
 /** مجموعة مغلقة من الأفعال التي تتيحها الصفحة للشاشات الأصلية (لا شيء غيرها يُستدعى). */
-export type NativeDataActions = { closeApproval: () => void; refresh: () => void };
+export type NativeDataActions = { closeApproval: () => void; refresh: () => void; /** The web-first app opens an approval in the page's own dialog (Siri, Spotlight, a notification). */ openApproval?: (id: string) => void };
 export function registerNativeActions(actions: NativeDataActions) {
   if (typeof window === "undefined") return;
   (window as any).__nativeDataActions = actions;

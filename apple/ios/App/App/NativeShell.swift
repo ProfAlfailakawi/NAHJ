@@ -349,9 +349,10 @@ enum ShellScript {
         guide: function () { act('help'); },
         account: function () { act('account'); },
         // The native screens' closed list of page actions (src/native/nativeData.ts): nothing else can be called.
-        data: function (name) {
+        data: function (name, arg) {
           var a = window.__nativeDataActions;
           if ((name === 'closeApproval' || name === 'refresh') && a && typeof a[name] === 'function') { a[name](); }
+          else if (name === 'openApproval' && typeof arg === 'string' && a && typeof a.openApproval === 'function') { a.openApproval(arg); }
         },
         // The native appearance picker: the page's own theme switch (window.nahjTheme, or the app's __nativeThemeSet).
         theme: function (p) {

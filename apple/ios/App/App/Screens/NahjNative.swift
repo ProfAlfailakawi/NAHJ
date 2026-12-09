@@ -165,7 +165,7 @@ final class NahjNative: ObservableObject {
 
     /// The destination shows a native navigation bar of its own (which carries the sidebar toggle in a split view).
     func hasNativeBar(for id: String?) -> Bool {
-        guard let id, NahjScreen(rawValue: id) != nil else { return false }
+        guard let id, NahjScreen.routed(id) != nil else { return false }
         return !webForced.contains(id)
     }
 
@@ -226,7 +226,17 @@ final class NahjNative: ObservableObject {
 
     var isSignedIn: Bool { account != nil }
 
-    func requestApproval(_ id: String) { deepApproval = NahjPath.segment(id).isEmpty ? nil : NahjPath.segment(id) }
+    func requestApproval(_ id: String) {
+        let seg = NahjPath.segment(id)
+        deepApproval = seg.isEmpty ? nil : seg
+        // Web-first: the page's own decision dialog opens it (the same reason rules and server checks apply).
+        guard !seg.isEmpty, NahjScreen.routed(NahjScreen.today.rawValue) == nil else { return }
+        let js = "window.__nativeShell && window.__nativeShell.data('openApproval', " + (String(data: (try? JSONSerialization.data(withJSONObject: [seg])) ?? Data("[\"\"]".utf8), encoding: .utf8).map { String($0.dropFirst().dropLast()) } ?? "\"\"") + ")"
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            ShellModel.shared.runPage(js)
+        }
+    }
     func consumeDeepApproval() { deepApproval = nil }
 
     // MARK: Native -> page (a closed list of safe actions the page offers)

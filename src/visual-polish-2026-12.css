@@ -291,3 +291,45 @@
   .orb-ring { animation: none; }
   .pulse-card.top, .pulse-progress i { transition: none !important; }
 }
+
+/* ── «نبض اليوم» the signature (Dec 9 2026): cards that turn over and answer the hand ──
+   Tap a card to turn it over (its decision record on the back); drag it and it leans, the light behind it takes the colour of
+   what letting go would do, the stamp inks in, and when let go short of the line it springs back. The next card rises into place.
+   Approving still happens only in the approval gate (ApprovalModal) with its reason rule and the server's checks. */
+.pulse-deck { max-width: 620px; margin-inline: auto; }
+.pulse-stack { perspective: 1400px; }
+.pulse-card.top {
+  transition: transform .55s cubic-bezier(.34, 1.56, .64, 1), opacity .3s var(--ease), box-shadow .3s var(--ease);
+  box-shadow: 0 18px 40px -18px rgba(16, 37, 31, .28), 0 0 0 0 transparent;
+  cursor: grab;
+}
+.pulse-card.top:active { cursor: grabbing; }
+.pulse-card.top.intent-open { box-shadow: 0 22px 48px -18px rgba(16, 37, 31, .3), 0 0 calc(46px * var(--pull, 0)) calc(4px * var(--pull, 0)) color-mix(in srgb, var(--moss) 55%, transparent); }
+.pulse-card.top.intent-later { box-shadow: 0 22px 48px -18px rgba(16, 37, 31, .3), 0 0 calc(40px * var(--pull, 0)) calc(3px * var(--pull, 0)) color-mix(in srgb, var(--amber) 45%, transparent); }
+.pulse-card.intent-open .pulse-stamp.open, .pulse-card.intent-later .pulse-stamp.later { opacity: var(--pull, 1); transform: rotate(-8deg) scale(calc(.85 + .2 * var(--pull, 1))); }
+.pulse-stamp { transform: rotate(-8deg) scale(.85); z-index: 3; }
+.pulse-flip { display: grid; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .9, .25, 1.12); }
+.pulse-flip.is-flipped { transform: rotateY(180deg); }
+.pulse-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; min-width: 0; }
+.pulse-face.back { transform: rotateY(180deg); }
+.pulse-flip:not(.is-flipped) .pulse-face.back, .pulse-flip.is-flipped .pulse-face.front { pointer-events: none; }
+.pulse-record { margin: 10px 0 0; display: grid; gap: 0; }
+.pulse-record > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.pulse-record > div:last-child { border-bottom: 0; }
+.pulse-record dt { font-size: 13px; font-weight: 700; color: var(--muted); }
+.pulse-record dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.pulse-card .pulse-full { -webkit-line-clamp: 8; margin-top: 10px; }
+.pulse-note { margin-top: 10px !important; font-size: 13px !important; color: var(--moss-text, var(--moss)) !important; -webkit-line-clamp: unset !important; }
+.pulse-turn { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--muted); cursor: pointer; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), color .2s; }
+.pulse-turn svg { width: 16px; height: 16px; }
+.pulse-turn[aria-pressed="true"] { transform: rotate(180deg); color: var(--moss); }
+.pulse-turn:focus-visible { outline: 3px solid color-mix(in srgb, var(--moss) 55%, transparent); outline-offset: 2px; }
+.pulse-card.top .pulse-kind { padding-inline-end: 44px; }
+.pulse-card.ghost { transition: transform .45s cubic-bezier(.34, 1.4, .64, 1), opacity .45s var(--ease), inset .45s var(--ease); }
+.pulse-card.ghost.g1.rise { transform: translateY(-10px) scale(1.02); opacity: 1; }
+.pulse-card.ghost.g2.rise { transform: translateY(-10px); opacity: .7; }
+:root[data-theme="dark"] .pulse-turn { background: var(--white); }
+@media (prefers-reduced-motion: reduce) {
+  .pulse-flip, .pulse-card.ghost, .pulse-turn { transition: none !important; }
+  .pulse-card.top { transition: none !important; }
+}

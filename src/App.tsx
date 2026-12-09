@@ -313,7 +313,7 @@ export default function App(){
     publishNativeData(buildNativeData({accountId:account?.id,role:account?.role,authenticated:authState==="authenticated",locale:lang,approval:activeApproval,demo:demoActive,demoSector}));
   },[account,authState,lang,activeApproval,demoActive,demoSector]);
   useEffect(()=>{ registerNativeAuth(()=>nativeRequestHeaders(csrfToken(),lang)); },[lang]);
-  useEffect(()=>{ registerNativeActions({closeApproval:()=>setActiveApproval(null),refresh:()=>{void loadAll()}}); },[loadAll]);
+  useEffect(()=>{ registerNativeActions({closeApproval:()=>setActiveApproval(null),refresh:()=>{void loadAll()},openApproval:(id:string)=>{if(typeof id==="string"&&/^[\w.:-]{1,128}$/.test(id))setActiveApproval(id)}}); },[loadAll]);
 
   const refreshDemoConfig=useCallback(async()=>{
     const cfg=await apiOrNull<{enabled:boolean;active:boolean;sector?:string|null;sectors?:DemoSector[]}>("/demo/config");

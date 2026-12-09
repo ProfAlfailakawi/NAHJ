@@ -9,6 +9,17 @@ enum NahjScreen: String, CaseIterable {
     case practice, control, audit, analytics, connections, people, sectors
     /// The id the page publishes for it in `window.__nativeNav` (also the id of its tab).
     var root: String { rawValue }
+
+    /// Web-first (owner, Dec 9 2026: «الويب جميل … التطبيقات تلوث بصري»): every destination shows the page itself inside the
+    /// native chrome (tab bar, Duo rail, widgets, Siri, Live Activities). The native screens stay compiled as a fallback design;
+    /// put a case back here to route it natively again, only once it is shown side by side to be more beautiful than its page.
+    static let routedNatively: Set<NahjScreen> = []
+
+    /// The native screen for a destination id, or nil when the page itself shows it.
+    static func routed(_ id: String?) -> NahjScreen? {
+        guard let id, let screen = NahjScreen(rawValue: id), routedNatively.contains(screen) else { return nil }
+        return screen
+    }
 }
 
 // MARK: - A native screen laid over the web view that stays underneath it
@@ -155,7 +166,7 @@ struct NahjContent: View {
     var ignoredEdges: Edge.Set = [.top, .bottom]
 
     var body: some View {
-        if let screen = NahjScreen(rawValue: id) {
+        if let screen = NahjScreen.routed(id) {
             NahjHost(model: model, screen: screen, placement: placement, stopsAtBottomBar: stopsAtBottomBar, ignoredEdges: ignoredEdges) {
                 NahjScreens.view(screen)
             }
