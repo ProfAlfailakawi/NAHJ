@@ -36,3 +36,26 @@ export function appleAppSiteAssociationRoute(_req: Request, res: Response): void
   res.setHeader("Cache-Control", "public, max-age=3600");
   res.type("application/json").send(JSON.stringify(appleAppSiteAssociation, null, 2) + "\n");
 }
+
+/*
+ * Android App Links: يتحقّق منه Android ليفتح تطبيقُ Google Play «/app» و«/app/*» داخله
+ * (المسارات في google/android/app/src/main/AndroidManifest.xml). البصمة SHA-256 لشهادة مفتاح الرفع،
+ * عامةٌ وليست سراً. النسخة الثابتة: public-empty/.well-known/assetlinks.json.
+ */
+export const ANDROID_PACKAGE = "kw.edu.nahj.app";
+
+export const androidAssetLinks = [
+  {
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: {
+      namespace: "android_app",
+      package_name: ANDROID_PACKAGE,
+      sha256_cert_fingerprints: ["F8:24:24:02:6D:98:6D:2F:8B:3C:9F:9F:98:14:2A:C8:51:1F:02:04:0E:84:D1:11:F2:B8:DA:F2:9B:5A:87:62"],
+    },
+  },
+];
+
+export function androidAssetLinksRoute(_req: Request, res: Response): void {
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.type("application/json").send(JSON.stringify(androidAssetLinks, null, 2) + "\n");
+}
