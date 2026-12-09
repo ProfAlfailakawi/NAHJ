@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import WebKit
 import TipKit
 import CoreSpotlight
@@ -61,6 +63,9 @@ enum ShellLang {
     static func t(_ ar: String, _ en: String) -> String { english ? en : ar }
 }
 
+// UIKit-bound (menus, quick actions, the Capacitor bridge). The Mac target has its own ShellModel (apple/macos/MacShell.swift);
+// the neutral types above and the page script below are shared by both.
+#if canImport(UIKit)
 @MainActor
 final class ShellModel: ObservableObject {
     static let shared = ShellModel()
@@ -241,6 +246,8 @@ final class ShellModel: ObservableObject {
     }
 }
 
+#endif
+
 // MARK: - The page script (read the web's own dock; press its own controls)
 
 enum ShellScript {
@@ -361,6 +368,7 @@ enum ShellScript {
     """#
 }
 
+#if canImport(UIKit)
 // MARK: - The slot that hosts the single web view
 
 /// A container that takes the shared web view when it appears on screen.
@@ -574,7 +582,23 @@ struct LaunchCurtain: View {
             .clipped()
             .ignoresSafeArea()
             .accessibilityHidden(true)
+            // The frame is flat (no mark), so a slow first load (a cold server, a weak network) read as a dead blank
+            // screen for up to 15 s. After a moment it says the app is working: the system spinner, no logo, no words.
+            .overlay {
+                if waiting {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(ShellBrand.primary)
+                        .transition(.opacity)
+                        .accessibilityLabel(ShellLang.t("جارٍ التحميل", "Loading"))
+                }
+            }
+            .task {
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                if !Task.isCancelled { withAnimation(.easeIn(duration: 0.25)) { waiting = true } }
+            }
     }
+    @State private var waiting = false
 }
 
 private func selectionHaptic() {
@@ -591,6 +615,7 @@ struct TabsShell: View {
         TabView(selection: Binding(get: { selection }, set: choose)) {
             ForEach(model.tabs) { item in
                 NahjContent(model: model, id: item.id, placement: .tabs, stopsAtBottomBar: true)
+                    .modifier(AppQuickAccessTipModifier(visible: selection == item.id && !model.moreItems.isEmpty))
                     .tabItem { Label(item.label, systemImage: ShellSymbols.symbol(for: item.id)) }
                     .tag(item.id)
                     .badge(item.badge)
@@ -609,9 +634,9 @@ struct TabsShell: View {
             } else {
                 selection = ShellScript.moreID
                 morePath = [r.id]
+                AppQuickAccessHint.done()
             }
         }
-        .modifier(AppQuickAccessTipModifier())
     }
 
     private func choose(_ new: String) {
@@ -621,7 +646,7 @@ struct TabsShell: View {
         }
         selection = new
         selectionHaptic()
-        if new == ShellScript.moreID { morePath = [] } else { model.openDestination(new) }
+        if new == ShellScript.moreID { morePath = []; AppQuickAccessHint.done() } else { model.openDestination(new) }
     }
 
     /// The page moved on its own (a card, a link): the tab follows, without navigating again.
@@ -957,20 +982,47 @@ enum ShellDebug {
 }
 #endif
 
+// MARK: - First-use hint for «المزيد»
+//
+// An inline TipView drawn inside the selected tab's content, just above the tab bar. It is not a presentation (the
+// popover it replaces was presented from the whole TabView: it covered the bar and, being a presented controller,
+// could stand in the way of a `.sheet`), it never touches the bar, it is shown once (MaxDisplayCount 1) and it is
+// invalidated when closed or when «المزيد» is opened.
+
 @available(iOS 17.0, *)
 private struct AppQuickAccessTip: Tip {
-    var title: Text { Text("أقسام إضافية") }
-    var message: Text? { Text("تابع التعلم والموافقات والمهام من أقسام التطبيق.") }
+    var title: Text { Text(ShellLang.t("أقسام إضافية", "More sections")) }
+    var message: Text? { Text(ShellLang.t("بقية أقسام نهج والمظهر والحساب تحت «المزيد».", "The rest of NAHJ, appearance and your account are under More.")) }
     var image: Image? { Image(systemName: "ellipsis.circle") }
+    var options: [TipOption] { Tips.MaxDisplayCount(1) }
+}
+
+@MainActor
+enum AppQuickAccessHint {
+    /// «المزيد» was opened: the hint has done its job and never comes back.
+    static func done() {
+        if #available(iOS 17.0, *) { AppQuickAccessTip().invalidate(reason: .actionPerformed) }
+    }
 }
 
 private struct AppQuickAccessTipModifier: ViewModifier {
+    /// Only the tab on screen carries the hint, and only when «المزيد» really holds more sections.
+    var visible = true
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            content.popoverTip(AppQuickAccessTip(), arrowEdge: .bottom)
+            content.overlay(alignment: .bottom) {
+                if visible {
+                    TipView(AppQuickAccessTip())   // its own close button invalidates it (.tipClosed)
+                        .tipBackground(.regularMaterial)
+                        .frame(maxWidth: 420)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
+                }
+            }
         } else {
             content
         }
     }
 }
+#endif

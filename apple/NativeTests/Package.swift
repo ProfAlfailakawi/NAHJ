@@ -10,6 +10,8 @@ let package = Package(
     targets: [
         .target(name: "NativeKit", path: "Sources/NativeKit"),
         .target(name: "NahjLogic", path: "Sources/NahjLogic"),
-        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "NahjLogic"], path: "Tests/NativeCoreTests"),
+        // The Mac app's navigation rules (apple/macos/Policy), pure Foundation.
+        .target(name: "MacPolicy", path: "Sources/MacPolicy"),
+        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "NahjLogic", "MacPolicy"], path: "Tests/NativeCoreTests"),
     ]
 )

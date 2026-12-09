@@ -1,244 +1,161 @@
 import AppKit
 import SwiftUI
-import WebKit
 
-private enum MacBrand {
-    static let title = "نهج"
-    static let site = URL(string: "https://nahj-os.web.app")!
-    static let host = "nahj-os.web.app"
-    static let allowedHosts = ["googleapis.com", "nahj-a27a4.firebaseapp.com", "nahj-os.web.app"]
-    static let accent = Color(red: 0.18431, green: 0.36471, blue: 0.31373)
+// MARK: - نهج for macOS
+//
+// A Mac app of its own (not the iPad app on a Mac): one window with نهج's sections in a sidebar, native screens for
+// the sections that have them (the same SwiftUI screens and logic as the iOS app, compiled into this target from
+// apple/ios/App/App), the page for the rest, a menu bar with keyboard shortcuts, and a Settings window.
 
-    static func allows(_ url: URL) -> Bool {
-        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
-        return allowedHosts.contains { rule in
-            let rule = rule.lowercased()
-            return host == rule || host.hasSuffix("." + rule)
-        }
-    }
+final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    /// One window: closing it ends the app, so the page (and its session) never lingers without a window.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 }
 
-@MainActor
-private final class MacBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
-    @Published private(set) var loading = true
-    @Published private(set) var failed = false
-    @Published private(set) var canGoBack = false
-    @Published private(set) var canGoForward = false
-    @Published private(set) var currentHost = MacBrand.host
-    let webView: WKWebView
-
-    override init() {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
-        webView = WKWebView(frame: .zero, configuration: configuration)
-        super.init()
-        webView.navigationDelegate = self
-        webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
-        webView.setValue(false, forKey: "drawsBackground")
-        loadHome()
-    }
-
-    func loadHome() {
-        failed = false
-        webView.load(URLRequest(url: MacBrand.site, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 45))
-    }
-
-    func reload() { webView.reload() }
-    func back() { if webView.canGoBack { webView.goBack() } }
-    func forward() { if webView.canGoForward { webView.goForward() } }
-    func openInBrowser() { NSWorkspace.shared.open(webView.url ?? MacBrand.site) }
-
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        loading = true
-        failed = false
-        currentHost = webView.url?.host ?? MacBrand.host
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        loading = false
-        failed = false
-        canGoBack = webView.canGoBack
-        canGoForward = webView.canGoForward
-        currentHost = webView.url?.host ?? MacBrand.host
-    }
-
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        recordFailure(webView)
-    }
-
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        recordFailure(webView)
-    }
-
-    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        guard let url = action.request.url else { decisionHandler(.cancel); return }
-        if MacBrand.allows(url) {
-            if action.targetFrame == nil {
-                webView.load(action.request)
-                decisionHandler(.cancel)
-            } else {
-                decisionHandler(.allow)
-            }
-            return
-        }
-        if ["mailto", "tel"].contains(url.scheme?.lowercased() ?? "") || url.scheme?.lowercased() == "https" {
-            NSWorkspace.shared.open(url)
-        }
-        decisionHandler(.cancel)
-    }
-
-    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        guard let url = action.request.url else { return nil }
-        if MacBrand.allows(url) { webView.load(action.request) }
-        else if url.scheme == "https" { NSWorkspace.shared.open(url) }
-        return nil
-    }
-
-    private func recordFailure(_ webView: WKWebView) {
-        loading = false
-        failed = true
-        canGoBack = webView.canGoBack
-        canGoForward = webView.canGoForward
-        currentHost = webView.url?.host ?? MacBrand.host
-    }
-}
-
-@MainActor
 @main
 struct NahjMacApp: App {
-    @StateObject private var browser = MacBrowser()
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup {
-            MacWorkspace(browser: browser)
-                .frame(minWidth: 980, minHeight: 640)
-                .environment(\.layoutDirection, .rightToLeft)
-                .background(Color(nsColor: .windowBackgroundColor))
+        // `Window`, not `WindowGroup`: the app has one web view, so there is no «New Window» (⌘N) that would
+        // take it away from the first one. The system restores the window's frame between launches.
+        Window(ShellBrand.name, id: "main") {
+            MacRoot()
+                .frame(minWidth: 940, minHeight: 620)
         }
-        .defaultSize(width: 1320, height: 860)
-        .commands {
-            CommandMenu("التصفح") {
-                Button("الرئيسية") { browser.loadHome() }.keyboardShortcut("0", modifiers: .command)
-                Button("السابق") { browser.back() }.keyboardShortcut("[", modifiers: .command)
-                Button("التالي") { browser.forward() }.keyboardShortcut("]", modifiers: .command)
-                Divider()
-                Button("إعادة التحميل") { browser.reload() }.keyboardShortcut("r", modifiers: .command)
-                Button("فتح الموقع في المتصفح") { browser.openInBrowser() }.keyboardShortcut("o", modifiers: .command)
-            }
-        }
+        .defaultSize(width: 1280, height: 840)
+        .windowResizability(.contentMinSize)
+        .windowToolbarStyle(.unified)
+        .commands { MacCommands() }
+
+        Settings { MacSettings() }
     }
 }
 
-private struct MacWorkspace: View {
-    @ObservedObject var browser: MacBrowser
-    @State private var selected = "home"
+// MARK: - Menu bar
+
+struct MacCommands: Commands {
+    @ObservedObject private var model = ShellModel.shared
+    @ObservedObject private var web = ShellModel.shared.bridge
+    @ObservedObject private var native = NahjNative.shared
+    @ObservedObject private var chrome = MacChrome.shared
+
+    private var nativeOnScreen: Bool {
+        guard model.signedIn, let id = model.active, NahjScreen(rawValue: id) != nil else { return false }
+        return !native.webForced.contains(id) && !chrome.finding
+    }
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .printItem) {
+            Button(ShellLang.t("طباعة…", "Print…")) {
+                // The page prints (its own print styles); a native screen's section is the same section on the page.
+                if nativeOnScreen, let id = model.active { native.webForced.insert(id) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { web.printPage() }
+            }
+            .keyboardShortcut("p", modifiers: .command)
+        }
+        CommandGroup(after: .textEditing) {
+            Divider()
+            Button(ShellLang.t("بحث في الصفحة…", "Find in Page…")) {
+                if nativeOnScreen, let id = model.active { native.webForced.insert(id) }
+                chrome.finding = true
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            Button(ShellLang.t("بحث سريع في نهج", "Quick Search in NAHJ")) { model.openSearch() }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(!model.canSearch)
+        }
+        CommandGroup(after: .toolbar) {
+            Button(ShellLang.t("تحديث", "Refresh")) { refresh() }
+                .keyboardShortcut("r", modifiers: .command)
+            Divider()
+        }
+        CommandMenu(ShellLang.t("انتقال", "Go")) {
+            // ⌘1…⌘9: the account's own sections, in the page's order.
+            ForEach(Array(model.destinations.prefix(9).enumerated()), id: \.element.id) { index, item in
+                Button(item.label) { model.open(item.id) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+            }
+            if model.destinations.count > 9 {
+                Divider()
+                ForEach(model.destinations.dropFirst(9)) { item in Button(item.label) { model.open(item.id) } }
+            }
+            if !model.signedIn {
+                Text(ShellLang.t("ادخل لتظهر أقسامك", "Sign in to see your sections"))
+            }
+            Divider()
+            Button(ShellLang.t("السابق", "Back")) { web.back() }
+                .keyboardShortcut("[", modifiers: .command).disabled(!web.canGoBack || nativeOnScreen)
+            Button(ShellLang.t("التالي", "Forward")) { web.forward() }
+                .keyboardShortcut("]", modifiers: .command).disabled(!web.canGoForward || nativeOnScreen)
+            Button(ShellLang.t("الصفحة الرئيسية", "Home")) { web.loadHome() }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+            Divider()
+            Button(ShellLang.t("الحساب والإعدادات في نهج", "Account & Settings in NAHJ")) { model.open(ShellScript.accountID) }
+                .disabled(!model.signedIn)
+            Button(ShellLang.t("افتح في المتصفح", "Open in Browser")) { web.openInBrowser() }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
+    }
+
+    /// A native screen reads its lists again (and the page with it); the page itself reloads.
+    private func refresh() {
+        if nativeOnScreen { native.dataChanged() } else { web.reload() }
+    }
+}
+
+// MARK: - Settings (⌘,)
+
+struct MacSettings: View {
+    @ObservedObject private var model = ShellModel.shared
+    @AppStorage(MacWebHost.restoreKey) private var restore = true
+
+    private var version: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-            Rectangle().fill(Color(nsColor: .separatorColor).opacity(0.45)).frame(width: 1)
-            content
-        }
-        .background(Color(nsColor: .windowBackgroundColor))
-        .tint(MacBrand.accent)
-    }
-
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
-                    .resizable().scaledToFit().frame(width: 46, height: 46)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(MacBrand.title).font(.system(size: 15, weight: .semibold))
-                    Text("تطبيق Mac مستقل").font(.system(size: 11)).foregroundStyle(.secondary)
+        Form {
+            Section {
+                Picker(ShellLang.t("المظهر", "Appearance"), selection: Binding(get: { model.themeChoice }, set: { model.setTheme($0) })) {
+                    Text(ShellLang.t("تلقائي", "Auto")).tag("auto")
+                    Text(ShellLang.t("نهاري", "Light")).tag("light")
+                    Text(ShellLang.t("ليلي", "Dark")).tag("dark")
                 }
-                Spacer(minLength: 0)
+                .pickerStyle(.segmented)
+                Text(ShellLang.t("«تلقائي» يتبع مظهر هذا الجهاز. الاختيار نفسه يُطبَّق على الصفحة ويُحفظ فيها.",
+                                 "Auto follows this Mac. The same choice is applied to the page and remembered there."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 18).padding(.top, 24).padding(.bottom, 28)
-
-            Text("مساحة العمل").font(.system(size: 11, weight: .semibold)).foregroundStyle(.tertiary)
-                .padding(.horizontal, 20).padding(.bottom, 9)
-            Button { selected = "home"; browser.loadHome() } label: {
-                Label("الرئيسية", systemImage: "square.grid.2x2.fill")
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            Section {
+                Toggle(ShellLang.t("عند الفتح: عُد إلى آخر قسم كنت فيه", "On launch: return to the last section I was in"), isOn: $restore)
             }
-            .buttonStyle(.plain)
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(selected == "home" ? MacBrand.accent : Color.primary.opacity(0.82))
-            .padding(.horizontal, 12).padding(.vertical, 10)
-            .background(selected == "home" ? MacBrand.accent.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 9))
-            .padding(.horizontal, 12)
-
-            Spacer(minLength: 20)
-
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Circle().fill(browser.failed ? Color.orange : MacBrand.accent).frame(width: 7, height: 7)
-                    Text(browser.failed ? "تعذر الاتصال" : "اتصال آمن")
-                        .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            Section {
+                LabeledContent(ShellLang.t("اللغة", "Language")) {
+                    Text(model.english ? "English" : "العربية")
                 }
-                Text(browser.currentHost).font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
+                Text(ShellLang.t("لغة التطبيق تتبع لغة نهج التي تختارها من الصفحة.", "The app follows the language you choose in NAHJ's page."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(ShellLang.t("الحساب والإعدادات في نهج", "Account & settings in NAHJ")) {
+                    model.open(ShellScript.accountID)
+                    NSApp.windows.first { $0.identifier?.rawValue.contains("main") == true }?.makeKeyAndOrderFront(nil)
+                }
+                .disabled(!model.signedIn)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(13)
-            .background(Color(nsColor: .controlBackgroundColor).opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
-            .padding(.horizontal, 14).padding(.bottom, 14)
-        }
-        .frame(width: 236)
-        .background(Color(nsColor: .underPageBackgroundColor).opacity(0.72))
-    }
-
-    private var content: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 9) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(MacBrand.title).font(.system(size: 17, weight: .semibold))
-                    Text("بيئة عمل مصممة لنظام macOS")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
+            Section {
+                LabeledContent(ShellLang.t("الإصدار", "Version")) {
+                    Text(version).monospacedDigit().environment(\.layoutDirection, .leftToRight)
                 }
-                Spacer()
-                Group {
-                    Button(action: browser.back) { Image(systemName: "chevron.right") }
-                        .disabled(!browser.canGoBack).help("السابق")
-                    Button(action: browser.forward) { Image(systemName: "chevron.left") }
-                        .disabled(!browser.canGoForward).help("التالي")
-                    Button(action: browser.reload) { Image(systemName: "arrow.clockwise") }
-                        .help("إعادة التحميل")
-                }
-                .buttonStyle(.bordered)
-                Button(action: browser.openInBrowser) {
-                    Label("Safari", systemImage: "safari")
-                }
-                .buttonStyle(.bordered)
-                .help("فتح الصفحة الحالية في المتصفح")
-            }
-            .padding(.horizontal, 22).padding(.vertical, 16)
-            .background(.regularMaterial)
-
-            Rectangle().fill(MacBrand.accent.opacity(0.16)).frame(height: 1)
-            if browser.loading { ProgressView().progressViewStyle(.linear).tint(MacBrand.accent) }
-            else { Rectangle().fill(.clear).frame(height: 2) }
-
-            if browser.failed {
-                VStack(spacing: 12) {
-                    Image(systemName: "wifi.exclamationmark").font(.system(size: 34, weight: .light)).foregroundStyle(MacBrand.accent)
-                    Text("تعذر تحميل مساحة العمل").font(.system(size: 19, weight: .semibold))
-                    Text("تحقق من اتصال الإنترنت ثم أعد المحاولة.").font(.system(size: 13)).foregroundStyle(.secondary)
-                    Button("إعادة المحاولة", action: browser.loadHome).buttonStyle(.borderedProminent)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                EmbeddedMacWebView(webView: browser.webView).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
+        .tint(KitTheme.accent)
+        .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
+        .environment(\.locale, KitConfig.locale(english: model.english))
     }
-}
-
-private struct EmbeddedMacWebView: NSViewRepresentable {
-    let webView: WKWebView
-    func makeNSView(context: Context) -> WKWebView { webView }
-    func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
