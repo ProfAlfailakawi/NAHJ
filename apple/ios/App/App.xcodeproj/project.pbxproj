@@ -54,6 +54,7 @@
 		43E5F13E1210405CDCA2A0BD /* NahjShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA9AE448DE3A493B51ECF591 /* NahjShortcuts.swift */; };
 		A361C223171E26D22565D124 /* NahjIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBAB557A5F94760949F09FAB /* NahjIntents.swift */; };
 		A8548118294C9BDB82BA2195 /* NahjApprovalsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED12175E1013DE5B5EAF811 /* NahjApprovalsWidget.swift */; };
+		07965CDE52E0F59161241E81 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6929A2A7996C5D34DF5899C0 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -129,6 +130,7 @@
 		CA9AE448DE3A493B51ECF591 /* NahjShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjShortcuts.swift; sourceTree = "<group>"; };
 		DBAB557A5F94760949F09FAB /* NahjIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjIntents.swift; sourceTree = "<group>"; };
 		3ED12175E1013DE5B5EAF811 /* NahjApprovalsWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjApprovalsWidget.swift; sourceTree = "<group>"; };
+		97268DE16E2C4F2C3775DD9E /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -181,6 +183,7 @@
 				8147B595752BC273B41DD2E1 /* NativeBridge.swift */,
 				0CEE3A01CC0DC2267B3D9593 /* OfflineBanner.swift */,
 				85CCDB3732489B8EDB267EF7 /* PrivacyInfo.xcprivacy */,
+				6929A2A7996C5D34DF5899C0 /* AppShortcuts.strings */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -327,6 +330,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -347,6 +351,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07965CDE52E0F59161241E81 /* AppShortcuts.strings in Resources */,
 				52291BD97167DCE56A902628 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
@@ -422,6 +427,14 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
+		6929A2A7996C5D34DF5899C0 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				97268DE16E2C4F2C3775DD9E /* ar */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (

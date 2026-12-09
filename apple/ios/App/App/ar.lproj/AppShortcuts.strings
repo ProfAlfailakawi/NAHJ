@@ -1,0 +1,7 @@
+/* Siri and Shortcuts phrases in Arabic (NahjAppShortcuts in Screens/NahjIntents.swift). Keys = the English phrases. */
+"What needs me in ${applicationName}" = "ما الذي ينتظرني في ${applicationName}";
+"Approval requests in ${applicationName}" = "طلبات الاعتماد في ${applicationName}";
+"Review the next approval in ${applicationName}" = "راجع الطلب الأهم في ${applicationName}";
+"Review ${approval} in ${applicationName}" = "راجع ${approval} في ${applicationName}";
+"Open ${section} in ${applicationName}" = "افتح ${section} في ${applicationName}";
+"Open ${applicationName}" = "افتح ${applicationName}";

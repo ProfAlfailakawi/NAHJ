@@ -94,16 +94,19 @@ struct ReviewNahjApprovalIntent: AppIntent {
     static let description: IntentDescription? = IntentDescription("يفتح ورقة الطلب في نهج بأدلته ومستوى خطورته. القرار يُتخذ هناك فقط، لا من الاختصار.")
     static let openAppWhenRun = true
 
+    /// Optional: a Shortcuts tile with no request chosen opens the most urgent one (still only its sheet).
     @Parameter(title: "الطلب")
-    var approval: NahjApprovalEntity
+    var approval: NahjApprovalEntity?
 
     static var parameterSummary: some ParameterSummary { Summary("راجع \(\.$approval)") }
 
     init() {}
 
     func perform() async throws -> some IntentResult {
-        let id = approval.id
-        await MainActor.run { NahjCompanion.shared.review(approval: id) }
+        let id = approval?.id ?? NahjIntentsSupport.briefing()?.approvals.first?.id
+        await MainActor.run {
+            if let id { NahjCompanion.shared.review(approval: id) } else { NahjCompanion.shared.open(section: .today) }
+        }
         return .result()
     }
 }
@@ -203,27 +206,26 @@ struct NahjFocusFilter: SetFocusFilterIntent {
     }
 }
 
-// MARK: Shortcuts (Arabic first, English too)
+// MARK: Shortcuts
+//
+// The phrases here are the development-language (English) keys; their Arabic forms live in
+// ar.lproj/AppShortcuts.strings (keys must match these exactly, `${param}` included).
 
 struct NahjAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: NahjWaitingIntent(), phrases: [
-            "ما الذي ينتظرني في \(.applicationName)",
-            "طلبات الاعتماد في \(.applicationName)",
             "What needs me in \(.applicationName)",
+            "Approval requests in \(.applicationName)",
         ], shortTitle: "ما ينتظرني", systemImageName: "checkmark.seal")
         AppShortcut(intent: ReviewNextNahjApprovalIntent(), phrases: [
-            "راجع الطلب الأهم في \(.applicationName)",
             "Review the next approval in \(.applicationName)",
         ], shortTitle: "راجع الطلب الأهم", systemImageName: "exclamationmark.shield")
         AppShortcut(intent: ReviewNahjApprovalIntent(), phrases: [
-            "راجع \(\.$approval) في \(.applicationName)",
             "Review \(\.$approval) in \(.applicationName)",
         ], shortTitle: "راجع طلباً", systemImageName: "doc.text.magnifyingglass")
         AppShortcut(intent: OpenNahjSectionIntent(), phrases: [
-            "افتح \(\.$section) في \(.applicationName)",
             "Open \(\.$section) in \(.applicationName)",
-            "افتح \(.applicationName)",
+            "Open \(.applicationName)",
         ], shortTitle: "افتح قسماً", systemImageName: "square.grid.2x2")
     }
     static let shortcutTileColor: ShortcutTileColor = .teal
