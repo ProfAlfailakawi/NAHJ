@@ -106,7 +106,7 @@
 
 الواجهة ليست Dashboard تقليدية. كل سطح له لغة إنفوجرافيكية خاصة: Atlas للعقل التشغيلي، Radar للتعلم، Teaching Stage لجلسة التعليم، Runway لتدرج الاستقلالية، Work River للتنفيذ، Constellation للتكاملات وGovernance Shield للحوكمة.
 
-راجع [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) قبل تعديل أي واجهة.
+راجع [DESIGN.md](DESIGN.md) قبل تعديل أي واجهة.
 
 ## التشغيل المحلي
 
@@ -149,7 +149,7 @@ npm run dev
 ## وثائق المشروع
 
 - [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)
-- [SECURITY.md](SECURITY.md) · [SECURITY-TODO.md](SECURITY-TODO.md) · [EVALUATION.md](EVALUATION.md) · [MVP_SCOPE.md](MVP_SCOPE.md) · [DECISIONS.md](DECISIONS.md) · [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
+- [SECURITY.md](SECURITY.md) · [SECURITY-TODO.md](SECURITY-TODO.md) · [EVALUATION.md](EVALUATION.md) · [MVP_SCOPE.md](MVP_SCOPE.md) · [DECISIONS.md](DECISIONS.md) · [DESIGN.md](DESIGN.md)
 - [BILLING.md](BILLING.md) — الاشتراك والترخيص: الباقات، المدّة، التجديد، الفواتير والدفعات.
 - [METRICS.md](METRICS.md) — القياس والصدق العددي: ما يُشتق، وما يُعلَن أنه غير مقيس.
 - [SECTORS.md](SECTORS.md) — حزم الأنشطة: كيف يصير نهج صالحاً لعيادة ومكتب محاماة ومتجر.
