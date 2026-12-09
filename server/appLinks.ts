@@ -39,8 +39,8 @@ export function appleAppSiteAssociationRoute(_req: Request, res: Response): void
 
 /*
  * Android App Links: يتحقّق منه Android ليفتح تطبيقُ Google Play «/app» و«/app/*» داخله
- * (المسارات في google/android/app/src/main/AndroidManifest.xml). البصمة SHA-256 لشهادة مفتاح الرفع،
- * عامةٌ وليست سراً. النسخة الثابتة: public-empty/.well-known/assetlinks.json.
+ * (المسارات في google/android/app/src/main/AndroidManifest.xml). البصمتان SHA-256 لشهادتَي مفتاح الرفع
+ * ومفتاح توقيع Google Play، عامتان وليستا سراً. النسخة الثابتة: public-empty/.well-known/assetlinks.json.
  */
 export const ANDROID_PACKAGE = "kw.edu.nahj.app";
 
@@ -50,7 +50,10 @@ export const androidAssetLinks = [
     target: {
       namespace: "android_app",
       package_name: ANDROID_PACKAGE,
-      sha256_cert_fingerprints: ["F8:24:24:02:6D:98:6D:2F:8B:3C:9F:9F:98:14:2A:C8:51:1F:02:04:0E:84:D1:11:F2:B8:DA:F2:9B:5A:87:62"],
+      sha256_cert_fingerprints: [
+        "F8:24:24:02:6D:98:6D:2F:8B:3C:9F:9F:98:14:2A:C8:51:1F:02:04:0E:84:D1:11:F2:B8:DA:F2:9B:5A:87:62", // مفتاح الرفع
+        "B3:CC:54:8C:71:14:1F:C0:42:A9:B4:B0:76:7E:FC:BB:11:6A:00:9A:7E:2D:8A:33:24:B6:69:C1:78:DB:18:E2", // مفتاح توقيع Google Play
+      ],
     },
   },
 ];

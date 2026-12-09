@@ -42,7 +42,10 @@ test("النسخة الثابتة في Firebase Hosting مطابقةٌ لملف 
 test("Android App Links: الحزمة والبصمة، والنسخة الثابتة مطابقة، والبيان يفتح /app فقط بتحقّق تلقائي", () => {
   assert.equal(ANDROID_PACKAGE, "kw.edu.nahj.app");
   assert.deepEqual(androidAssetLinks[0].relation, ["delegate_permission/common.handle_all_urls"]);
-  assert.match(androidAssetLinks[0].target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  const prints = androidAssetLinks[0].target.sha256_cert_fingerprints;
+  assert.equal(prints.length, 2, "مفتاح الرفع ومفتاح توقيع Google Play");
+  for (const fp of prints) assert.match(fp, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  assert.ok(prints.includes("B3:CC:54:8C:71:14:1F:C0:42:A9:B4:B0:76:7E:FC:BB:11:6A:00:9A:7E:2D:8A:33:24:B6:69:C1:78:DB:18:E2"), "مفتاح توقيع Google Play");
   assert.equal(fs.readFileSync(path.join(root, "public-empty/.well-known/assetlinks.json"), "utf8"), JSON.stringify(androidAssetLinks, null, 2) + "\n");
   const manifest = fs.readFileSync(path.join(root, "google/android/app/src/main/AndroidManifest.xml"), "utf8");
   assert.match(manifest, /<intent-filter android:autoVerify="true">/);
