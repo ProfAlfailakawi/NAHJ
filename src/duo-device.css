@@ -356,3 +356,7 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
 @media screen and (horizontal-viewport-segments: 2) {
   html[data-device="duo"] .app-shell::after { visibility: visible; }
 }
+
+/* iPhone Duo closed, a web tab under the rail's native bar (NativeShell sets html[data-duo-rail="1"] while that bar shows):
+   the web view already starts below the bar, so the page's own top reserve would be a second gap. Bar hidden: unchanged. */
+:root[data-device="duo"][data-duo-rail="1"] { --duo-sa-t: 0px; }
