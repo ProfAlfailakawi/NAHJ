@@ -17,6 +17,7 @@ export function bootErrorCopy(lang: string | null | undefined) {
 }
 
 export class BootErrorBoundary extends Component<Props, State> {
+  declare props: Readonly<Props>;
   state: State = { failed: false };
 
   static getDerivedStateFromError(): State {
