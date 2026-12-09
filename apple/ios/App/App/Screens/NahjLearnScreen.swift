@@ -118,20 +118,10 @@ struct NahjLearnScreen: View {
     /// Every number comes from the signals listed here: what the reader sees in the list is what the tiles count.
     private func radar(_ s: NLearnStats, total: Int) -> some View {
         VStack(spacing: KitTheme.Space.m) {
-            ZStack {
-                Circle().stroke(KitTheme.separator.opacity(0.6), lineWidth: 12)
-                Circle().trim(from: 0, to: CGFloat(s.resolvedShare) / 100)
-                    .stroke(KitTheme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
-                    Text(total == 0 ? "—" : "\(s.resolvedShare)%").font(KitTheme.number(.title)).foregroundStyle(KitTheme.textPrimary)
-                    Text(say("من الإشارات محسوم", "signals resolved")).font(.caption2).foregroundStyle(KitTheme.textSecondary).multilineTextAlignment(.center)
-                }
-                .padding(18)
-            }
-            .frame(width: 140, height: 140)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(total == 0 ? say("لا إشارات بعد", "No signals yet") : (ar ? "\(s.resolvedShare)% من الإشارات محسوم" : "\(s.resolvedShare)% of signals resolved"))
+            // The lens draws itself to its share once, as the page's LearningLens does (still under Reduce Motion).
+            NahjRing(value: total == 0 ? nil : Double(s.resolvedShare), size: 140, stroke: 12,
+                     label: total == 0 ? "—" : "\(s.resolvedShare)%", sublabel: say("من الإشارات محسوم", "signals resolved"),
+                     accessibilityText: total == 0 ? say("لا إشارات بعد", "No signals yet") : (ar ? "\(s.resolvedShare)% من الإشارات محسوم" : "\(s.resolvedShare)% of signals resolved"))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
                 mini("\(s.open)", say("بانتظارك", "OPEN"))
                 mini("\(s.observedCases)", say("حالة مرصودة", "OBSERVED"))

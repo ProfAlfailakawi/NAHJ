@@ -388,6 +388,12 @@ struct NTodayBundle: Codable, Equatable {
     var approvals: [NApproval]
     var proposals: [NProposal]
     var work: [NWorkItem]
+    /// Policies in force (/api/governance). nil = not read: the map shows «—», never a reassuring 0.
+    var policiesActive: Int? = nil
+    /// Audit events per day (/api/analytics trend) when the server says the trend is available.
+    var activityTrend: [Int]? = nil
+    /// Practice cases (/api/practice); nil when not read.
+    var practiceCount: Int? = nil
 
     var pendingApprovals: [NApproval] { NApprovals.pending(approvals) }
     var openProposals: [NProposal] { proposals.filter(\.isPending) }
@@ -396,6 +402,8 @@ struct NTodayBundle: Codable, Equatable {
     var activeWork: [NWorkItem] { Array(work.filter { $0.state != "completed" }.prefix(3)) }
     /// A new organisation: no cases yet, so the first screen says what to do first.
     var isFresh: Bool { work.isEmpty }
+    /// Cases not yet completed (all of them, not the three shown in «work in motion»).
+    var workActive: Int { NWork.notCompleted(work) }
 }
 
 // MARK: Work filters and steps
