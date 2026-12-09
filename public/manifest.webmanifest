@@ -1,0 +1,17 @@
+{
+  "name": "نهج | NAHJ",
+  "short_name": "نهج",
+  "description": "نهج يتعلم كيف تعمل المؤسسة، يحول العمل إلى مهارات موثقة، ثم يتدرّب ويكسب حق التنفيذ تدريجيًا.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f1e8",
+  "theme_color": "#f4f1e8",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-1024.png", "type": "image/png", "sizes": "1024x1024" }
+  ]
+}

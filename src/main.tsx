@@ -3,6 +3,7 @@ import "./nahj-atlas.css";
 
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import {BootErrorBoundary} from './components/BootErrorBoundary';
 import './index.css';
 import './beauty-pass.css';
 import './elevation.css';
@@ -40,7 +41,8 @@ if (new URLSearchParams(window.location.search).get('duo-debug') === '1') {
 installDockMotion({dock: '.mobile-dock', link: 'button', active: 'button.active:not([aria-expanded="true"]), button[aria-current="page"]', sampleActive: true});
 
 const started = performance.now();
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+/* خطأٌ في الرسم يعرض رسالةً وزرّ إعادة تحميل بدل صفحةٍ فارغة (src/components/BootErrorBoundary.tsx). */
+createRoot(document.getElementById('root')!).render(<StrictMode><BootErrorBoundary><App /></BootErrorBoundary></StrictMode>);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const splash=document.getElementById('nahj-splash');
   if(!splash)return;

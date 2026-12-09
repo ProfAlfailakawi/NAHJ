@@ -243,6 +243,8 @@ export function page(options: { title: string; description: string; path: string
 ${base ? `<link rel="canonical" href="${escapeHtml(base + options.path)}">` : ""}
 ${options.index === false ? `<meta name="robots" content="noindex">` : ""}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 ${FONT_PRELOAD_LINK}
 <style>${BASE_STYLE}${options.style || ""}</style>
 <script>${IOS_SHELL_HEAD_SCRIPT}</script>

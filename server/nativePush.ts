@@ -122,6 +122,8 @@ export function pushForNotification(input: { kind: string; recipient: string; su
   const firstLine = String(input.body || "").split("\n").map(line => line.trim()).find(Boolean) || "";
   pushInBackground(accountIdsByEmail(input.recipient), {
     title: input.subject.slice(0, 120), body: firstLine.slice(0, 200), url: urlForKind(input.kind), tag: input.kind,
+    /* شاشة القفل: هذه الفئة تُسجَّل في التطبيق بسطرٍ عام بدل العنوان والنص (NahjNotify.general). */
+    category: "NAHJ_GENERAL",
   });
 }
 
@@ -133,7 +135,10 @@ export function pushApprovalRequested(input: { id: string; workTitle: string; ac
     body: `${input.workTitle} — ${input.actionName}`.slice(0, 200),
     url: `/#approval=${encodeURIComponent(input.id)}`,
     tag: `approval:${input.id}`,
-    /* أزرار التنبيه («راجع الطلب» و«افتح اليوم») تفتح التطبيق ولا تحسم شيئاً من شاشة القفل. */
+    /*
+     * أزرار التنبيه («راجع الطلب» و«افتح اليوم») تفتح التطبيق ولا تحسم شيئاً من شاشة القفل.
+     * والجهاز مقفل يُظهر iOS سطر الفئة العام وحده («طلب اعتماد ينتظر مراجعتك»)، لا اسم العمل ولا الإجراء.
+     */
     category: "NAHJ_APPROVAL",
   });
 }

@@ -164,6 +164,12 @@ struct NahjContent: View {
                 .ignoresSafeArea(edges: ignoredEdges)
                 // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
                 .modifier(HideSplitBar(hidden: placement == .split))
+                // A web page opened from «المزيد» carries search, ؟ and the bell, as الجدول's do (its tab roots stay bare, as there).
+                .toolbar {
+                    if placement == .stack {
+                        ToolbarItemGroup(placement: .primaryAction) { ShellRailButtons() }
+                    }
+                }
         }
     }
 }
@@ -238,13 +244,10 @@ struct NahjMenu: ToolbarContent {
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
             }
-        }
-#if canImport(UIKit) // Duo rail: the shell that defines these buttons is iPhone/iPad only
-        ShellRailSpacer()
-        ToolbarItemGroup(placement: .primaryAction) {
+#if canImport(UIKit) // Duo rail: one capsule as in الجدول — ⋯, search, ؟, bell (the shell is iPhone/iPad only)
             ShellRailButtons()
-        }
 #endif
+        }
     }
 }
 

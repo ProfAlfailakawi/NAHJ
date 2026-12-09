@@ -153,7 +153,7 @@ final class MainViewController: CAPBridgeViewController {
         guard let saved = UserDefaults.standard.string(forKey: Self.lastURLKey),
               let savedURL = URL(string: saved), savedURL.scheme == "https",
               let base = bridge?.config.serverURL, savedURL.host == base.host,
-              savedURL.path != "/" && !savedURL.path.isEmpty else { return }
+              NahjRestore.allowed(path: savedURL.path) else { return }
         webView?.load(URLRequest(url: savedURL))
     }
 

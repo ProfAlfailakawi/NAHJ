@@ -21,8 +21,10 @@ export type NativeNavState = {
   active?: string | null;
   themePref?: "light" | "dark" | "auto" | null;
   search?: boolean;
+  /** للصفحة «دليل سريع»: يظهر زرّ «؟» في كبسولة الشريط الجانبي على iPhone Duo (كما في الجدول). */
+  guide?: boolean;
 };
-export type NativeNavActions = { open: (id: string) => void; account?: () => void; search?: () => void };
+export type NativeNavActions = { open: (id: string) => void; account?: () => void; search?: () => void; help?: () => void };
 
 export function publishNativeNav(state: NativeNavState | null, actions?: NativeNavActions) {
   if (typeof window === "undefined") return;
