@@ -80,6 +80,9 @@ final class ShellModel: ObservableObject {
     /// The page's quick guide («دليل سريع»): the «؟» button of the side bar's capsule, as in الجدول.
     @Published private(set) var hasGuide = false
     @Published var pageReady = false
+    /// iPhone Duo closed: the system sets the tabs down the side (set by the web slot from the real tab bar).
+    /// Web-first tab roots read it to keep the rail's top capsule there, and only there (as in الجدول).
+    @Published var tabsOnSide = false
     /// The page's language is English: the shell's words and layout direction follow it.
     @Published private(set) var english = false
     /// The page's theme choice: auto / light / dark. The native picker in «المزيد» and the sidebar sets it.
@@ -408,6 +411,7 @@ final class WebSlotController: UIViewController {
         let web = ShellModel.shared.bridge
         if view.window != nil, web.viewIfLoaded?.window == nil { adopt() }
         pinBottom()
+        noteTabsSide()
         // A fold or a sidebar can change the page's width without a window transition reaching
         // this slot (half-open iPhone Duo kept a squeezed home page). Any real size change of
         // the web view tells the page to lay out again.
@@ -423,6 +427,15 @@ final class WebSlotController: UIViewController {
 
     /// The page stops above the tab bar only while that bar runs along the bottom. When the
     /// system sets the tabs down the side (iPhone Duo closed), the page reaches the bottom edge.
+    /// Where the tabs are right now: along the bottom (iPhone) or down the side (iPhone Duo closed).
+    private func noteTabsSide() {
+        guard stopsAtBottomBar, view.window != nil, let bar = tabBarController?.tabBar else { return }
+        let frame = bar.convert(bar.bounds, to: view)
+        let bottom = !bar.isHidden && bar.window != nil && frame.width > frame.height && frame.minY > view.bounds.midY
+        let side = !bottom
+        if ShellModel.shared.tabsOnSide != side { DispatchQueue.main.async { ShellModel.shared.tabsOnSide = side } }
+    }
+
     private var bottomOverBar: Bool {
         guard stopsAtBottomBar, let bar = tabBarController?.tabBar, !bar.isHidden, bar.window != nil else { return false }
         let frame = bar.convert(bar.bounds, to: view)
@@ -611,6 +624,31 @@ struct LaunchCurtain: View {
 
 private func selectionHaptic() {
     UISelectionFeedbackGenerator().selectionChanged()
+}
+
+/// Web-first tab roots (owner, Dec 9 2026): the page fills the tab. On iPhone Duo closed (tabs down the side) the rail's
+/// top capsule stays, exactly where a native screen's toolbar used to put it; everywhere else the bar stays hidden, so
+/// nothing native sits over the page and there is no second header. The same rule as الجدول (schedule-kw).
+struct WebTabRail<Buttons: View>: ViewModifier {
+    let active: Bool
+    let buttons: () -> Buttons
+    @ObservedObject private var shell = ShellModel.shared
+    init(active: Bool = true, @ViewBuilder buttons: @escaping () -> Buttons) { self.active = active; self.buttons = buttons }
+
+    func body(content: Content) -> some View {
+        if active {
+            NavigationStack {
+                content
+                    .toolbar {
+                        if shell.tabsOnSide { ToolbarItemGroup(placement: .primaryAction) { buttons() } }
+                    }
+                    .toolbar(shell.tabsOnSide ? .visible : .hidden, for: .navigationBar)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+            }
+        } else {
+            content
+        }
+    }
 }
 
 /// iPhone (and Duo closed): the system tab bar.

@@ -175,6 +175,8 @@ struct NahjContent: View {
                 .ignoresSafeArea(edges: ignoredEdges)
                 // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
                 .modifier(HideSplitBar(hidden: placement == .split))
+                // A web-first tab root keeps the Duo-closed rail's top capsule (search, ؟), and only there.
+                .modifier(WebTabRail(active: placement == .tabs) { ShellRailButtons() })
                 // A web page opened from «المزيد» carries search, ؟ and the bell, as الجدول's do (its tab roots stay bare, as there).
                 .toolbar {
                     if placement == .stack {
