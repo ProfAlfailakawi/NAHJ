@@ -133,6 +133,16 @@ final class NahjCompanion {
             if let id = activity.userInfo?["id"] as? String { open(id) }
             return true
         }
+        // A Universal Link (https://nahj-os.web.app/app…, /#approval=<id>): the same doors as the widget and Siri.
+        if activity.activityType == NSUserActivityTypeBrowsingWeb {
+            guard let target = NahjWebLink.target(for: activity.webpageURL) else { return false }
+            switch target {
+            case .approval(let id): review(approval: id)
+            case .section(let section): open(section: section)
+            case .workspace: break   // the app is open on the signed-in workspace already
+            }
+            return true
+        }
         if activity.activityType == CSSearchableItemActionType,
            let uid = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String, let target = NahjSpot.target(forUID: uid) {
             go(target)
@@ -163,9 +173,10 @@ extension NahjNotify {
     @MainActor static func install() {
         let arabic = Locale.preferredLanguages.first?.hasPrefix("ar") ?? true
         let set = Set(categories(arabic: arabic).map { c in
+            // No `.hiddenPreviewsShowTitle`: while locked, iOS shows only the app name and this generic line.
             UNNotificationCategory(identifier: c.id,
                                    actions: c.actions.map { UNNotificationAction(identifier: $0.id, title: $0.title, options: [.foreground]) },
-                                   intentIdentifiers: [], options: [])
+                                   intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: c.lockedPlaceholder, options: [])
         })
         UNUserNotificationCenter.current().setNotificationCategories(set)
     }

@@ -53,3 +53,10 @@ export function cspMiddleware() {
     next();
   };
 }
+
+/*
+ * Permissions-Policy: ما لا تحتاجه الواجهة مغلق. الميكروفون مسموحٌ لأصل نهج وحده — الإملاء
+ * الصوتي (src/lib/dictation.ts، TeachThread). لا كاميرا ولا موقع ولا Payment Request: الدفع
+ * يجري في صفحة البوابة بعد التحويل إليها، لا في إطارٍ هنا.
+ */
+export const PERMISSIONS_POLICY = "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()";

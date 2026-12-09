@@ -118,11 +118,23 @@ final class NahjCompanionTests: XCTestCase {
     func testNotificationButtonsOnlyOpenNeverDecide() {
         for arabic in [true, false] {
             let cats = NahjNotify.categories(arabic: arabic)
-            XCTAssertEqual(cats.map(\.id), ["NAHJ_APPROVAL"])
+            XCTAssertEqual(cats.map(\.id), ["NAHJ_APPROVAL", "NAHJ_GENERAL"])
             let ids = cats[0].actions.map(\.id)
             XCTAssertEqual(ids, ["review", "today"])
             XCTAssertFalse(ids.contains("approve") || ids.contains("reject"))
             XCTAssertTrue(cats[0].actions.allSatisfy { !$0.title.isEmpty })
+            XCTAssertTrue(cats[1].actions.isEmpty, "a general push carries no buttons")
+        }
+    }
+
+    /// Locked, the Lock Screen shows only a generic line: never the work's title, the action or a number.
+    func testLockedPlaceholderIsGeneric() {
+        for arabic in [true, false] {
+            for c in NahjNotify.categories(arabic: arabic) {
+                XCTAssertFalse(c.lockedPlaceholder.isEmpty)
+                XCTAssertFalse(c.lockedPlaceholder.contains(where: \.isNumber))
+                XCTAssertFalse(c.lockedPlaceholder.contains("—"))
+            }
         }
     }
 

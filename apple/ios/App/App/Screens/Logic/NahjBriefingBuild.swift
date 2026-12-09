@@ -163,17 +163,30 @@ enum NahjHandoff {
 // MARK: Notification buttons (every one opens the app: nothing is decided from a lock screen)
 
 struct NahjNotifyAction: Equatable { var id: String; var title: String }
-struct NahjNotifyCategory: Equatable { var id: String; var actions: [NahjNotifyAction] }
+struct NahjNotifyCategory: Equatable {
+    var id: String
+    var actions: [NahjNotifyAction]
+    /// What a locked iPhone shows instead of the title and body (no business name, no action, no amount).
+    var lockedPlaceholder: String
+}
 
 enum NahjNotify {
     /// The category the server names in `aps.category` for a new approval request.
     static let approval = "NAHJ_APPROVAL"
+    /// Every other push (invoices, autopilot, the notification queue): no buttons, only the locked placeholder.
+    static let general = "NAHJ_GENERAL"
 
     /// Approving or rejecting needs the evidence and, often, a written reason: so no button here decides. They open the request or the day.
+    /// While the iPhone is locked (Settings ▸ Notifications ▸ Show Previews: «When Unlocked», the default) the title is hidden too
+    /// and only the placeholder shows: the work's title and the action stay off the Lock Screen.
     static func categories(arabic: Bool) -> [NahjNotifyCategory] {
-        [NahjNotifyCategory(id: approval, actions: [
-            NahjNotifyAction(id: "review", title: arabic ? "راجع الطلب" : "Review request"),
-            NahjNotifyAction(id: "today", title: arabic ? "افتح اليوم" : "Open Today"),
-        ])]
+        [
+            NahjNotifyCategory(id: approval, actions: [
+                NahjNotifyAction(id: "review", title: arabic ? "راجع الطلب" : "Review request"),
+                NahjNotifyAction(id: "today", title: arabic ? "افتح اليوم" : "Open Today"),
+            ], lockedPlaceholder: arabic ? "طلب اعتماد ينتظر مراجعتك" : "An approval request is waiting for you"),
+            NahjNotifyCategory(id: general, actions: [],
+                               lockedPlaceholder: arabic ? "تنبيه جديد في نهج" : "New notification in NAHJ"),
+        ]
     }
 }

@@ -77,6 +77,8 @@ final class ShellModel: ObservableObject {
     @Published private(set) var active: String?
     /// The web dock offers quick search (admin teachers).
     @Published private(set) var canSearch = false
+    /// The page's quick guide («دليل سريع»): the «؟» button of the side bar's capsule, as in الجدول.
+    @Published private(set) var hasGuide = false
     @Published var pageReady = false
     /// The page's language is English: the shell's words and layout direction follow it.
     @Published private(set) var english = false
@@ -136,6 +138,8 @@ final class ShellModel: ObservableObject {
         applyTheme(dict["themePref"] as? String)
         let search = (dict["search"] as? Bool) ?? false
         if search != canSearch { canSearch = search }
+        let guide = (dict["guide"] as? Bool) ?? false
+        if guide != hasGuide { hasGuide = guide }
         if list.map(\.id) != destinations.map(\.id) || search != canSearch {
             DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
         }
@@ -219,6 +223,8 @@ final class ShellModel: ObservableObject {
         else { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
     }
     func openSearch() { run("window.__nativeShell && window.__nativeShell.search()") }
+    /// The page's quick guide, over the screen the person is on.
+    func openGuide() { run("window.__nativeShell && window.__nativeShell.guide()") }
 
     /// A destination asked for from outside the page (menu bar, ⌘ shortcut). Selected as a tap would be.
     func open(_ id: String) { whenSignedIn { self.request = ShellRequest(id: id) } }
@@ -311,7 +317,7 @@ enum ShellScript {
         return { dock: items.map(function (i) { return { id: String(i.id), label: String(i.label || i.id), badge: Number(i.badge) || 0,
                    symbol: String(i.symbol || 'square.grid.2x2'), tab: !!i.tab, group: String(i.group || '') }; }),
                  active: items.length ? (n.active || null) : null,
-                 themePref: n.themePref || null, search: !!n.search,
+                 themePref: n.themePref || null, search: !!n.search, guide: !!n.guide,
                  data: window.__nativeData || null };
       }
       var last = '', timer = 0;
@@ -340,6 +346,7 @@ enum ShellScript {
         place: place,
         dock: function (id) { act('open', id); },
         search: function () { act('search'); },
+        guide: function () { act('help'); },
         account: function () { act('account'); },
         // The native screens' closed list of page actions (src/native/nativeData.ts): nothing else can be called.
         data: function (name) {
@@ -1027,10 +1034,10 @@ enum AppQuickAccessHint {
 
 // MARK: - The side bar's top capsule (iPhone Duo closed), as in الجدول
 
-/// Search and notifications next to a screen's «المزيد» menu, the way الجدول lays out its
-/// toolbar. On iPhone Duo closed the system sets the tab bar down the trailing side and stacks
-/// this group in its own glass capsule at the top, above the tabs. A button shows only when the
-/// page offers it, and the bell never repeats a tab that is already in the tab bar.
+/// Search, the guide «؟» and notifications after a screen's «المزيد» menu, in الجدول's order
+/// (⋯, search, ؟, bell — one group). On iPhone Duo closed the system sets the tab bar down the
+/// trailing side and stacks this group in one glass capsule at the top, above the tab capsule. A
+/// button shows only when the page offers it, and the bell never repeats a tab already in the tab bar.
 struct ShellRailButtons: View {
     /// Off where the screen already has its own bell (مجال).
     var bell = true
@@ -1052,6 +1059,13 @@ struct ShellRailButtons: View {
             } label: { Image(systemName: "magnifyingglass") }
             .accessibilityLabel("بحث")
         }
+        if shell.hasGuide {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                shell.openGuide()
+            } label: { Image(systemName: "questionmark.circle") }
+            .accessibilityLabel(ShellLang.t("دليل سريع", "Quick guide"))
+        }
         if bell, let alerts {
             Button {
                 UISelectionFeedbackGenerator().selectionChanged()
@@ -1062,13 +1076,4 @@ struct ShellRailButtons: View {
     }
 }
 
-/// On iOS 26 and later: the options button stands in its own glass circle at the top of the side
-/// bar, with search and alerts in a capsule beneath it, then the tabs. Earlier systems keep one group.
-struct ShellRailSpacer: ToolbarContent {
-    var body: some ToolbarContent {
-        if #available(iOS 26.0, *) {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-        }
-    }
-}
 #endif

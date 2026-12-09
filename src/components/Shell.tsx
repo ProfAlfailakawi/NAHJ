@@ -104,16 +104,17 @@ export function Shell({
   const navKey = visibleNav.map(item => item.id).join(",");
   const onSectionRef = React.useRef(onSection); onSectionRef.current = onSection;
   const onSearchRef = React.useRef(onSearch); onSearchRef.current = onSearch;
+  const onHelpRef = React.useRef(onHelp); onHelpRef.current = onHelp;
   React.useEffect(() => {
     const SYM: Partial<Record<SectionId, string>> = { today: "waveform.path.ecg", learn: "sparkles", teach: "graduationcap", skills: "brain", practice: "book", work: "point.3.connected.trianglepath.dotted", simulator: "bubble.left.and.bubble.right", connections: "powerplug", analytics: "chart.bar", control: "checkmark.shield", people: "person.crop.circle.badge.checkmark", audit: "clock.arrow.circlepath", accounts: "person.2", billing: "creditcard", sectors: "building.2", owner: "crown", partners: "hands.sparkles" };
     const tabs = new Set(visibleNav.slice(0, 4).map(item => item.id));
     publishNativeNav(
-      { items: visibleNav.map(item => ({ id: item.id, label: ar ? item.ar : item.en, symbol: SYM[item.id] ?? "circle", tab: tabs.has(item.id), group: tabs.has(item.id) ? undefined : (() => { const g = SHEET_GROUPS.find(x => x.id === item.group); return g ? (ar ? g.ar : g.en) : undefined; })() })), active: section, themePref, search: Boolean(onSearch) },
-      { open: id => onSectionRef.current(id as SectionId), search: () => onSearchRef.current?.(), account: () => onSectionRef.current("accounts") },
+      { items: visibleNav.map(item => ({ id: item.id, label: ar ? item.ar : item.en, symbol: SYM[item.id] ?? "circle", tab: tabs.has(item.id), group: tabs.has(item.id) ? undefined : (() => { const g = SHEET_GROUPS.find(x => x.id === item.group); return g ? (ar ? g.ar : g.en) : undefined; })() })), active: section, themePref, search: Boolean(onSearch), guide: Boolean(onHelp) },
+      { open: id => onSectionRef.current(id as SectionId), search: () => onSearchRef.current?.(), help: () => onHelpRef.current?.(), account: () => onSectionRef.current("accounts") },
     );
     return () => publishNativeNav(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navKey, section, ar, Boolean(onSearch), themePref]);
+  }, [navKey, section, ar, Boolean(onSearch), Boolean(onHelp), themePref]);
   React.useEffect(() => {
     if (!moreOpen) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreOpen(false); };

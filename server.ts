@@ -14,7 +14,7 @@ import path from "path";
 import fs from "fs";
 import { apiRouter, authRouter } from "./server/routes.ts";
 import { paymentPublicRouter } from "./server/paymentRoutes.ts";
-import { publicRouter } from "./server/publicPages.ts";
+import { publicRouter, spaFallbackAllowed } from "./server/publicPages.ts";
 import { bootstrapFirstAccount, ensureOwnerAccount, isSecureRequest, purgeExpiredSessions, readCookie } from "./server/auth.ts";
 import { ensureSubscription, startBillingWorker, stopBillingWorker } from "./server/billing.ts";
 import { normalizeLang } from "./server/demoLocale.ts";
@@ -24,7 +24,7 @@ import { assertDurableStorage, neonMirror } from "./server/persistence.ts";
 import { startBackupWorker, stopBackupWorker } from "./server/archive.ts";
 import { startNotifyWorker, stopNotifyWorker } from "./server/notify.ts";
 import { randomBytes } from "node:crypto";
-import { cspMiddleware } from "./server/securityHeaders.ts";
+import { cspMiddleware, PERMISSIONS_POLICY } from "./server/securityHeaders.ts";
 import { updatingPageRoute } from "./server/updatingPage.ts";
 
 /*
@@ -138,6 +138,11 @@ async function startServer() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+    /*
+     * لا شيء في نهج يطلب الكاميرا أو الموقع أو الدفع من المتصفح. الميكروفون للإملاء
+     * الصوتي (أصله وحده)، والطباعة والمشاركة لا تمرّان بهذه السياسة.
+     */
+    res.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
     /* HSTS على HTTPS وحده (مباشرةً أو خلف وكيلٍ يُعلنه) — لا يُرسل على HTTP المحلي. */
     if (_req.secure) {
       res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
@@ -370,8 +375,11 @@ async function startServer() {
       res.send(indexHtml);
     };
     app.get(["/", "/index.html"], sendIndex);
+    /* ملفات الحزمة تحمل بصمة محتواها في اسمها: تُخزَّن سنة ولا يُعاد طلبها. index.html وحده no-cache. */
+    app.use("/assets", express.static(path.join(distPath, "assets"), { maxAge: "365d", immutable: true, fallthrough: false }));
     app.use(express.static(distPath));
-    app.get("*", sendIndex);
+    /* ملفٌ غائب (امتداد في آخر المسار) = 404، لا صفحة التطبيق بحالة 200. */
+    app.get("*", (req, res, next) => (spaFallbackAllowed(req.path) ? next() : void res.status(404).type("text/plain").send("Not found")), sendIndex);
   }
 }
 

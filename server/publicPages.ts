@@ -4,6 +4,7 @@ import { contactEmail, JOURNEY_CSS, JOURNEY_SCRIPT, page, renderLandingPage, ren
 import { authCookieNames } from "./auth.ts";
 import { listSectors } from "./packs/index.ts";
 import { createLead, LeadError } from "./leads.ts";
+import { appleAppSiteAssociationRoute } from "./appLinks.ts";
 
 /*
  * الصفحة العامة — ما يراه من لم يشترِ بعد.
@@ -430,6 +431,45 @@ publicRouter.get("/sitemap.xml", (_req: Request, res: Response) => {
     .map(path => `<url><loc>${escapeHtml(base + path)}</loc></url>`).join("");
   res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
 });
+
+/* روابط التطبيق: ملفٌ حقيقي بدل الافتراضي الفارغ (server/appLinks.ts). */
+publicRouter.get(["/.well-known/apple-app-site-association", "/apple-app-site-association"], appleAppSiteAssociationRoute);
+
+/*
+ * llms.txt — كان يقع على مسار الواجهة فيُعاد HTML التطبيق بحالة 200. ملخّصٌ نصّي لما
+ * يفعله نهج فعلاً، من نصوص الموقع نفسها. نشر العميل (الموقع التسويقي مطفأ) بلا ملف.
+ */
+export function renderLlmsTxt(base = sitemapBaseUrl()): string {
+  return [
+    "# نهج | NAHJ",
+    "",
+    "> نهج يتعلّم كيف تعمل المؤسسة من موظفيها وهم يعملون، ويحوّل العمل إلى مهاراتٍ موثّقة، ثم يتدرّب ويكسب حق التنفيذ تدريجياً. لا ينفّذ إلا بصلاحيةٍ استحقّها، والقرارات الحساسة تبقى لموافقة إنسان.",
+    "",
+    "NAHJ learns how an organisation works from its staff, turns that work into documented skills, practises them, and earns the right to act step by step. Sensitive actions stay behind human approval.",
+    "",
+    "## الصفحات",
+    `- [الصفحة الرئيسية](${base}/): ما هو نهج والقطاعات وطلب عرض.`,
+    `- [الأسعار](${base}/pricing): الباقات العامة وحالة كل ميزة.`,
+    `- [شروط الاستخدام](${base}/terms)`,
+    `- [سياسة الخصوصية](${base}/privacy)`,
+    "",
+    "## خارج النطاق",
+    "- مساحة العمل (/app) والواجهة البرمجية (/api) خلف تسجيل الدخول، ولا تُزحف.",
+    "",
+  ].join("\n");
+}
+
+publicRouter.get("/llms.txt", (_req: Request, res: Response) => {
+  if (!marketingEnabled()) return void res.status(404).type("text/plain").send("");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.type("text/plain").send(renderLlmsTxt());
+});
+
+/*
+ * ما يشبه ملفاً (امتدادٌ في آخر المسار) ولم يجده الخادم يُرجع 404، لا صفحة التطبيق بحالة 200:
+ * كانت /favicon.ico و/apple-touch-icon.png وأي ملفٍ غائب تُعاد HTML فيظنّها الزاحف والمتصفح موجودة.
+ */
+export const spaFallbackAllowed = (pathname: string) => !/\.[A-Za-z0-9]{1,12}$/.test(pathname) || /\.html?$/i.test(pathname);
 
 /*
  * الصفحة الرئيسية: الهبوط لمن لا جلسة له، والتطبيق لمن له جلسة أو عرض.

@@ -1,5 +1,6 @@
 {
   "//": "بدون هذا الملف لم يكن firestore.rules قابلاً للنشر إطلاقاً: كان ملفاً في المستودع لا أثر له على المشروع الحيّ. المشروع يستعمل قاعدة بيانات مسمّاة لا الافتراضية، فلا بد من ذكر اسمها صراحةً وإلا نُشرت القواعد على قاعدة أخرى ولم يتغيّر شيء. للنشر: firebase deploy --only firestore:rules",
+  "//hosting": "ملف روابط التطبيق ثابتٌ هنا: Firebase Hosting يقدّم ملفه الافتراضي الفارغ قبل أن يصل الطلب إلى Cloud Run. ومحتواه نسخةٌ من server/appLinks.ts (يحرسها server/appLinks.test.ts).",
   "firestore": [
     {
       "database": "ai-studio-nahj-e90f35fb-7117-4f9a-abe6-290a5889fc88",
@@ -9,6 +10,11 @@
   "hosting": {
     "site": "nahj-os",
     "public": "public-empty",
+    "ignore": [
+      "firebase.json",
+      "**/.!(well-known)",
+      "**/node_modules/**"
+    ],
     "rewrites": [
       {
         "source": "**",
@@ -16,6 +22,21 @@
           "serviceId": "nahj",
           "region": "europe-west2"
         }
+      }
+    ],
+    "headers": [
+      {
+        "source": "{/.well-known/apple-app-site-association,/apple-app-site-association}",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
+          }
+        ]
       }
     ]
   }

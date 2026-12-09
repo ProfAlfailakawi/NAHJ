@@ -107,6 +107,8 @@ test("every personal notification in the queue also pushes to its owner", async 
   const payload = JSON.parse(fake.sent[0].body);
   assert.equal(payload.aps.alert.title, "فاتورة INV-1");
   assert.equal(payload.url, "/#billing");
+  /* شاشة القفل: فئةٌ يسجّلها التطبيق بسطرٍ عام، فلا يظهر رقم الفاتورة والجهاز مقفل. */
+  assert.equal(payload.aps.category, "NAHJ_GENERAL");
   assert.equal(urlForKind("autopilot.emergency_pause"), "/#control");
 
   /* التكرار يرفضه الطابور، فلا يُدفع مرتين. */

@@ -111,3 +111,50 @@ enum NahjApprovalWords {
         return arabic ? "منذ \(m / 1440) ي" : "\(m / 1440)d ago"
     }
 }
+
+// MARK: - Universal Links (https://nahj-os.web.app)
+
+/// A shared link to NAHJ opens the app instead of Safari (apple-app-site-association: server/appLinks.ts).
+/// Only the shapes the site file lists are accepted: the workspace (`/app`, `/app/…`) and one approval request
+/// (`/#approval=<id>`). An approval link opens the request's own sheet; the decision is still made there.
+enum NahjWebLink {
+    static let host = "nahj-os.web.app"
+
+    enum Target: Equatable {
+        case approval(String)
+        case section(NahjSection)
+        case workspace
+    }
+
+    static func target(for url: URL?) -> Target? {
+        guard let url, url.scheme == "https", url.host?.lowercased() == host,
+              url.port == nil, url.user == nil, url.password == nil,
+              let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        let path = parts.percentEncodedPath
+        let fragment = (parts.fragment ?? "").trimmingCharacters(in: .whitespaces)
+        let workspace = path == "/app" || path == "/app/" || path.hasPrefix("/app/")
+        guard workspace || path == "/" || path.isEmpty else { return nil }
+        if fragment.hasPrefix("approval=") {
+            let id = String(fragment.dropFirst("approval=".count))
+            guard !id.isEmpty, id.count <= 128,
+                  id.unicodeScalars.allSatisfy({ ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "_" || $0 == "-" }) else { return nil }
+            return .approval(id)
+        }
+        guard workspace else { return nil }
+        if let section = NahjSection(rawValue: fragment) { return .section(section) }
+        return .workspace
+    }
+}
+
+// MARK: - Reopening the last page at launch
+
+/// The app reopens the page the person was on. Never a page that is not one: an API reply, the deploy's
+/// «updating» page, a demo entry link (it would start a new demo each launch) or a file.
+enum NahjRestore {
+    static func allowed(path: String) -> Bool {
+        guard path.hasPrefix("/"), path != "/" else { return false }
+        if ["/api", "/try", "/.well-known"].contains(where: { path == $0 || path.hasPrefix($0 + "/") }) { return false }
+        let last = path.split(separator: "/").last.map(String.init) ?? ""
+        return !last.contains(".")   // a file: updating.html, a download, an icon
+    }
+}

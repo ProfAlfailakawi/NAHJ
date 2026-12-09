@@ -1,0 +1,31 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "55V8UB9X3H.com.dralfailakawi.nahj"
+        ],
+        "components": [
+          {
+            "/": "/app",
+            "comment": "مساحة العمل"
+          },
+          {
+            "/": "/app/*",
+            "comment": "مساحة العمل"
+          },
+          {
+            "/": "/",
+            "#": "approval=*",
+            "comment": "ورقة طلب اعتماد (تفتحها ولا تحسمها)"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "55V8UB9X3H.com.dralfailakawi.nahj"
+    ]
+  }
+}
