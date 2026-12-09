@@ -156,15 +156,20 @@ enum MacTheme {
 
 // MARK: - What the shared screens name but only iOS has
 
-/// Widgets, Live Activities, Spotlight entries and Handoff belong to the iOS app. The shared Today screen reports to
-/// this type after every load; on the Mac nothing leaves the window.
+/// Widgets, Spotlight entries and Handoff belong to the iOS app. The shared Today screen reports to this type after every
+/// load; on the Mac the one thing kept is the Live Activity's reading, for the menu bar (a count and the highest risk).
 @MainActor
-final class NahjCompanion {
+final class NahjCompanion: ObservableObject {
     static let shared = NahjCompanion()
+    @Published private(set) var live: NahjLiveState?
+    @Published private(set) var readAt: Date?
     func update(_ briefing: NahjBriefing?) {}
     func index(_ items: [NahjSpotItem]) {}
-    func updateLive(_ state: NahjLiveState?) {}
-    func forget() {}
+    func updateLive(_ state: NahjLiveState?) { live = state; readAt = Date(); badge() }
+    /// Signed out or another account: nothing of the last person stays in the menu bar or on the Dock.
+    func forget() { live = nil; readAt = nil; badge() }
+
+    private func badge() { NSApp?.dockTile.badgeLabel = NahjLiveMenu.label(live) }
 }
 
 /// The shared screens ask for iOS's large / inline title. A Mac window has one title style: accepted and ignored.

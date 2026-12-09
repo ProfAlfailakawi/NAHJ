@@ -40,7 +40,10 @@ enum NahjSectionOption: String, AppEnum {
 struct OpenNahjSectionIntent: AppIntent {
     static let title: LocalizedStringResource = "افتح قسماً في نهج"
     static let description: IntentDescription? = IntentDescription("يفتح نهج على القسم المطلوب إن كان من أقسام دورك، وإلا على «اليوم».")
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
     static let openAppWhenRun = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     @Parameter(title: "القسم", default: .today)
     var section: NahjSectionOption
@@ -92,7 +95,10 @@ struct NahjApprovalQuery: EntityQuery {
 struct ReviewNahjApprovalIntent: AppIntent {
     static let title: LocalizedStringResource = "راجع طلب اعتماد"
     static let description: IntentDescription? = IntentDescription("يفتح ورقة الطلب في نهج بأدلته ومستوى خطورته. القرار يُتخذ هناك فقط، لا من الاختصار.")
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
     static let openAppWhenRun = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     /// Optional: a Shortcuts tile with no request chosen opens the most urgent one (still only its sheet).
     @Parameter(title: "الطلب")
@@ -114,7 +120,10 @@ struct ReviewNahjApprovalIntent: AppIntent {
 struct ReviewNextNahjApprovalIntent: AppIntent {
     static let title: LocalizedStringResource = "راجع الطلب الأهم"
     static let description: IntentDescription? = IntentDescription("يفتح أعلى الطلبات خطورة وأقدمها في ورقة الاعتماد. بلا طلب ينتظر: يفتح «اليوم».")
+    @available(iOS, introduced: 16.0, deprecated: 26.0, message: "supportedModes")
     static let openAppWhenRun = true
+    @available(iOS 26.0, *)
+    static var supportedModes: IntentModes { .foreground(.immediate) }
 
     init() {}
 

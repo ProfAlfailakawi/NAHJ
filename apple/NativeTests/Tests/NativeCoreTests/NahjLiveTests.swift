@@ -44,4 +44,18 @@ final class NahjLiveTests: XCTestCase {
         XCTAssertEqual(NahjLiveRules.riskRank("HIGH"), 2)
         XCTAssertEqual(NahjLiveRules.riskRank("unknown"), 0)
     }
+
+    func testMenuBarWordsAndTokenReportCarryNoCase() {
+        let state = NahjLiveState(pending: 3, since: nil, risk: 3, arabic: true)
+        XCTAssertEqual(NahjLiveMenu.label(state), "3")
+        XCTAssertNil(NahjLiveMenu.label(NahjLiveState(pending: 0, since: nil, risk: 0, arabic: true)))
+        XCTAssertNil(NahjLiveMenu.label(nil))
+        XCTAssertEqual(NahjLiveMenu.label(NahjLiveState(pending: 140, since: nil, risk: 0, arabic: true)), "99+")
+        XCTAssertEqual(NahjLiveMenu.headline(state, arabic: true), "3 طلبات اعتماد تنتظرك")
+        XCTAssertEqual(NahjLiveMenu.headline(nil, arabic: false), "No approval is waiting")
+        XCTAssertEqual(NahjLiveMenu.risk(3, arabic: true), "أعلاها حرج")
+        XCTAssertEqual(NahjLiveMenu.hex(Data([0x00, 0xAB])), "00ab")
+        XCTAssertEqual(Set(NahjLiveMenu.tokenBody(token: "ab", arabic: false, end: false).keys), ["token", "arabic"])
+        XCTAssertEqual(NahjLiveMenu.tokenBody(token: "ab", arabic: true, end: true)["end"] as? Bool, true)
+    }
 }

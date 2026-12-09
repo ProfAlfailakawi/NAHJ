@@ -9,6 +9,22 @@ struct NahjWidgetsBundle: WidgetBundle {
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { NahjApprovalsLiveActivity() }
         #endif
+        if #available(iOS 18.0, *) { NahjApprovalsControl() }
+    }
+}
+
+/// Control Center, the Lock Screen and the Action button: «طلبات الاعتماد» opens the most urgent request's sheet in the
+/// app. A fixed label (no count, no case): the control is visible on a locked phone.
+@available(iOS 18.0, *)
+struct NahjApprovalsControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "NahjApprovalsControl") {
+            ControlWidgetButton(action: OpenNahjApprovalsIntent()) {
+                Label("طلبات الاعتماد", systemImage: "checkmark.shield")
+            }
+        }
+        .displayName("طلبات الاعتماد")
+        .description("يفتح أهم طلب اعتماد ينتظرك في نهج.")
     }
 }
 

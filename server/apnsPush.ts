@@ -117,6 +117,26 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
   return {
     configured: (): boolean => apnsConfigFromEnv(readEnv()) !== null,
     send(token: string, message: PushMessage, extra: { urgency?: PushUrgency; collapseId?: string } = {}): Promise<ApnsResult> {
+      return post(token, (config, nowSeconds) => ({
+        "apns-topic": config.topic,
+        "apns-push-type": "alert",
+        "apns-priority": extra.urgency === "very-low" || extra.urgency === "low" ? "5" : "10",
+        "apns-expiration": String(nowSeconds + APNS_TTL_SECONDS),
+        ...(extra.collapseId ? { "apns-collapse-id": extra.collapseId.slice(0, 64) } : {}),
+      }), apnsPayload(message));
+    },
+    /** تحديثُ بطاقة النشاط الحيّ أو إنهاؤها بتوكن البطاقة نفسها: بلا تنبيهٍ ولا صوت. */
+    sendLiveActivity(token: string, payload: unknown): Promise<ApnsResult> {
+      return post(token, config => ({
+        "apns-topic": `${config.topic}.push-type.liveactivity`,
+        "apns-push-type": "liveactivity",
+        "apns-priority": "10",
+        "apns-expiration": "0",
+      }), JSON.stringify(payload));
+    },
+  };
+
+  function post(token: string, headers: (config: ApnsConfig, nowSeconds: number) => Record<string, string>, body: string): Promise<ApnsResult> {
       const config = apnsConfigFromEnv(readEnv());
       if (!config) return Promise.resolve({ ok: false, gone: false, status: 0, skipped: true });
       if (!APNS_TOKEN_PATTERN.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: "bad token" });
@@ -143,16 +163,12 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
             ":method": "POST",
             ":path": `/3/device/${token.toLowerCase()}`,
             authorization: `bearer ${jwt}`,
-            "apns-topic": config.topic,
-            "apns-push-type": "alert",
-            "apns-priority": extra.urgency === "very-low" || extra.urgency === "low" ? "5" : "10",
-            "apns-expiration": String(nowSeconds + APNS_TTL_SECONDS),
-            ...(extra.collapseId ? { "apns-collapse-id": extra.collapseId.slice(0, 64) } : {}),
+            ...headers(config, nowSeconds),
             "content-type": "application/json",
           });
           let status = 0;
           let text = "";
-          request.on("response", (headers: Record<string, any>) => { status = Number(headers?.[":status"] || 0); });
+          request.on("response", (h: Record<string, any>) => { status = Number(h?.[":status"] || 0); });
           request.setEncoding?.("utf8");
           request.on("data", (chunk: string) => { text += chunk; });
           request.on("end", () => {
@@ -162,13 +178,12 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
             finish({ ok: false, gone: status === 410 || DEAD_REASONS.test(reason), status, error: reason || undefined });
           });
           request.on("error", (error: any) => finish({ ok: false, gone: false, status: 0, error: `req: ${String(error?.message || error)}` }));
-          request.end(apnsPayload(message));
+          request.end(body);
         } catch (error: any) {
           finish({ ok: false, gone: false, status: 0, error: String(error?.message || error) });
         }
       });
-    },
-  };
+  }
 }
 
 export type ApnsSender = ReturnType<typeof createApnsSender>;
