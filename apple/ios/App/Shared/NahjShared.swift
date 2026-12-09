@@ -19,10 +19,10 @@ enum NahjShared {
         return g
     }
 
-    private static func query() -> [String: Any] {
+    private static func query(_ item: String = account) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                 kSecAttrService as String: service,
-                                kSecAttrAccount as String: account]
+                                kSecAttrAccount as String: item]
         if let g = accessGroup { q[kSecAttrAccessGroup as String] = g }
         return q
     }
@@ -50,6 +50,30 @@ enum NahjShared {
     }
 
     static func clear() { SecItemDelete(query() as CFDictionary) }
+
+    // MARK: The Focus filter's choice (read by the widgets; a device setting, so it survives sign-out)
+
+    static let focusAccount = "focus"
+
+    static func readFocus() -> NahjFocusState {
+        var q = query(focusAccount)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data,
+              let state = try? JSONDecoder().decode(NahjFocusState.self, from: data) else { return .normal }
+        return state
+    }
+
+    static func writeFocus(_ state: NahjFocusState) {
+        guard let data = try? JSONEncoder().encode(state) else { return }
+        if SecItemUpdate(query(focusAccount) as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
+            var add = query(focusAccount)
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(add as CFDictionary, nil)
+        }
+    }
 
     /// Before the app has written anything the widget speaks the device's language.
     static var deviceIsArabic: Bool { Locale.preferredLanguages.first?.hasPrefix("ar") ?? false }

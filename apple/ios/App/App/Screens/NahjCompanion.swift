@@ -32,6 +32,8 @@ final class NahjCompanion {
     /// A new list from the Today screen: starts, refreshes or ends the Live Activity to match it.
     func updateLive(_ state: NahjLiveState?) {
         guard ShellModel.shared.signedIn else { NahjLive.end(); return }
+        // A Focus whose filter hides approvals (Settings ▸ Focus ▸ نهج) keeps the Lock Screen clear until it ends.
+        guard NahjShared.readFocus().showApprovals else { NahjLive.end(); return }
         NahjLive.sync(state)
     }
 
@@ -45,9 +47,12 @@ final class NahjCompanion {
         var previous = lastBriefing
         previous?.updatedAt = b.updatedAt
         guard previous != b else { return }
+        let approvalsChanged = lastBriefing?.approvals != b.approvals
         lastBriefing = b
         NahjShared.writeBriefing(b)
         WidgetCenter.shared.reloadAllTimelines()
+        // Shortcuts and Siri learn the waiting requests as values of «راجع طلب اعتماد».
+        if approvalsChanged { NahjIntentsSupport.refreshShortcutParameters() }
     }
 
     /// Signed out (or another account): nothing of the last person remains outside the app.
@@ -58,6 +63,7 @@ final class NahjCompanion {
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
         activity?.invalidate(); activity = nil
+        NahjIntentsSupport.refreshShortcutParameters()
     }
 
     // MARK: Spotlight (what the person's own screens already hold; the previous list goes first)
@@ -103,8 +109,22 @@ final class NahjCompanion {
     /// `nahj://open/<id>` (widgets): opens a destination once the person is signed in. Unknown ids are ignored.
     func handle(url: URL) -> Bool {
         guard url.scheme == NahjLink.scheme else { return false }
-        if let id = NahjLink.destination(from: url) { open(id) }
+        guard let id = NahjLink.destination(from: url) else { return true }
+        // «افتح» on the approvals widget: the request's own sheet (never a decision from outside the app).
+        if let approval = NahjApprovalLink.approvalID(fromDestination: id) { review(approval: approval) } else { open(id) }
         return true
+    }
+
+    /// Siri, Shortcuts and the approvals widget: the approval sheet of one request, on «اليوم». Deciding happens there.
+    func review(approval id: String) {
+        guard let target = NahjSpot.target(forUID: NahjSpot.prefix + "approval:" + id) else { open(NahjSection.today.rawValue); return }
+        go(target)
+    }
+
+    /// Siri and Shortcuts: a section, if the signed-in person's dock has it (else «اليوم»).
+    func open(section: NahjSection) {
+        let shell = ShellModel.shared
+        shell.whenSignedIn { if let id = section.resolved(among: shell.destinations.map(\.id)) { shell.open(id) } }
     }
 
     /// A Handoff continuation or a Spotlight result of this file's own. Anything else is left to the shell.

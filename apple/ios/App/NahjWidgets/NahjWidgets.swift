@@ -5,6 +5,7 @@ import SwiftUI
 struct NahjWidgetsBundle: WidgetBundle {
     var body: some Widget {
         NahjNowWidget()
+        NahjApprovalsWidget()
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) { NahjApprovalsLiveActivity() }
         #endif

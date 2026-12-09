@@ -21,12 +21,15 @@ struct NahjBriefing: Codable, Equatable {
     var destination: String
     /// The language the lines were written in: the widget lays itself out the same way.
     var arabic: Bool
+    /// The approval requests waiting for this person (most urgent first): the server's id, the kind of action, the risk
+    /// and when it was asked. Never the case title or a contact. Only ever *opened* from outside the app, never decided.
+    var approvals: [NahjApprovalRef]
 
     init(account: String, role: String, updatedAt: Date, headline: String, detail: String, primary: Int, primaryLabel: String,
-         secondary: Int, secondaryLabel: String, destination: String, arabic: Bool) {
+         secondary: Int, secondaryLabel: String, destination: String, arabic: Bool, approvals: [NahjApprovalRef] = []) {
         self.account = account; self.role = role; self.updatedAt = updatedAt; self.headline = headline; self.detail = detail
         self.primary = primary; self.primaryLabel = primaryLabel; self.secondary = secondary; self.secondaryLabel = secondaryLabel
-        self.destination = destination; self.arabic = arabic
+        self.destination = destination; self.arabic = arabic; self.approvals = approvals
     }
 
     /// A newer app may add fields and an older widget must still read it: everything has a fallback.
@@ -43,8 +46,20 @@ struct NahjBriefing: Codable, Equatable {
         secondaryLabel = (try? c.decode(String.self, forKey: .secondaryLabel)) ?? ""
         destination = (try? c.decode(String.self, forKey: .destination)) ?? ""
         arabic = (try? c.decode(Bool.self, forKey: .arabic)) ?? true
+        approvals = (try? c.decode([NahjApprovalRef].self, forKey: .approvals)) ?? []
     }
-    enum Keys: String, CodingKey { case account, role, updatedAt, headline, detail, primary, primaryLabel, secondary, secondaryLabel, destination, arabic }
+    enum Keys: String, CodingKey { case account, role, updatedAt, headline, detail, primary, primaryLabel, secondary, secondaryLabel, destination, arabic, approvals }
+}
+
+/// One approval request as the widgets and Shortcuts know it: enough to recognise it and open its sheet, nothing more.
+struct NahjApprovalRef: Codable, Equatable, Hashable, Identifiable {
+    /// The server's id (cleaned like a path segment): stable across launches and devices.
+    var id: String
+    /// The kind of action that waits («إرسال عرض سعر»), as the person's own Today screen shows it.
+    var kind: String
+    /// 0 low, 1 medium, 2 high, 3 critical.
+    var risk: Int
+    var requestedAt: Date?
 }
 
 enum NahjLink {
