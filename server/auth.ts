@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 import { openDatabase } from "./persistence.ts";
 import { DemoSandbox } from "./db.ts";
 import { checkLimit } from "./billing.ts";
+import { revokeIdentityLinksForAccount } from "./identityStore.ts";
 
 /*
  * المصادقة.
@@ -360,13 +361,13 @@ export function clearSessionCookies(req: Request, res: Response) {
   res.append("Set-Cookie", `${CSRF_COOKIE}=; Path=/; SameSite=Strict; Max-Age=0${secure}`);
 }
 
-type SessionRow = { account_id: string; csrf_hash: string; expires_at: string };
+type SessionRow = { account_id: string; csrf_hash: string; expires_at: string; created_at: string };
 
 export function resolveSession(req: Request) {
   const token = readCookie(req, SESSION_COOKIE);
   if (!token) return undefined;
   const db = openDatabase();
-  const session = db.prepare("SELECT account_id, csrf_hash, expires_at FROM sessions WHERE token_hash = ? LIMIT 1")
+  const session = db.prepare("SELECT account_id, csrf_hash, expires_at, created_at FROM sessions WHERE token_hash = ? LIMIT 1")
     .get(sha256(token)) as SessionRow | undefined;
   if (!session) return undefined;
   if (session.expires_at <= now()) {
@@ -376,7 +377,53 @@ export function resolveSession(req: Request) {
   const row = db.prepare("SELECT * FROM accounts WHERE id = ? LIMIT 1").get(session.account_id) as AccountRow | undefined;
   // حساب أُوقف أثناء جلسة قائمة لا يكمل الجلسة.
   if (!row || row.status !== "ACTIVE") return undefined;
-  return { account: publicAccount(row), csrfHash: session.csrf_hash };
+  return { account: publicAccount(row), csrfHash: session.csrf_hash, createdAtMs: Date.parse(session.created_at) || 0 };
+}
+
+/** رمز CSRF المُرسل مع الطلب يطابق المخزَّن مع الجلسة. */
+export function csrfMatches(req: Request, csrfHash: string): boolean {
+  const provided = req.header("x-csrf-token");
+  return Boolean(provided) && sha256(String(provided)) === csrfHash;
+}
+
+/**
+ * «حسابٌ واحد»: جلسة نهج العادية لحسابٍ ربط أبل أو قوقل، تُصدر بعد أن تحقق الخادم من رمز
+ * المزوّد ومن الربط (server/identityLinks.ts). الحرّاس نفسها التي يمرّ بها الدخول بكلمة المرور:
+ * الحساب الموقوف لا يدخل، والحساب المقفل بعد تخمينٍ لكلمة مروره لا يُفتح من بابٍ آخر.
+ * الدور يُقرأ من صفّ الحساب كما هو: لا يغيّر الربط دوراً ولا صلاحيةً ولا سُلّم موافقة.
+ */
+export function issueLinkedSession(accountId: string): LoginResult {
+  const db = openDatabase();
+  const row = db.prepare("SELECT * FROM accounts WHERE id = ? LIMIT 1").get(accountId) as AccountRow | undefined;
+  if (!row || row.status !== "ACTIVE") {
+    throw Object.assign(new Error("هذا الحساب موقوف. راجع مشرف النظام."), { status: 403, code: "inactive" });
+  }
+  if (row.locked_until && row.locked_until > now()) {
+    throw Object.assign(new Error("الحساب مقفل مؤقتاً بعد محاولات فاشلة متتالية. حاول لاحقاً."), { status: 429, code: "locked" });
+  }
+  const sessionToken = randomBytes(32).toString("base64url");
+  const csrfToken = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60_000).toISOString();
+  db.prepare("INSERT INTO sessions(token_hash, account_id, csrf_hash, expires_at, created_at) VALUES(?, ?, ?, ?, ?)")
+    .run(sha256(sessionToken), row.id, sha256(csrfToken), expiresAt, now());
+  return { account: publicAccount(row), sessionToken, csrfToken, expiresAt };
+}
+
+/** يفحص كلمة مرور حسابٍ بعينه (تأكيد الربط). لا يغيّر عدّاد القفل: للربط عدّاده الخاص. */
+export async function accountPasswordMatches(accountId: string, password: string): Promise<boolean> {
+  const row = openDatabase().prepare("SELECT password_hash, password_salt FROM accounts WHERE id = ? LIMIT 1").get(accountId) as
+    | { password_hash: string; password_salt: string } | undefined;
+  if (!row) {
+    await scrypt(password, "decoy-salt", 64);
+    return false;
+  }
+  return verifyPassword(password, row.password_hash, row.password_salt);
+}
+
+/** صفّ الحساب كما يحتاجه الربط: الدور والحالة والاسم، بلا كلمة مرور. */
+export function findAccountById(accountId: string): Account | null {
+  const row = openDatabase().prepare("SELECT * FROM accounts WHERE id = ? LIMIT 1").get(accountId) as AccountRow | undefined;
+  return row ? publicAccount(row) : null;
 }
 
 /**
@@ -571,6 +618,8 @@ export async function adminSetPassword(accountId: string, newPassword: unknown, 
   if (!exists) throw Object.assign(new Error('الحساب غير موجود.'), { status: 404 });
 
   const { hash, salt } = await hashPassword(String(newPassword));
+  /* «حسابٌ واحد»: كلمة مرور جديدة تُسقط ربط أبل وقوقل قبل أن تُكتب (فشلٌ مغلق). */
+  revokeIdentityLinksForAccount(accountId);
   db.prepare('UPDATE accounts SET password_hash = ?, password_salt = ?, failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?')
     .run(hash, salt, now(), accountId);
   db.prepare('DELETE FROM sessions WHERE account_id = ?').run(accountId);
@@ -594,6 +643,11 @@ export async function changeOwnPassword(accountId: string, currentPassword: unkn
   if (currentPassword === newPassword) throw Object.assign(new Error('كلمة المرور الجديدة يجب أن تختلف عن الحالية.'), { status: 400 });
 
   const { hash, salt } = await hashPassword(String(newPassword));
+  /*
+   * «حسابٌ واحد»: من يغيّر كلمته لأنه شكّ في اختراق حسابه يتوقّع أن يُغلق كل بابٍ آخر أيضاً،
+   * فيُسقط ربط أبل وقوقل قبل كتابة الكلمة الجديدة (فشلٌ مغلق). يُعاد الربط من صفحة الحسابات.
+   */
+  revokeIdentityLinksForAccount(accountId);
   db.prepare('UPDATE accounts SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?')
     .run(hash, salt, now(), accountId);
   /*

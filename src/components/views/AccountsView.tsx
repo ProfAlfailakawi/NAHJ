@@ -3,6 +3,7 @@ import { Eye, EyeOff, KeyRound, LogOut, ShieldCheck, TriangleAlert, UserPlus, Us
 import { PageHeader } from "../Primitives";
 import { accountsApi, ApiError, authApi, deletionApi, type AccountSummary, type DeletionRequestSummary } from "../../lib/api";
 import { DeleteAccountSection } from "../DeleteAccountSection";
+import { LinkedAccountsSection } from "../LinkedSignIn";
 import { NativePushSection } from "../NativePushSection";
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   /** يظهر داخل غلاف Apple فقط: صفّ «الحساب» الأصلي يفتح هذه الشاشة، فيجد المستخدم الخروج هنا. */
   onSignOut?: () => void;
   signingOut?: boolean;
+  /** «حسابٌ واحد»: نتيجة ربطٍ عاد من أبل أو قوقل للتوّ. */
+  identityNotice?: { message: string; ok: boolean } | null;
 }
 
 /*
@@ -35,8 +38,10 @@ const roleLabel = (role: string, ar: boolean) =>
  * ما تفعله الأنظمة المغلقة: المشرف يُصدر كلمة مرور مؤقتة تظهر مرة واحدة على شاشته،
  * ويسلّمها بقناة يثق بها. الشاشة تقول ذلك صراحةً بدل أن توهم بإرسال لا يحدث.
  */
-export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, isDemo, onSignOut, signingOut }: Props) {
+export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, isDemo, onSignOut, signingOut, identityNotice }: Props) {
   const ar = lang === "ar";
+  /* تغيير كلمة المرور يُسقط ربط أبل وقوقل في الخادم، فيُعاد تحميل قسمه. */
+  const [identityReload, setIdentityReload] = useState(0);
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -115,6 +120,7 @@ export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, is
     try {
       await authApi.changePassword(ownPassword.current, ownPassword.next);
       setOwnPassword({ current: "", next: "" });
+      setIdentityReload(value => value + 1);
       notify(ar ? "تم تغيير كلمة المرور" : "Password changed");
     } catch (error) {
       notify(error instanceof ApiError ? error.message : ar ? "تعذّر التغيير." : "Could not change it.", true);
@@ -151,6 +157,9 @@ export function AccountsView({ lang, currentAccountId, isAdmin, notify, role, is
           </button>
         </form>
       </section>
+
+      {/* «حسابٌ واحد»: ربط أبل أو قوقل للدخول بلمسة. لا يظهر ما لم يُضبط مزوّد في الخادم. */}
+      <LinkedAccountsSection lang={lang} isDemo={Boolean(isDemo)} notice={identityNotice} reloadKey={identityReload} />
 
       {onSignOut && !isDemo && (
         <section className="surface-strong accounts-signout">

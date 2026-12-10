@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { openDatabase } from "./persistence.ts";
 import { verifyPassword, type Account } from "./auth.ts";
+import { revokeIdentityLinksForAccount } from "./identityStore.ts";
 
 /*
  * حذف الحساب من داخل التطبيق (App Store Guideline 5.1.1(v)).
@@ -114,6 +115,8 @@ export async function requestAccountDeletion(account: Account, password: unknown
       `INSERT INTO account_deletion_requests(id, account_id, email, name, role, status, reason, requested_at, due_by)
        VALUES(?, ?, ?, ?, ?, 'PENDING', ?, ?, ?)`,
     ).run(request.id, request.accountId, request.email, request.name, request.role, request.reason, request.requestedAt, request.dueBy);
+    /* «حسابٌ واحد»: طلب الحذف يُسقط ربط أبل وقوقل في المعاملة نفسها (server/identityStore.ts). */
+    revokeIdentityLinksForAccount(account.id);
     db.prepare("UPDATE accounts SET status = 'SUSPENDED', updated_at = ? WHERE id = ?").run(request.requestedAt, account.id);
     db.prepare("DELETE FROM sessions WHERE account_id = ?").run(account.id);
     db.exec("COMMIT");
@@ -160,6 +163,7 @@ export function completeDeletionRequest(requestId: string, processor: Account): 
       ).run(anonymizedEmail, randomBytes(32).toString("hex"), randomBytes(16).toString("hex"), stamp, request.accountId);
       db.prepare("DELETE FROM sessions WHERE account_id = ?").run(request.accountId);
     }
+    revokeIdentityLinksForAccount(request.accountId);
     try { db.prepare("UPDATE partners SET account_id = NULL WHERE account_id = ?").run(request.accountId); } catch { /* جدول المسوّقين غير موجود بعد */ }
     db.prepare("UPDATE account_deletion_requests SET status = 'COMPLETED', processed_at = ?, processed_by = ? WHERE id = ?").run(stamp, processor.email, requestId);
     db.exec("COMMIT");
