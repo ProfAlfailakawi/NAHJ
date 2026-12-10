@@ -21,6 +21,8 @@ final class MainViewController: CAPBridgeViewController {
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
+        // «حسابٌ واحد»: نافذة أبل/قوقل للحسابات المربوطة (iOS 17.4+ فقط؛ ما قبله تُخفي الصفحة الأزرار).
+        if #available(iOS 17.4, *) { IdentitySheetHandler.install(on: webView) }
 
         view.backgroundColor = UIColor(named: "ShellBackground") ?? .systemBackground
         webView.isOpaque = false

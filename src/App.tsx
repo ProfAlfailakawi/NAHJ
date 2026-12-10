@@ -32,6 +32,7 @@ import { PeopleView } from "./components/views/PeopleView";
 import type { PromoteOptions } from "./components/views/SkillsView";
 import { api, apiStrict, ApiError, csrfToken, setApiLang, apiOrNull, authApi, SubscriptionBlockedError, UnauthorizedError, type BillingSnapshot, type Plan } from "./lib/api";
 import { LoginScreen } from "./components/LoginScreen";
+import { useIdentityReturn } from "./components/LinkedSignIn";
 import { OrgSetupView } from "./components/OrgSetupView";
 import { PageHeader } from "./components/Primitives";
 import { APPLE_PLANS_NOTICE, isAppleNativeShell } from "./lib/platform";
@@ -323,6 +324,16 @@ export default function App(){
   },[]);
 
   useEffect(()=>{void refreshDemoConfig();void checkAuth()},[refreshDemoConfig,checkAuth]);
+  /* «حسابٌ واحد»: العودة من أبل أو قوقل — دخولٌ بتذكرة لمرة واحدة، أو تأكيد ربطٍ بجلسة صاحب الحساب. */
+  const [identityNotice,setIdentityNotice]=useState<{message:string;ok:boolean}|null>(null);
+  useIdentityReturn({
+    lang,
+    hasSession:authState==="authenticated"&&!demoActive,
+    ready:authState!=="checking",
+    onSignedIn:async()=>{await checkAuth()},
+    onMessage:(message,error)=>notify(message,error),
+    onLinkResult:(message,ok)=>{setIdentityNotice({message,ok});setSection("accounts");notify(message,!ok)},
+  });
   /* انتهاء الجلسة أثناء العمل (من أي شاشة): نعود إلى بوابة الدخول ونقول السبب. */
   useEffect(()=>{
     const onExpired=()=>{ setAuthState(prev=>prev==="authenticated"?"anonymous":prev); notify(lang==="ar"?"انتهت جلستك. سجّل الدخول من جديد.":"Your session ended. Please sign in again.",true) };
@@ -537,7 +548,7 @@ export default function App(){
     case "control":view=<ControlView lang={lang} governance={governance} paused={paused} pause={autopilot.pause} onPause={()=>setPauseOpen(true)}/>;break;
     case "people":view=<PeopleView lang={lang} canAssign={account?.role==="admin"||account?.role==="owner"||account?.role==="manager"} notify={notify} onChanged={()=>void refreshSkills()} skills={skills} workItems={work}/>;break;
     case "audit":view=<AuditView lang={lang} events={audit}/>;break;
-    case "accounts":view=<AccountsView lang={lang} currentAccountId={account?.id||""} isAdmin={account?.role==="admin"||account?.role==="owner"} notify={notify} role={account?.role} isDemo={demoActive} onSignOut={()=>void signOut()} signingOut={signingOut}/>;break;
+    case "accounts":view=<AccountsView lang={lang} currentAccountId={account?.id||""} isAdmin={account?.role==="admin"||account?.role==="owner"} notify={notify} role={account?.role} isDemo={demoActive} onSignOut={()=>void signOut()} signingOut={signingOut} identityNotice={identityNotice}/>;break;
     case "partners":view=isAppleNativeShell()?applePlansNotice:demoActive?<DemoOwnerPreview lang={lang} kind="partners"/>:<PartnersAdminView lang={lang} notify={notify}/>;break;
     case "partnerPortal":view=<PartnerPortalView lang={lang} notify={notify}/>;break;
     case "sectors":view=<SectorsView lang={lang} isDemo={demoActive} canApply={account?.role==="admin"||account?.role==="owner"} notify={notify} onApplied={()=>void loadAll()}/>;break;

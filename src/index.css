@@ -149,6 +149,53 @@
 .login-card button[type="submit"] svg { width:16px; height:16px; }
 .login-rule { display:block; margin-top:2px; font-size:var(--fs-sm); opacity:.6; }
 
+/* ---- «حسابٌ واحد»: الدخول بحساب أبل أو قوقل المربوط ------------------------------
+ * ألوان الزرّين وعلامتيهما تشترطها إرشادات Sign in with Apple وGoogle Identity، فهي رموز
+ * --idp-* موثّقة في DESIGN.md (القسم ٢) لا لونُ هويةٍ ثانٍ. كل ما عداها من رموز نهج. */
+:root{
+  --idp-apple-bg:#000000;--idp-apple-ink:#ffffff;
+  --idp-google-bg:#ffffff;--idp-google-ink:#1f1f1f;--idp-google-line:#747775;
+}
+:root[data-theme="dark"]{
+  --idp-apple-bg:#ffffff;--idp-apple-ink:#000000;
+  --idp-google-bg:#131314;--idp-google-ink:#e3e3e3;--idp-google-line:#8e918f;
+}
+.idp-signin{display:flex;flex-direction:column;gap:10px}
+.idp-or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:var(--fs-sm)}
+.idp-or::before,.idp-or::after{content:"";flex:1;height:1px;background:var(--line-strong)}
+.idp-signin-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.login-card .idp-button{min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:var(--r-md);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer;transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.login-card .idp-button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.login-card .idp-button--apple{background:var(--idp-apple-bg);color:var(--idp-apple-ink);border:1px solid var(--idp-apple-bg)}
+.login-card .idp-button--google{background:var(--idp-google-bg);color:var(--idp-google-ink);border:1px solid var(--idp-google-line)}
+.login-card .idp-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:var(--shadow-1)}
+.login-card .idp-button:focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.login-card .idp-button:disabled{opacity:.55;cursor:not-allowed}
+.idp-mark{width:18px;height:18px;flex:none}
+.idp-signin-hint{color:var(--muted);font-size:var(--fs-sm);line-height:1.5;text-align:center}
+@media (max-height:760px){.idp-signin-hint{display:none}}
+.idp-section .idp-lead{margin:0 0 12px;color:var(--muted);font-size:var(--fs-sm);line-height:1.7}
+.idp-message{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-md);font-size:var(--fs-sm);line-height:1.6}
+.idp-message.is-ok{background:var(--mint);color:var(--moss-text)}
+.idp-message.is-error{background:var(--rose-soft);color:var(--rose-ink)}
+.idp-muted{margin:0 0 10px;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
+.idp-note{margin:16px 0 0;padding:0 4px;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
+.idp-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.idp-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:color-mix(in srgb,var(--white) 56%,transparent)}
+.idp-row-mark{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:var(--r-sm)}
+.idp-row-mark--apple{background:var(--idp-apple-bg);color:var(--idp-apple-ink)}
+.idp-row-mark--google{background:var(--idp-google-bg);border:1px solid var(--idp-google-line)}
+.idp-row-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.idp-row-text strong{font-size:var(--fs-sm)}
+.idp-row-text small{color:var(--muted);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.accounts-self .idp-action{display:inline-flex;align-items:center;gap:6px;min-height:44px;flex:none;border:1px solid var(--line-strong);background:var(--white)}
+.accounts-self .idp-action svg{width:15px;height:15px}
+.accounts-self .idp-action.is-danger{color:var(--rose-ink);border-color:color-mix(in srgb,var(--rose) 30%,transparent);background:var(--rose-soft)}
+.idp-password{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.idp-password label{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm)}
+.idp-password label svg{width:15px;height:15px}
+@media (max-width:480px){.idp-row{flex-wrap:wrap}.accounts-self .idp-action{margin-inline-start:auto}}
+
 /* Demo environment marker.
  * Amber, not green: the point is that this state is not the institution's real
  * data. The chip sits in the topbar next to the identity, where a viewer's eye

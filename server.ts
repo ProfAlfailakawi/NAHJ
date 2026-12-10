@@ -26,6 +26,8 @@ import { startNotifyWorker, stopNotifyWorker } from "./server/notify.ts";
 import { randomBytes } from "node:crypto";
 import { cspMiddleware, PERMISSIONS_POLICY } from "./server/securityHeaders.ts";
 import { updatingPageRoute } from "./server/updatingPage.ts";
+import { registerIdentityLinkRoutes } from "./server/identityLinks.ts";
+import { identityDeps } from "./server/identityWiring.ts";
 
 /*
  * Express 4 لا يلتقط وعداً مرفوضاً من معالجٍ غير متزامن: يبقى الطلب معلّقاً،
@@ -259,6 +261,13 @@ async function startServer() {
    * المصادقة. تأتي بعد ربط البيئة التجريبية مباشرة، لأن الزائر التجريبي لا يملك حساباً
    * أصلاً — والحارس في routes.ts يمرّره لأن طلبه مقيّد بصندوقه الخاص في الذاكرة.
    */
+  /*
+   * «حسابٌ واحد»: ربط حساب أبل أو قوقل بحسابٍ قائم والدخول به (server/identityLinks.ts).
+   * بعد ربط البيئة التجريبية كي يعرف كل مسارٍ أنه في صندوقٍ فيرفض، وقبل موجّه المصادقة.
+   * مطفأٌ ما لم يُضبط IDENTITY_GOOGLE_CLIENT_ID أو IDENTITY_APPLE_SERVICES_ID: لا زرّ ولا مسار يعمل.
+   */
+  registerIdentityLinkRoutes(app, identityDeps());
+
   app.use("/api/auth", authRouter);
 
   // Mount domain API routes

@@ -4,6 +4,7 @@ import { NahjMark } from "./Brand";
 import { ApiError, authApi } from "../lib/api";
 import { isAppleNativeShell } from "../lib/platform";
 import { ThemePicker } from "./wave/InkToggle";
+import { LinkedSignInButtons } from "./LinkedSignIn";
 
 interface Props {
   lang: "ar" | "en";
@@ -142,6 +143,11 @@ export function LoginScreen({ lang, needsSetup, onAuthenticated, demoEnabled, de
               ? ar ? "إنشاء الحساب والدخول" : "Create account and sign in"
               : ar ? "تسجيل الدخول" : "Sign in"}
         </button>
+
+        {/* «حسابٌ واحد»: لمن ربط حسابه من صفحة الحسابات. مخفيّ ما لم يُضبط مزوّد، وفي قشرتي Android وMac. */}
+        {!needsSetup && (
+          <LinkedSignInButtons lang={lang} disabled={busy} onSignedIn={onAuthenticated} onError={message => setError(message)} />
+        )}
 
         {!needsSetup && marketing && (
           <div className="login-links-row">

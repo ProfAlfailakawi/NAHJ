@@ -17,6 +17,8 @@
 		A848F8562B724461B1ABF89F /* NativeShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B27850A6A44415A89BAC90 /* NativeShell.swift */; };
 		094C5DA6238D45A28FA2BAE7 /* NativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8147B595752BC273B41DD2E1 /* NativeBridge.swift */; };
 		6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2047B674A9A0E164288AD79D /* MainViewController.swift */; };
+		7A1D5E1F0C3B4A9D8E6F2B01 /* IdentitySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D5E1F0C3B4A9D8E6F2B03 /* IdentitySheet.swift */; };
+		7A1D5E1F0C3B4A9D8E6F2B02 /* IdentitySheetLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D5E1F0C3B4A9D8E6F2B04 /* IdentitySheetLogic.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -91,6 +93,8 @@
 		70B27850A6A44415A89BAC90 /* NativeShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeShell.swift; sourceTree = "<group>"; };
 		8147B595752BC273B41DD2E1 /* NativeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeBridge.swift; sourceTree = "<group>"; };
 		2047B674A9A0E164288AD79D /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		7A1D5E1F0C3B4A9D8E6F2B03 /* IdentitySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitySheet.swift; sourceTree = "<group>"; };
+		7A1D5E1F0C3B4A9D8E6F2B04 /* IdentitySheetLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentitySheetLogic.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -178,6 +182,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				2047B674A9A0E164288AD79D /* MainViewController.swift */,
+				7A1D5E1F0C3B4A9D8E6F2B03 /* IdentitySheet.swift */,
 				02EF54D2459FC995898D20A8 /* NetworkWatcher.swift */,
 				70B27850A6A44415A89BAC90 /* NativeShell.swift */,
 				8147B595752BC273B41DD2E1 /* NativeBridge.swift */,
@@ -237,6 +242,7 @@
 				6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */,
 				B1093CF73BF453FB818B900F /* NahjModels.swift */,
 				C0A822D272B7F307A0707F97 /* NahjMoreModels.swift */,
+				7A1D5E1F0C3B4A9D8E6F2B04 /* IdentitySheetLogic.swift */,
 			);
 			path = Logic;
 			sourceTree = "<group>";
@@ -389,6 +395,8 @@
 				A848F8562B724461B1ABF89F /* NativeShell.swift in Sources */,
 				094C5DA6238D45A28FA2BAE7 /* NativeBridge.swift in Sources */,
 				6CA183D59E46AD669B8E7186 /* MainViewController.swift in Sources */,
+				7A1D5E1F0C3B4A9D8E6F2B01 /* IdentitySheet.swift in Sources */,
+				7A1D5E1F0C3B4A9D8E6F2B02 /* IdentitySheetLogic.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				AD72849706D5D5112929EA03 /* KitAPI.swift in Sources */,
@@ -582,7 +590,7 @@
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -609,7 +617,7 @@
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -633,7 +641,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NahjWidgets/NahjWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NahjWidgets/Info.plist;
@@ -661,7 +669,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = NahjWidgets/NahjWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = 55V8UB9X3H;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NahjWidgets/Info.plist;
