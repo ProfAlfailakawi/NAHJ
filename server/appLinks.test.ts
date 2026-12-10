@@ -12,7 +12,7 @@ import type { AddressInfo } from "node:net";
  *   ٢. لا ملفات وهمية: llms.txt نصٌّ حقيقي، وأي ملفٍ غائب 404 لا صفحة التطبيق.
  *   ٣. الأيقونة والـmanifest: نسخٌ مطابقة لأيقونة التطبيق المجمّدة، لا رسم جديد.
  */
-import { appleAppSiteAssociation, APPLE_APP_ID } from "./appLinks.ts";
+import { androidAssetLinks, ANDROID_PACKAGE, appleAppSiteAssociation, APPLE_APP_ID } from "./appLinks.ts";
 import { PERMISSIONS_POLICY } from "./securityHeaders.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -39,6 +39,20 @@ test("النسخة الثابتة في Firebase Hosting مطابقةٌ لملف 
   assert.ok(aasa.headers.some((h: { key: string; value: string }) => h.key === "Content-Type" && h.value === "application/json"));
 });
 
+test("Android App Links: الحزمة والبصمة، والنسخة الثابتة مطابقة، والبيان يفتح /app فقط بتحقّق تلقائي", () => {
+  assert.equal(ANDROID_PACKAGE, "kw.edu.nahj.app");
+  assert.deepEqual(androidAssetLinks[0].relation, ["delegate_permission/common.handle_all_urls"]);
+  const prints = androidAssetLinks[0].target.sha256_cert_fingerprints;
+  assert.equal(prints.length, 2, "مفتاح الرفع ومفتاح توقيع Google Play");
+  for (const fp of prints) assert.match(fp, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  assert.ok(prints.includes("B3:CC:54:8C:71:14:1F:C0:42:A9:B4:B0:76:7E:FC:BB:11:6A:00:9A:7E:2D:8A:33:24:B6:69:C1:78:DB:18:E2"), "مفتاح توقيع Google Play");
+  assert.equal(fs.readFileSync(path.join(root, "public-empty/.well-known/assetlinks.json"), "utf8"), JSON.stringify(androidAssetLinks, null, 2) + "\n");
+  const manifest = fs.readFileSync(path.join(root, "google/android/app/src/main/AndroidManifest.xml"), "utf8");
+  assert.match(manifest, /<intent-filter android:autoVerify="true">/);
+  assert.match(manifest, /android:host="nahj-os\.web\.app"/);
+  assert.deepEqual(manifest.match(/android:path(Prefix|Pattern)?="[^"]*"/g), ['android:path="/app"', 'android:pathPrefix="/app/"']);
+});
+
 test("استحقاق التطبيق يذكر النطاق الحيّ لروابط التطبيق وكلمات المرور", () => {
   const ent = fs.readFileSync(path.join(root, "apple/ios/App/App/App.entitlements"), "utf8");
   assert.match(ent, /com\.apple\.developer\.associated-domains/);
@@ -61,6 +75,10 @@ test("الخادم: الملف JSON بحالة 200، وllms.txt نصّ، وال�
       assert.match(res.headers.get("content-type") || "", /^application\/json/);
       assert.deepEqual(await res.json(), appleAppSiteAssociation);
     }
+    const links = await fetch(`${base}/.well-known/assetlinks.json`);
+    assert.equal(links.status, 200);
+    assert.match(links.headers.get("content-type") || "", /^application\/json/);
+    assert.deepEqual(await links.json(), androidAssetLinks);
     const llms = await fetch(`${base}/llms.txt`);
     assert.equal(llms.status, 200);
     assert.match(llms.headers.get("content-type") || "", /^text\/plain/);

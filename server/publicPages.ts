@@ -4,7 +4,7 @@ import { contactEmail, JOURNEY_CSS, JOURNEY_SCRIPT, page, renderLandingPage, ren
 import { authCookieNames } from "./auth.ts";
 import { listSectors } from "./packs/index.ts";
 import { createLead, LeadError } from "./leads.ts";
-import { appleAppSiteAssociationRoute } from "./appLinks.ts";
+import { androidAssetLinksRoute, appleAppSiteAssociationRoute } from "./appLinks.ts";
 
 /*
  * الصفحة العامة — ما يراه من لم يشترِ بعد.
@@ -434,6 +434,7 @@ publicRouter.get("/sitemap.xml", (_req: Request, res: Response) => {
 
 /* روابط التطبيق: ملفٌ حقيقي بدل الافتراضي الفارغ (server/appLinks.ts). */
 publicRouter.get(["/.well-known/apple-app-site-association", "/apple-app-site-association"], appleAppSiteAssociationRoute);
+publicRouter.get("/.well-known/assetlinks.json", androidAssetLinksRoute);
 
 /*
  * llms.txt — كان يقع على مسار الواجهة فيُعاد HTML التطبيق بحالة 200. ملخّصٌ نصّي لما
