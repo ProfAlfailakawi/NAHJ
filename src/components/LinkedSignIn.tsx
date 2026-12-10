@@ -15,6 +15,7 @@ import {
   fetchIdentityProviders,
   forgetLinkedProvider,
   identitySurface,
+  linkSectionView,
   outcomeOf,
   parseIdentityReturn,
   readLinkedProviders,
@@ -276,12 +277,11 @@ export function LinkedAccountsSection({
   }, [isDemo, load, reloadKey]);
 
   const linkedBy = new Map<IdentityProvider, LinkRow>(links.map((row) => [row.provider, row]));
-  const offered = IDENTITY_PROVIDERS.filter((provider) => switches[provider] || linkedBy.has(provider));
-
-  /* لا مزوّد مضبوطاً ولا ربط قائماً: القسم لا يظهر أصلاً (الميزة مطفأة). */
-  if (!loading && !offered.length && reason !== "admin-excluded") return null;
-
-  const canLink = surface !== "none" && !reason;
+  /* قاعدة المالك: حسابٌ لا يُربط لا يرى واجهة الربط، ولا زرّ «ربط» معطّلاً أبداً. */
+  const view = linkSectionView({ loading, reason, enabled: switches, linked: [...linkedBy.keys()], surface });
+  const shellNote = ar
+    ? "الربط متاح من المتصفح ومن تطبيق نهج المحدَّث على آيفون، والحسابات المربوطة تعمل هناك."
+    : "Linking is available in the browser and the updated iPhone app; linked accounts work there.";
 
   const link = async (provider: IdentityProvider) => {
     if (busy) return;
@@ -323,6 +323,16 @@ export function LinkedAccountsSection({
     }
   };
 
+  if (view.mode === "hidden") return null;
+  if (view.mode === "note") {
+    return (
+      <p className="idp-note" role="note">
+        {view.note === "shell" ? shellNote : identityMessage(view.note, null, lang)}
+      </p>
+    );
+  }
+  const canLink = view.rows.some((row) => row.action === "link");
+
   return (
     <section className="surface-strong accounts-self idp-section" aria-labelledby={`${passwordId}-title`}>
       <h3 id={`${passwordId}-title`} aria-level={2}><Link2 /> {ar ? "الدخول بحساب أبل أو قوقل" : "Sign in with Apple or Google"}</h3>
@@ -336,59 +346,46 @@ export function LinkedAccountsSection({
         <p role={message.ok ? "status" : "alert"} className={`idp-message ${message.ok ? "is-ok" : "is-error"}`}>{message.text}</p>
       )}
 
-      {loading ? (
-        <p className="idp-muted" role="status">{ar ? "جارٍ التحميل…" : "Loading…"}</p>
-      ) : reason && !offered.length ? (
-        <p className="idp-muted">{identityMessage(reason, null, lang)}</p>
-      ) : (
-        <>
-          {reason && <p className="idp-muted">{identityMessage(reason, null, lang)}</p>}
-          <ul className="idp-list">
-            {offered.map((provider) => {
-              const Mark = MARK[provider];
-              const row = linkedBy.get(provider);
-              const name = PROVIDER_NAME[provider][lang];
-              return (
-                <li key={provider} className="idp-row">
-                  <span className={`idp-row-mark idp-row-mark--${provider}`}><Mark /></span>
-                  <span className="idp-row-text">
-                    <strong>{ar ? `حساب ${name}` : name}</strong>
-                    <small>
-                      {row
-                        ? ar
-                          ? `${row.label || "مربوط"} · رُبط في ${formatDate(row.linkedAt, lang)}${row.lastUsedAt ? ` · آخر دخول ${formatDate(row.lastUsedAt, lang)}` : ""}`
-                          : `${row.label || "Linked"} · linked ${formatDate(row.linkedAt, lang)}${row.lastUsedAt ? ` · last used ${formatDate(row.lastUsedAt, lang)}` : ""}`
-                        : ar ? "غير مربوط" : "Not linked"}
-                    </small>
-                  </span>
-                  {row ? (
-                    <button type="button" className="idp-action is-danger" disabled={!!busy} aria-busy={busy === provider} onClick={() => void unlink(provider)}>
-                      <Unlink aria-hidden="true" />
-                      <span>{ar ? "إلغاء الربط" : "Unlink"}</span>
-                    </button>
-                  ) : (
-                    <button type="button" className="idp-action" disabled={!!busy || !canLink || !switches[provider]} aria-busy={busy === provider} onClick={() => void link(provider)}>
-                      <Link2 aria-hidden="true" />
-                      <span>{ar ? "ربط" : "Link"}</span>
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {canLink && needPassword && offered.some((provider) => !linkedBy.has(provider) && switches[provider]) && (
-            <div className="field idp-password">
-              <label htmlFor={passwordId}><KeyRound aria-hidden="true" /> {ar ? "أكّد كلمة مرور نهج للربط" : "Confirm your NAHJ password to link"}</label>
-              <input id={passwordId} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} dir="ltr" />
-            </div>
-          )}
-          {surface === "none" && (
-            <p className="idp-muted">
-              {ar ? "الربط متاح من المتصفح ومن تطبيق نهج المحدَّث على آيفون، والحسابات المربوطة تعمل هناك." : "Linking is available in the browser and the updated iPhone app; linked accounts work there."}
-            </p>
-          )}
-        </>
+      <ul className="idp-list">
+        {view.rows.map(({ provider, action }) => {
+          const Mark = MARK[provider];
+          const row = linkedBy.get(provider);
+          const name = PROVIDER_NAME[provider][lang];
+          return (
+            <li key={provider} className="idp-row">
+              <span className={`idp-row-mark idp-row-mark--${provider}`}><Mark /></span>
+              <span className="idp-row-text">
+                <strong>{ar ? `حساب ${name}` : name}</strong>
+                <small>
+                  {row
+                    ? ar
+                      ? `${row.label || "مربوط"} · رُبط في ${formatDate(row.linkedAt, lang)}${row.lastUsedAt ? ` · آخر دخول ${formatDate(row.lastUsedAt, lang)}` : ""}`
+                      : `${row.label || "Linked"} · linked ${formatDate(row.linkedAt, lang)}${row.lastUsedAt ? ` · last used ${formatDate(row.lastUsedAt, lang)}` : ""}`
+                    : ar ? "غير مربوط" : "Not linked"}
+                </small>
+              </span>
+              {action === "unlink" ? (
+                <button type="button" className="idp-action is-danger" disabled={!!busy} aria-busy={busy === provider} onClick={() => void unlink(provider)}>
+                  <Unlink aria-hidden="true" />
+                  <span>{ar ? "إلغاء الربط" : "Unlink"}</span>
+                </button>
+              ) : (
+                <button type="button" className="idp-action" disabled={!!busy} aria-busy={busy === provider} onClick={() => void link(provider)}>
+                  <Link2 aria-hidden="true" />
+                  <span>{ar ? "ربط" : "Link"}</span>
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {canLink && needPassword && (
+        <div className="field idp-password">
+          <label htmlFor={passwordId}><KeyRound aria-hidden="true" /> {ar ? "أكّد كلمة مرور نهج للربط" : "Confirm your NAHJ password to link"}</label>
+          <input id={passwordId} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} dir="ltr" />
+        </div>
       )}
+      {view.note === "shell" && <p className="idp-muted">{shellNote}</p>}
     </section>
   );
 }

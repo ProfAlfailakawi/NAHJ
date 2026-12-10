@@ -179,6 +179,7 @@
 .idp-message.is-ok{background:var(--mint);color:var(--moss-text)}
 .idp-message.is-error{background:var(--rose-soft);color:var(--rose-ink)}
 .idp-muted{margin:0 0 10px;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
+.idp-note{margin:16px 0 0;padding:0 4px;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
 .idp-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .idp-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:color-mix(in srgb,var(--white) 56%,transparent)}
 .idp-row-mark{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:var(--r-sm)}

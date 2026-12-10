@@ -129,6 +129,37 @@ export const forgetLinkedProvider = (provider: IdentityProvider, storage: Storag
 export const signInButtonsFor = (enabled: Partial<Record<IdentityProvider, boolean>>, linked: readonly IdentityProvider[]) =>
   IDENTITY_PROVIDERS.filter((provider) => enabled[provider] === true && linked.includes(provider));
 
+/* ── ما يُعرض في قسم الربط (قاعدة المالك) ──
+ * حسابٌ لا يُسمح له بالربط (المالك والمشرف، وأي دورٍ يرفضه الخادم، وصندوق العرض) لا يرى واجهة الربط
+ * أصلاً: لا عنوان ولا صفوف ولا ورقة ولا زرّ «ربط» معطّل — جملة واضحة واحدة على الأكثر. وفي كل حال
+ * لا يُعرض زرّ «ربط» معطّل: الصفّ إما بزرٍّ يعمل أو لا يُعرض. */
+export type LinkRowAction = "link" | "unlink";
+export type LinkSectionView =
+  | { mode: "hidden" }
+  | { mode: "note"; note: IdentityOutcome | "shell" }
+  | { mode: "full"; rows: Array<{ provider: IdentityProvider; action: LinkRowAction }>; note: "shell" | null };
+
+export function linkSectionView(input: {
+  loading: boolean;
+  /** سبب رفض الخادم (`admin-excluded`، `demo`، `unavailable`…) أو null إن كان الربط مسموحاً. */
+  reason: IdentityOutcome | null;
+  enabled: Partial<Record<IdentityProvider, boolean>>;
+  linked: readonly IdentityProvider[];
+  surface: IdentitySurface;
+}): LinkSectionView {
+  if (input.loading) return { mode: "hidden" };
+  if (input.reason) return input.reason === "admin-excluded" || input.reason === "demo" ? { mode: "note", note: input.reason } : { mode: "hidden" };
+  const canStart = input.surface !== "none";
+  const rows: Array<{ provider: IdentityProvider; action: LinkRowAction }> = [];
+  for (const provider of IDENTITY_PROVIDERS) {
+    if (input.linked.includes(provider)) rows.push({ provider, action: "unlink" });
+    else if (canStart && input.enabled[provider] === true) rows.push({ provider, action: "link" });
+  }
+  const anyEnabled = IDENTITY_PROVIDERS.some((provider) => input.enabled[provider] === true);
+  if (!rows.length) return !canStart && anyEnabled ? { mode: "note", note: "shell" } : { mode: "hidden" };
+  return { mode: "full", rows, note: !canStart && anyEnabled ? "shell" : null };
+}
+
 export type StoredTicket = { ticket: string; kind: "signin" | "link"; provider: IdentityProvider };
 
 /** تذكرة صفحة العودة: تُقرأ مرة واحدة وتُمحى فوراً. */

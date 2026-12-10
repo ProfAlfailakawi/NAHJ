@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   identitySurface, parseIdentityReturn, takeStoredTicket, createPkcePair,
-  LINKED_PROVIDERS_STORAGE_KEY, readLinkedProviders, setLinkedProviders, rememberLinkedProvider, forgetLinkedProvider, signInButtonsFor,
+  LINKED_PROVIDERS_STORAGE_KEY, readLinkedProviders, setLinkedProviders, rememberLinkedProvider, forgetLinkedProvider, signInButtonsFor, linkSectionView,
 } from "../src/lib/linkedSignInClient.ts";
 import { IDENTITY_TICKET_STORAGE_KEY } from "../src/lib/linkedSignIn.ts";
 import { createHash } from "node:crypto";
@@ -92,4 +92,38 @@ test("device flag holds provider names only — never an id, email, sub or token
   assert.deepEqual(readLinkedProviders(storage), ["google"], "tampered values are ignored on read");
   storage.map.set(LINKED_PROVIDERS_STORAGE_KEY, "{broken");
   assert.deepEqual(readLinkedProviders(storage), []);
+});
+
+/* قاعدة المالك: حسابٌ لا يُسمح له بالربط لا يرى واجهة الربط، ولا يظهر زرّ «ربط» معطّل أبداً. */
+test("link section: refused accounts (owner/admin, demo) get one sentence at most — no heading, rows, sheet or Link button", () => {
+  for (const reason of ["admin-excluded", "demo"] as const) {
+    const view = linkSectionView({ loading: false, reason, enabled: bothOn, linked: [], surface: "web" });
+    assert.deepEqual(view, { mode: "note", note: reason });
+    assert.equal("rows" in view, false);
+  }
+  for (const reason of ["unavailable", "session-ended", "failed"] as const) {
+    assert.deepEqual(linkSectionView({ loading: false, reason, enabled: bothOn, linked: [], surface: "web" }), { mode: "hidden" });
+  }
+  assert.deepEqual(linkSectionView({ loading: true, reason: null, enabled: bothOn, linked: [], surface: "web" }), { mode: "hidden" }, "no flash while loading");
+});
+
+test("link section: allowed accounts get only working buttons — never a disabled «ربط»", () => {
+  assert.deepEqual(linkSectionView({ loading: false, reason: null, enabled: bothOn, linked: ["google"], surface: "web" }), {
+    mode: "full", rows: [{ provider: "apple", action: "link" }, { provider: "google", action: "unlink" }], note: null,
+  });
+  assert.deepEqual(linkSectionView({ loading: false, reason: null, enabled: { apple: false, google: true }, linked: [], surface: "ios-sheet" }), {
+    mode: "full", rows: [{ provider: "google", action: "link" }], note: null,
+  }, "a provider the server disables gets no row");
+  /* Android / Mac: no Link rows at all; existing links can still be removed. */
+  assert.deepEqual(linkSectionView({ loading: false, reason: null, enabled: bothOn, linked: [], surface: "none" }), { mode: "note", note: "shell" });
+  assert.deepEqual(linkSectionView({ loading: false, reason: null, enabled: bothOn, linked: ["apple"], surface: "none" }), {
+    mode: "full", rows: [{ provider: "apple", action: "unlink" }], note: "shell",
+  });
+  assert.deepEqual(linkSectionView({ loading: false, reason: null, enabled: {}, linked: [], surface: "web" }), { mode: "hidden" }, "feature off");
+  for (const surface of ["web", "ios-sheet", "none"] as const) {
+    for (const linked of [[], ["apple"], ["apple", "google"]] as const) {
+      const view = linkSectionView({ loading: false, reason: null, enabled: bothOn, linked, surface });
+      if (view.mode === "full") for (const row of view.rows) assert.ok(row.action === "unlink" || surface !== "none", "no Link row where it cannot start");
+    }
+  }
 });
