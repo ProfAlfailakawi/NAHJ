@@ -196,24 +196,24 @@ async function publishNow(approvals: LiveApproval[], nowMs: number, options: Pub
   const database = store();
   const roles = activeRoles();
   const rows = database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk FROM live_activity_tokens").all() as Row[];
-  for (const row of rows) {
+  await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
-    if (!role || !APPROVER_ROLES.has(role) || !(nowMs - Date.parse(row.created_at) < LIVE_MAX_AGE_MS)) { removeLiveToken(row.token); continue; }
+    if (!role || !APPROVER_ROLES.has(role) || !(nowMs - Date.parse(row.created_at) < LIVE_MAX_AGE_MS)) { removeLiveToken(row.token); return; }
     const arabic = row.arabic === 1;
     const state = liveStateFor(approvals, arabic, nowMs, role);
     const signature = state ? JSON.stringify(state) : "end";
     const changed = row.last !== signature;
-    if (state && !changed && nowMs - row.pushed_at < LIVE_BEAT_MS) { result.live += 1; continue; }
+    if (state && !changed && nowMs - row.pushed_at < LIVE_BEAT_MS) { result.live += 1; return; }
     /* 10 للمهمّ وحده: طلبٌ زاد أو خطورةٌ ارتفعت أو انتهى كل شيء. الباقي 5 (لا يستهلك ميزانية Apple). */
     const urgent = !options.quiet && changed && (!state || row.pending === null || state.pending > row.pending || state.risk > (row.risk ?? 0));
     const answer = await sender.sendLiveActivity(row.token, livePayload(state, arabic, nowMs), { priority: urgent ? 10 : 5, ...(state ? {} : { ttlSeconds: 3600 }) });
-    if (answer.gone || (answer.ok && !state)) { removeLiveToken(row.token); if (answer.ok) result.ended += 1; continue; }
+    if (answer.gone || (answer.ok && !state)) { removeLiveToken(row.token); if (answer.ok) result.ended += 1; return; }
     result.live += 1;
-    if (!answer.ok) { result.failed += 1; continue; }
+    if (!answer.ok) { result.failed += 1; return; }
     result.updated += 1;
     database.prepare("UPDATE live_activity_tokens SET last = ?, pushed_at = ?, pending = ?, risk = ? WHERE token = ?")
       .run(signature, nowMs, state!.pending, state!.risk, row.token);
-  }
+  }));
   if (options.opened?.length) await startNow(approvals, nowMs, options.opened, roles, result);
   return result;
 }
@@ -225,22 +225,22 @@ async function startNow(approvals: LiveApproval[], nowMs: number, opened: string
   database.prepare("DELETE FROM live_start_tokens WHERE updated_at < ?").run(nowMs - START_FRESH_MS);
   const rows = database.prepare("SELECT token, account_id, arabic, device_id, started_at FROM live_start_tokens")
     .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number }>;
-  for (const row of rows) {
+  await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
-    if (!role || !urgent.some(a => canDecide(role, a.requiredRole)) || nowMs - row.started_at < LIVE_ACTIVE_MS) continue;
+    if (!role || !urgent.some(a => canDecide(role, a.requiredRole)) || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
     const running = database.prepare("SELECT 1 FROM live_activity_tokens WHERE account_id = ? AND device_id = ? AND created_at > ?")
       .get(row.account_id, row.device_id, new Date(nowMs - LIVE_ACTIVE_MS).toISOString());
-    if (running) continue;
+    if (running) return;
     const state = liveStateFor(approvals, row.arabic === 1, nowMs, role);
-    if (!state) continue;
+    if (!state) return;
     const alerted = database.prepare("SELECT 1 FROM push_devices WHERE account_id = ?").get(row.account_id);
     /* يُحجز قبل الإرسال فلا يتكرّر مع طلبٍ متزامن؛ ويُفكّ إن لم يخرج. */
     database.prepare("UPDATE live_start_tokens SET started_at = ? WHERE token = ?").run(nowMs, row.token);
     const answer = await sender.sendLiveActivity(row.token, startPayload(state, !alerted, nowMs), { priority: 10, ttlSeconds: 3600 });
-    if (answer.ok) { result.started += 1; result.live += 1; continue; }
+    if (answer.ok) { result.started += 1; result.live += 1; return; }
     if (answer.gone) removeStartToken(row.token);
     else { result.failed += 1; database.prepare("UPDATE live_start_tokens SET started_at = 0 WHERE token = ?").run(row.token); }
-  }
+  }));
 }
 
 /* واحدٌ في كل مرة (خادمٌ واحد: max-instances=1)، فلا تتكرّر دفعةٌ بين طلبين متزامنين. */

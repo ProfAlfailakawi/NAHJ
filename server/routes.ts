@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router, Request, Response, NextFunction } from "express";
-import { db, DemoSandbox, requestAccount } from "./db.ts";
+import { db, DemoSandbox, persistence, requestAccount } from "./db.ts";
 import { setupSectorCodes } from "./packs/cleanStart.ts";
 import { LeadError, listLeads, setLeadStatus } from "./leads.ts";
 import { PolicyEngine } from "./engine/policyEngine.ts";
@@ -34,7 +34,7 @@ import { normalizeManualOptions, renderManualHtml, signManual, verifyManual } fr
 import { SECTOR_COMPLIANCE_PRESETS } from "./engine/policyEngine.ts";
 import { flushNotifications, listNotifications, notifyEmergencyPause, notifyStatus } from "./notify.ts";
 import { incrementUsage, maxAutonomyLevel } from "./billing.ts";
-import { pushApprovalRequested, pushRouter } from "./nativePush.ts";
+import { pushRouter } from "./nativePush.ts";
 import { liveChanged } from "./liveApprovals.ts";
 import { openInvoiceApproval } from "./invoiceApproval.ts";
 import { blockIfOverLimit, countMonthly, evaluate, noteUsage, recordBlock } from "./entitlements.ts";
@@ -1411,6 +1411,16 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
       message: "هذا الطلب تشترط سياسته اعتماد مشرف المؤسسة — لا يكفي دور «مدير».",
     });
   }
+  /*
+   * طلبٌ رفعه حسابٌ عبر أداة MCP لا يعتمده الحساب نفسه (فصل المهام). المالك وحده يستثنى — مؤسسة بمالكٍ واحد
+   * لا بدّ أن تعمل — ويُسجَّل ذلك.
+   */
+  if ((appr.payload as Record<string, unknown>)?.channel === "mcp" && appr.requestedBy && appr.requestedBy === req.account?.id) {
+    if (req.account?.role !== "owner") {
+      return res.status(403).json({ success: false, code: "SELF_APPROVAL", message: "لا يعتمد الحسابُ طلباً رفعه هو؛ يعتمده معتمِدٌ آخر." });
+    }
+    console.warn(`[NAHJ] self-approval by owner: ${appr.id}`);
+  }
   /* قرارٌ واحد لكل طلب: إعادة الاعتماد كانت تُعيد تنفيذ الإجراء على النظام الخارجي. */
   if (appr.status !== "pending") {
     return res.status(409).json({ success: false, message: "حُسم هذا الطلب من قبل." });
@@ -1438,6 +1448,7 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
   appr.decisionReason = reason;
   appr.decisionRecord = { ...record, decision, reason, decidedBy: currentUser.name, decidedAtIso: new Date().toISOString() };
   /* بطاقة شاشة القفل تتبع القرار: عددٌ أقلّ، أو تُنهى إن لم يبقَ طلب. داخل الطلب (لا معالج بعده). */
+  persistence.flush();
   if (!db.isDemo) await liveChanged(db.approvalRequests);
 
   // If approved, trigger action execution with idempotency & post-verification!

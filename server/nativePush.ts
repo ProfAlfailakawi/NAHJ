@@ -103,11 +103,12 @@ export async function pushToAccounts(accountIds: string[], message: PushMessage)
   const tokens = [...new Set(devicesFor([...new Set(accountIds)]))];
   let sent = 0;
   let dropped = 0;
-  for (const token of tokens) {
+  /* معاً: فشلُ جهازٍ لا يؤخّر غيره ولا يُسقط الباقين. */
+  await Promise.allSettled(tokens.map(async token => {
     const result = await sender.send(token, message, message.tag ? { collapseId: message.tag } : {});
     if (result.ok) sent += 1;
     else if (result.gone) dropped += removeDevice(token);
-  }
+  }));
   return { sent, dropped };
 }
 

@@ -59,6 +59,8 @@ const approval = (id: string, over: Record<string, unknown> = {}) => ({
 
 const manager = await createAccount({ email: "mgr@live.test", name: "مدير", password: pw(), role: "manager" });
 const admin = await createAccount({ email: "adm@live.test", name: "مشرف", password: pw(), role: "admin" });
+const manager2 = await createAccount({ email: "mgr2@live.test", name: "مدير ثانٍ", password: pw(), role: "manager" });
+const owner = await createAccount({ email: "own@live.test", name: "مالك", password: pw(), role: "owner" });
 const operator = await createAccount({ email: "op@live.test", name: "موظف", password: pw(), role: "operator" });
 const clearTokens = () => { for (const c of "cdefab0123456789") { live.removeLiveToken(hex(c)); live.removeStartToken(hex(c)); } };
 
@@ -251,6 +253,7 @@ test("a gated MCP invoice opens one real request, notifies who decides, and is s
   try {
     const asOperator = await session("op@live.test");
     const asManager = await session("mgr@live.test");
+    const asOwner = await session("own@live.test");
     const student = `طالب ${randomBytes(3).toString("hex")}`;
     const invoice = (extra: Record<string, unknown> = {}) => asOperator("/mcp/tools/call", { name: "knet_create_invoice", arguments: { studentName: student, amountKwd: 640, ...extra } });
 
@@ -285,6 +288,18 @@ test("a gated MCP invoice opens one real request, notifies who decides, and is s
     assert.ok(issued.paymentUrl);
     assert.equal((await invoice({ approvalToken: id })).json.execution.result.status, "PAUSED_PENDING_APPROVAL", "single use");
     assert.equal(db.approvalRequests.filter(a => a.status === "pending" && a.payload?.channel === "mcp").length, 0, "a refused token opens nothing");
+
+    /* فصل المهام والاسم الفارغ وعزل الطالبين. */
+    const call = (who: typeof asOperator, args: Record<string, unknown>) => who("/mcp/tools/call", { name: "knet_create_invoice", arguments: args });
+    assert.equal((await call(asOperator, { studentName: " ", amountKwd: 700 })).json.execution.result.approvalRequestId, undefined, "a blank name opens nothing");
+    const mine = (await call(asManager, { studentName: `${student} ب`, amountKwd: 700 })).json.execution.result.approvalRequestId;
+    const theirs = (await call(asOperator, { studentName: `${student} ب`, amountKwd: 700 })).json.execution.result.approvalRequestId;
+    assert.ok(mine && theirs && mine !== theirs, "the same invoice by another account is its own request");
+    assert.equal((await asManager(`/approvals/${mine}/decide`, { decision: "approved", comments: "أوافق على طلبي" })).status, 403, "no self-approval");
+    assert.equal((await asOwner(`/approvals/${mine}/decide`, { decision: "approved", comments: "المالك الوحيد" })).status, 200);
+    const ownerOwn = (await call(asOwner, { studentName: `${student} ج`, amountKwd: 800 })).json.execution.result.approvalRequestId;
+    assert.equal((await asOwner(`/approvals/${ownerOwn}/decide`, { decision: "approved", comments: "المالك الوحيد" })).status, 200, "a sole owner can still approve their own");
+    assert.match(db.approvalRequests.find(a => a.id === mine)!.id, /^appr_mcp_[0-9a-f-]{36}$/);
   } finally {
     server.close();
   }
