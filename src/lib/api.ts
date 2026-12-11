@@ -17,6 +17,27 @@ export function csrfToken(): string {
   return match ? decodeURIComponent(match.slice(1).join("=")) : "";
 }
 
+/**
+ * يُبقي رمز CSRF في كوكي مقروءة من الصفحة حتى حين يحذف الوسيط (Firebase Hosting) ترويسة Set-Cookie
+ * للكوكيات عدا `__session`. الرمز يصل في جسم ردّ الدخول؛ والكوكي التي يضعها الخادم تبقى المرجع
+ * (لا تُستبدل إن وُجدت)، والخادم يقارن الترويسة بما خزّنه مع الجلسة كما كان، فلا يتغيّر فحص CSRF.
+ */
+export function adoptCsrfToken(token: unknown, expiresAt?: unknown): void {
+  if (typeof token !== "string" || !token || typeof document === "undefined") return;
+  if (csrfToken() === token) return;
+  const until = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN;
+  const maxAge = Number.isFinite(until) ? Math.max(1, Math.floor((until - Date.now()) / 1000)) : 8 * 60 * 60;
+  const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `nahj_csrf=${encodeURIComponent(token)}; Path=/; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+}
+
+/** الخروج: لا يبقى رمز جلسةٍ انتهت. */
+export function forgetCsrfToken(): void {
+  if (typeof document === "undefined") return;
+  const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `nahj_csrf=; Path=/; SameSite=Strict; Max-Age=0${secure}`;
+}
+
 /* لغة الواجهة الحالية — تُرسَل مع كل طلب ليولّد صندوق العرض نصوص تاريخه بها. */
 let uiLang: "ar" | "en" = "ar";
 export const setApiLang = (lang: "ar" | "en") => { uiLang = lang; };
@@ -52,6 +73,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     payload = await response.json();
   } catch {
     payload = null;
+  }
+  if (response.ok && ["/auth/login", "/auth/setup"].includes(path)) {
+    const issued = payload as { csrfToken?: unknown; expiresAt?: unknown } | null;
+    adoptCsrfToken(issued?.csrfToken, issued?.expiresAt);
   }
 
   if (!response.ok) {
@@ -153,7 +178,7 @@ export const authApi = {
     api<{ account: { id: string; email: string; name: string; role: string }; csrfToken: string }>(
       "/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }
     ),
-  logout: () => api<void>("/auth/logout", { method: "POST" }),
+  logout: async () => { await api<void>("/auth/logout", { method: "POST" }); forgetCsrfToken(); },
   changePassword: (currentPassword: string, newPassword: string) =>
     api<{ ok: boolean }>("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) }),
 };

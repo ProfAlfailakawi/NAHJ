@@ -21,6 +21,24 @@ const scrypt = promisify(scryptCallback) as (password: string, salt: string, key
 
 const SESSION_COOKIE = "nahj_session";
 const CSRF_COOKIE = "nahj_csrf";
+/*
+ * نسخةٌ ثانية من كعكة الجلسة باسم `__session`.
+ *
+ * Firebase Hosting (nahj-os.web.app → Cloud Run) يمرّر هذه الكعكة وحدها إلى الخادم ويحذف ما سواها،
+ * فلا يصل `nahj_session` أبداً عبره. الاسمان يحملان القيمة نفسها بالسمات نفسها؛ القراءة تقبل أيّهما.
+ * `__session` تحمل أيضاً معرّف صندوق العرض التجريبي (`demo_…`، انظر server.ts): قيمةٌ بهذه البادئة
+ * ليست جلسةً حقيقية أبداً، ولا تُمحى بخروجٍ حقيقي، ورمز جلسةٍ حقيقي لا يبدأ بها (انظر newSessionToken).
+ */
+const SESSION_COOKIE_HOSTING = "__session";
+const DEMO_VALUE_PREFIX = "demo_";
+
+/** رمز جلسة عشوائي لا يبدأ ببادئة العرض التجريبي، فلا يلتبس بكعكة الصندوق في `__session`. */
+function newSessionToken(): string {
+  for (;;) {
+    const token = randomBytes(32).toString("base64url");
+    if (!token.startsWith(DEMO_VALUE_PREFIX)) return token;
+  }
+}
 const SESSION_HOURS = 8;
 const MAX_FAILED_LOGINS = 8;
 const LOCKOUT_MINUTES = 15;
@@ -280,7 +298,7 @@ export async function login(email: unknown, password: unknown): Promise<LoginRes
   }
   db.prepare("UPDATE accounts SET failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?").run(now(), row.id);
 
-  const sessionToken = randomBytes(32).toString("base64url");
+  const sessionToken = newSessionToken();
   const csrfToken = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60_000).toISOString();
   db.prepare("INSERT INTO sessions(token_hash, account_id, csrf_hash, expires_at, created_at) VALUES(?, ?, ?, ?, ?)")
@@ -350,7 +368,9 @@ function cookieSecureSuffix(req: Request): string {
 export function setSessionCookies(req: Request, res: Response, sessionToken: string, csrfToken: string) {
   const secure = cookieSecureSuffix(req);
   const maxAge = SESSION_HOURS * 60 * 60;
-  res.append("Set-Cookie", `${SESSION_COOKIE}=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`);
+  const sessionAttrs = `Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+  res.append("Set-Cookie", `${SESSION_COOKIE}=${encodeURIComponent(sessionToken)}; ${sessionAttrs}`);
+  res.append("Set-Cookie", `${SESSION_COOKIE_HOSTING}=${encodeURIComponent(sessionToken)}; ${sessionAttrs}`);
   // رمز CSRF يجب أن يقرأه العميل ليعيده في ترويسة، فهو عمداً ليس HttpOnly.
   res.append("Set-Cookie", `${CSRF_COOKIE}=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Strict; Max-Age=${maxAge}${secure}`);
 }
@@ -358,14 +378,35 @@ export function setSessionCookies(req: Request, res: Response, sessionToken: str
 export function clearSessionCookies(req: Request, res: Response) {
   const secure = cookieSecureSuffix(req);
   res.append("Set-Cookie", `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`);
+  /* `__session` قد تحمل صندوق عرضٍ تجريبياً (تنتهي مدته وحده): لا يمحوه خروجٌ حقيقي. */
+  if (!String(readCookie(req, SESSION_COOKIE_HOSTING) || "").startsWith(DEMO_VALUE_PREFIX)) {
+    res.append("Set-Cookie", `${SESSION_COOKIE_HOSTING}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`);
+  }
   res.append("Set-Cookie", `${CSRF_COOKIE}=; Path=/; SameSite=Strict; Max-Age=0${secure}`);
 }
 
 type SessionRow = { account_id: string; csrf_hash: string; expires_at: string; created_at: string };
 
+/** رموز الجلسة التي يحملها الطلب: `nahj_session` أولاً ثم `__session` (إلا قيمة صندوق العرض). */
+export function sessionTokenCandidates(req: Request): string[] {
+  const out: string[] = [];
+  for (const name of [SESSION_COOKIE, SESSION_COOKIE_HOSTING]) {
+    const value = readCookie(req, name);
+    if (!value || value.startsWith(DEMO_VALUE_PREFIX) || out.includes(value)) continue;
+    out.push(value);
+  }
+  return out;
+}
+
 export function resolveSession(req: Request) {
-  const token = readCookie(req, SESSION_COOKIE);
-  if (!token) return undefined;
+  for (const token of sessionTokenCandidates(req)) {
+    const found = resolveSessionToken(token);
+    if (found) return { ...found, token };
+  }
+  return undefined;
+}
+
+function resolveSessionToken(token: string) {
   const db = openDatabase();
   const session = db.prepare("SELECT account_id, csrf_hash, expires_at, created_at FROM sessions WHERE token_hash = ? LIMIT 1")
     .get(sha256(token)) as SessionRow | undefined;
@@ -401,7 +442,7 @@ export function issueLinkedSession(accountId: string): LoginResult {
   if (row.locked_until && row.locked_until > now()) {
     throw Object.assign(new Error("الحساب مقفل مؤقتاً بعد محاولات فاشلة متتالية. حاول لاحقاً."), { status: 429, code: "locked" });
   }
-  const sessionToken = randomBytes(32).toString("base64url");
+  const sessionToken = newSessionToken();
   const csrfToken = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60_000).toISOString();
   db.prepare("INSERT INTO sessions(token_hash, account_id, csrf_hash, expires_at, created_at) VALUES(?, ?, ?, ?, ?)")
@@ -770,4 +811,4 @@ export function ensureOwnerAccount(): Account | null {
   return { id: candidate.id, email: candidate.email, name: candidate.name, role: "owner", status: candidate.status };
 }
 
-export const authCookieNames = { session: SESSION_COOKIE, csrf: CSRF_COOKIE };
+export const authCookieNames = { session: SESSION_COOKIE, sessionHosting: SESSION_COOKIE_HOSTING, csrf: CSRF_COOKIE };

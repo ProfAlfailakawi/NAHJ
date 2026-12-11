@@ -74,7 +74,7 @@ final class NahjLiveNotice {
     static synchronized boolean refresh(Context context) {
         try {
             String cookie = CookieManager.getInstance().getCookie("https://" + MainActivity.APP_LINK_HOST);
-            if (cookie == null || !cookie.contains("nahj_session=")) { forget(context); return false; }
+            if (!hasSessionCookie(cookie)) { forget(context); return false; }
             HttpURLConnection connection = (HttpURLConnection) new URL("https://" + MainActivity.APP_LINK_HOST + "/api/push/live-state").openConnection();
             try {
                 connection.setConnectTimeout(15000);
@@ -97,6 +97,17 @@ final class NahjLiveNotice {
             Log.w(TAG, "refresh failed: " + error);
             return false;
         }
+    }
+
+    /** The session travels as nahj_session, or as __session when a host forwards only that name (a demo box is not a session). */
+    static boolean hasSessionCookie(String cookie) {
+        if (cookie == null) return false;
+        for (String part : cookie.split(";")) {
+            String p = part.trim();
+            if (p.startsWith("nahj_session=") && p.length() > "nahj_session=".length()) return true;
+            if (p.startsWith("__session=") && p.length() > "__session=".length() && !p.startsWith("__session=demo_")) return true;
+        }
+        return false;
     }
 
     private static void forget(Context context) {

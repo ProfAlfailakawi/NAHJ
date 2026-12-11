@@ -18,7 +18,7 @@ import {
   type IdentityOutcome,
   type IdentityProvider,
 } from "./linkedSignIn";
-import { csrfToken } from "./api";
+import { adoptCsrfToken, csrfToken } from "./api";
 
 export type IdentitySurface = "web" | "ios-sheet" | "none";
 
@@ -213,6 +213,7 @@ async function call(method: string, path: string, body?: unknown): Promise<Ident
     });
     let data: any = {};
     try { data = await res.json(); } catch { data = {}; }
+    if (res.ok && data && typeof data.csrfToken === "string") adoptCsrfToken(data.csrfToken, data.expiresAt);
     const retryAfter = Number(res.headers.get("retry-after") || 0);
     return { ok: res.ok, status: res.status, data, ...(retryAfter > 0 ? { retryAfter } : {}) };
   } catch {

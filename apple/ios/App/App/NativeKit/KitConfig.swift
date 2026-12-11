@@ -24,6 +24,11 @@ struct KitConfig {
     var loginPath = "/api/auth/login"
     var logoutPath = "/api/auth/logout"
     var sessionCookieName = "session_id"
+    /// Other names the same session may travel under (a host that forwards only one cookie name to the server).
+    var sessionCookieAliases: [String] = []
+    func isSessionCookie(_ name: String, value: String = "") -> Bool {
+        name == sessionCookieName || (sessionCookieAliases.contains(name) && !value.hasPrefix("demo_"))
+    }
 
     /// The language of the kit's own words (errors, empty and loading states). The app sets it from the page's language;
     /// Arabic until it says otherwise.

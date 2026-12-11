@@ -257,7 +257,8 @@ async function startServer() {
   app.post("/api/demo/exit", (req, res) => {
     const sessionId = readDemoCookie(req);
     if (sessionId) DemoSandbox.destroy(sessionId);
-    setDemoCookie(req, res, "");
+    /* `__session` يحمل أيضاً نسخة الجلسة الحقيقية: لا يُمحى إلا إن كان صندوق عرض. */
+    if (!sessionId || sessionId.startsWith("demo_")) setDemoCookie(req, res, "");
     res.json({ ok: true });
   });
 
