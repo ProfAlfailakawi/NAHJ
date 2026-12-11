@@ -15,7 +15,8 @@ SITE=https://nahj-os.web.app
 SA_NAME=nahj-live-trigger
 SA="$SA_NAME@$PROJECT.iam.gserviceaccount.com"
 # Always this account, per call: the machine's active account is not changed.
-g() { gcloud "$@" --project="$PROJECT" --account="${NAHJ_GCLOUD_ACCOUNT:-volcanokw@gmail.com}"; }
+ACCOUNT="${NAHJ_GCLOUD_ACCOUNT:-volcanokw@gmail.com}"
+g() { gcloud "$@" --project="$PROJECT" --account="$ACCOUNT"; }
 
 CURRENT="$(g run services describe "$SERVICE" --region="$REGION" --format=json)"
 RUNTIME_SA="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["spec"]["template"]["spec"]["serviceAccountName"])' <<<"$CURRENT")"
@@ -54,7 +55,9 @@ import json, sys
 env = {e["name"]: e.get("value") for c in json.load(sys.stdin)["spec"]["template"]["spec"]["containers"] if c.get("name") == sys.argv[1] for e in c.get("env", [])}
 sys.exit(0 if all(env.get(k) == v for k, v in (a.split("=", 1) for a in sys.argv[2:])) else 1)
 ' "$CONTAINER" "${WANTED[@]}" <<<"$CURRENT"; then
-  g run services update "$SERVICE" --region="$REGION" --container="$CONTAINER" \
+  # gcloud rejects global flags (--project, --account, --quiet) after --container, so they come first here.
+  gcloud run services update "$SERVICE" --project="$PROJECT" --account="$ACCOUNT" --quiet \
+    --region="$REGION" --container="$CONTAINER" \
     --update-env-vars="^;^$(IFS=';'; echo "${WANTED[*]}")"
 fi
 echo "Done. Undo with: gcloud tasks queues delete $QUEUE; gcloud iam service-accounts delete $SA; gcloud run services update $SERVICE --remove-env-vars=LIVE_HEARTBEAT_QUEUE,LIVE_HEARTBEAT_URL,LIVE_TRIGGER_SA,LIVE_EVENTS_HOSTS"
