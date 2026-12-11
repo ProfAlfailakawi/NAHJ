@@ -20,7 +20,7 @@ export function csrfToken(): string {
 /**
  * يُبقي رمز CSRF في كوكي مقروءة من الصفحة حتى حين يحذف الوسيط (Firebase Hosting) ترويسة Set-Cookie
  * للكوكيات عدا `__session`. الرمز يصل في جسم ردّ الدخول؛ والكوكي التي يضعها الخادم تبقى المرجع
- * (لا تُستبدل إن وُجدت)، والخادم يقارن الترويسة بما خزّنه مع الجلسة كما كان، فلا يتغيّر فحص CSRF.
+ * (تُستبدل فقط إن اختلفت عن الرمز المُصدَر الآن؛ المُصدَر هو الصالح)، والخادم يقارن الترويسة بما خزّنه مع الجلسة كما كان، فلا يتغيّر فحص CSRF.
  */
 export function adoptCsrfToken(token: unknown, expiresAt?: unknown): void {
   if (typeof token !== "string" || !token || typeof document === "undefined") return;
@@ -86,6 +86,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
      * الزرّ معطّل، بينما الحلّ الوحيد أن يدخل من جديد.
      */
     if (response.status === 401 && typeof window !== "undefined" && !["/auth/login", "/auth/setup", "/auth/status", "/auth/me"].includes(path)) {
+      forgetCsrfToken();
       window.dispatchEvent(new Event("nahj:session-expired"));
     }
     /* رسالة الخادم العربية إن وُجدت (message أو error)، وإلا جملة عربية بدل نصٍّ تقني إنجليزي. */
@@ -190,9 +191,12 @@ export interface DeletionRequestSummary {
 
 /** حذف الحساب (Guideline 5.1.1(v)): الطلب لكل حساب، والقائمة والتنفيذ للمشرف. */
 export const deletionApi = {
-  request: (password: string, reason: string) =>
-    api<{ ok: boolean; requestId: string; dueBy: string; signedOut: boolean }>(
-      "/auth/account/deletion-request", { method: "POST", body: JSON.stringify({ password, reason, confirm: true }) }),
+  request: async (password: string, reason: string) => {
+    const result = await api<{ ok: boolean; requestId: string; dueBy: string; signedOut: boolean }>(
+      "/auth/account/deletion-request", { method: "POST", body: JSON.stringify({ password, reason, confirm: true }) });
+    if (result?.signedOut) forgetCsrfToken();
+    return result;
+  },
   list: () => api<{ requests: DeletionRequestSummary[]; slaDays: number }>("/auth/deletion-requests"),
   complete: (id: string) =>
     api<{ request: DeletionRequestSummary }>(`/auth/deletion-requests/${encodeURIComponent(id)}/complete`, { method: "POST", body: "{}" }),
