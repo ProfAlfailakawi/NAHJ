@@ -260,7 +260,8 @@
 .river-boat.at-gate{box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 35%,transparent)}
 .river-boat.selected{background:var(--ink-bg);color:#fff;border-color:var(--ink-bg)}
 .river-more,.river-empty{font-size:var(--fs-xs);font-weight:700;color:var(--muted);position:relative;z-index:1}
-@media (pointer:coarse){.content-stage .river-boat{min-height:40px}}
+.content-stage .river-more{min-width:44px;min-height:32px;margin-inline-start:auto;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:color-mix(in srgb,var(--white) 70%,transparent);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+@media (pointer:coarse){.content-stage .river-boat,.content-stage .river-more{min-height:40px}}
 
 /* ---------- 7. عقل نهج بجوار المحادثة ---------- */
 .chat-brain{width:100%;display:grid;gap:9px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);text-align:start}
@@ -284,14 +285,13 @@
 .cb-active b{color:var(--ink)}
 .cb-gate{position:relative;display:grid;grid-template-columns:10px 1fr 10px;align-items:end;gap:0;height:58px;padding-top:6px}
 .cb-post{width:10px;height:38px;border-radius:3px;background:var(--ink-2);align-self:end}
-.cb-arm{height:9px;margin-bottom:22px;border-radius:5px;background:repeating-linear-gradient(90deg,var(--amber) 0 16px,var(--white) 16px 26px);transform-origin:right center;transition:transform .6s var(--ease),filter .4s}
-[dir="ltr"] .cb-arm{transform-origin:left center}
-.cb-gate.g-idle .cb-arm{transform:rotate(-70deg);filter:grayscale(1) opacity(.45)}
-[dir="ltr"] .cb-gate.g-idle .cb-arm{transform:rotate(70deg)}
-.cb-gate.g-open .cb-arm{transform:rotate(-70deg);background:repeating-linear-gradient(90deg,var(--moss) 0 16px,var(--white) 16px 26px)}
-[dir="ltr"] .cb-gate.g-open .cb-arm{transform:rotate(70deg)}
-.cb-gate.g-closed .cb-arm{transform:none}
-.cb-gate.g-rejected .cb-arm{transform:none;background:repeating-linear-gradient(90deg,var(--rose) 0 16px,var(--white) 16px 26px)}
+.cb-arm{height:9px;margin-bottom:22px;border-radius:5px;background:repeating-linear-gradient(90deg,var(--amber) 0 16px,var(--white) 16px 26px);clip-path:inset(0 0 0 0 round 5px);transition:clip-path .6s var(--ease),filter .4s}
+/* المفتوحة والخاملة ذراعٌ منسحبة إلى قائمها: التدوير -70° كان يمدّ خطّاً مقطّعاً مائلاً فوق «المحادثة» كلها. */
+.cb-gate.g-idle .cb-arm,.cb-gate.g-open .cb-arm{clip-path:inset(0 0 0 84% round 5px)}
+[dir="ltr"] .cb-gate.g-idle .cb-arm,[dir="ltr"] .cb-gate.g-open .cb-arm{clip-path:inset(0 84% 0 0 round 5px)}
+.cb-gate.g-idle .cb-arm{filter:grayscale(1) opacity(.45)}
+.cb-gate.g-open .cb-arm{background:var(--moss)}
+.cb-gate.g-rejected .cb-arm{background:repeating-linear-gradient(90deg,var(--rose) 0 16px,var(--white) 16px 26px)}
 .cb-gate small{position:absolute;inset-inline:0;bottom:-2px;text-align:center;font-size:var(--fs-xs);font-weight:700;color:var(--muted)}
 .cb-gate.g-closed small{color:var(--amber-ink)}.cb-gate.g-rejected small{color:var(--rose-ink)}.cb-gate.g-open small{color:var(--moss-text)}
 @media (prefers-reduced-motion:reduce){.cb-arm,.cb-node{transition:none}}

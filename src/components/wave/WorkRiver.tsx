@@ -11,15 +11,15 @@ import { dataText } from "../../lib/labels";
  * (المعالج نفسه في لوحة الحالة). لا يكتب هذا العرض شيئاً؛ النقر على قارب يختاره فقط.
  */
 const FLOW = ["queued", "collecting_data", "waiting_documents", "waiting_approval", "executing", "completed"];
+const PREVIEW = 2;
 
 export function WorkRiver({ ar, items, selectedId, onSelect }: { ar: boolean; items: WorkItem[]; selectedId?: string; onSelect: (id: string) => void }) {
-  /* على الهاتف ستة قوارب لكل قناة (والباقي عدداً) حتى لا يطول النهر صفحاتٍ. */
-  const [perChannel, setPerChannel] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? 6 : 14));
-  useEffect(() => {
-    const on = () => setPerChannel(window.innerWidth < 640 ? 6 : 14);
-    window.addEventListener("resize", on); return () => window.removeEventListener("resize", on);
-  }, []);
-  const PER_CHANNEL = perChannel;
+  /*
+   * كل قناة مطويّة: قاربان (المختارة ثم الأعلى خطراً) والباقي خلف «+ن» يفتحها كلها.
+   * العدد في رأس القناة يبقى الإجمالي، فلا يضيع شيء ولا تتحوّل الشاشة إلى جدار رموز.
+   */
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (key: string) => setOpen(v => { const next = new Set(v); if (!next.delete(key)) next.add(key); return next; });
   const stages = [...FLOW, ...(items.some(w => w.state === "escalated") ? ["escalated"] : [])];
   const afloat = items.filter(w => w.assignedMode !== "human_takeover");
   const banked = items.filter(w => w.assignedMode === "human_takeover");
@@ -47,6 +47,30 @@ export function WorkRiver({ ar, items, selectedId, onSelect }: { ar: boolean; it
     </button>
   );
 
+  /* دالةٌ لا مكوّن: تبقى القوارب وزرّ الفتح في مكانها بين إعادات الرسم فلا يضيع التركيز. */
+  const water = (key: string, list: WorkItem[], stage: string, empty?: React.ReactNode) => {
+    const expanded = open.has(key);
+    const folds = list.length > PREVIEW + 1; // «+1» أوسع من أن يوفّر شيئاً
+    let shown = list;
+    if (folds && !expanded) {
+      const rank = (w: WorkItem) => (w.id === selectedId || docking.has(w.id) ? 0 : w.riskLevel === "critical" ? 1 : w.riskLevel === "high" ? 2 : 3);
+      shown = [...list].sort((x, y) => rank(x) - rank(y)).slice(0, PREVIEW);
+    }
+    const hidden = list.length - shown.length;
+    return (
+      <div className="river-water">
+        {shown.map(boat)}
+        {folds && (
+          <button type="button" className="river-more" aria-expanded={expanded} onClick={() => toggle(key)}
+            aria-label={expanded ? (ar ? `طيّ حالات «${stage}»` : `Collapse “${stage}”`) : (ar ? `عرض كل حالات «${stage}»، ${hidden} مطويّة` : `Show all “${stage}” cases, ${hidden} hidden`)}>
+            {expanded ? (ar ? "طيّ" : "Less") : <bdi dir="ltr">+{hidden}</bdi>}
+          </button>
+        )}
+        {empty}
+      </div>
+    );
+  };
+
   return (
     <div className="wave-river" role="group" aria-label={ar ? "نهر العمل: الحالات حسب المرحلة" : "Work river: cases by stage"}>
       {stages.map((st, i) => {
@@ -54,20 +78,13 @@ export function WorkRiver({ ar, items, selectedId, onSelect }: { ar: boolean; it
         return (
           <div key={st} className={`river-channel ${boats.length ? "has" : ""} ${st === "escalated" ? "esc" : ""} ${st === "waiting_approval" ? "gate" : ""}`} style={{ ["--i" as string]: i } as React.CSSProperties}>
             <div className="river-label"><small>{workStatePlain(st, ar)}</small><b>{boats.length}</b></div>
-            <div className="river-water">
-              {boats.slice(0, PER_CHANNEL).map(boat)}
-              {boats.length > PER_CHANNEL && <span className="river-more">+{boats.length - PER_CHANNEL}</span>}
-            </div>
+            {water(st, boats, workStatePlain(st, ar))}
           </div>
         );
       })}
       <div className={`river-bank ${banked.length ? "has" : ""}`}>
         <div className="river-label"><small><Anchor aria-hidden="true" />{ar ? "ضفّتك — استلمها موظف" : "Your bank — taken over"}</small><b>{banked.length}</b></div>
-        <div className="river-water">
-          {banked.slice(0, PER_CHANNEL).map(boat)}
-          {banked.length > PER_CHANNEL && <span className="river-more">+{banked.length - PER_CHANNEL}</span>}
-          {!banked.length && <span className="river-empty">{ar ? "لا حالة مستلمة الآن" : "Nothing taken over"}</span>}
-        </div>
+        {water("bank", banked, ar ? "ضفّتك" : "Your bank", !banked.length && <span className="river-empty">{ar ? "لا حالة مستلمة الآن" : "Nothing taken over"}</span>)}
       </div>
     </div>
   );
