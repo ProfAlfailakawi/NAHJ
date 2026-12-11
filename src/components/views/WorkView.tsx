@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from "react";
+import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import { Hand, PauseCircle, Play, ShieldAlert, UserRound, Waypoints } from "lucide-react";
 import { NahjGlyph } from "../Brand";
 import type { WorkItem } from "../../types";
@@ -35,25 +35,61 @@ export function workSteps(state:string,ar:boolean):DnaStep[]{
 }
 
 type Props={lang:"ar"|"en";items:WorkItem[];onTakeOver:(id:string)=>void;onResume:(id:string)=>void;onApproval:(id:string)=>void;approvalByWork:Record<string,string>};
+/* iPhone Duo مفتوحاً بالعرض «كتاب»: القائمة صفحة والحالة صفحة، ولا شيء يعبر المفصل. */
+const SPREAD_QUERY="(orientation: landscape) and (min-width: 721px) and (max-width: 1000px) and (min-height: 480px)";
+function useSpread(ref:React.RefObject<HTMLDivElement|null>){
+  const [columns,setColumns]=useState<string|null>(null);
+  useLayoutEffect(()=>{
+    const query=window.matchMedia(SPREAD_QUERY);
+    const measure=()=>{
+      const el=ref.current; const root=document.documentElement;
+      if(!el||!query.matches||root.dataset.device!=="duo"){setColumns(null);return}
+      const box=(el.parentElement||el).getBoundingClientRect(); /* العنصر نفسه display:contents في تخطيط الكتاب. */
+      const native=(window as unknown as {__DUO_NATIVE_GEOMETRY__?:{width:number;divisions:{x:number;width:number;height:number}[]}}).__DUO_NATIVE_GEOMETRY__;
+      const fold=native?.divisions.find(d=>d.height>d.width&&d.width>=0);
+      /* داخل التطبيق ينتهي العرض قبل عمود الساعة، فالمفصل منتصف الشاشة لا منتصف الصفحة. */
+      const spine=fold&&native?(fold.x+fold.width/2)*root.clientWidth/native.width:Math.min(screen.width,window.innerWidth+90)/2;
+      const left=spine-16-box.left, right=box.right-spine-16;
+      const rtl=getComputedStyle(el).direction==="rtl";
+      setColumns(left>=240&&right>=240?(rtl?`${right}px ${left}px`:`${left}px ${right}px`):null);
+    };
+    measure();
+    window.addEventListener("resize",measure);
+    document.documentElement.addEventListener("duonativegeometrychange",measure);
+    return()=>{window.removeEventListener("resize",measure);document.documentElement.removeEventListener("duonativegeometrychange",measure)};
+  },[ref]);
+  return columns;
+}
+
+/* ما يضيع مكانك: الحالة المختارة والتصفية وموضع التمرير تبقى للجلسة (عرضٌ فقط). */
+const UI_KEY="nahj-work-ui";
+type WorkUi={selectedId?:string;filter?:"all"|"live"|"approval"|"done";view?:"river"|"list";shown?:number;queueTop?:number};
+const readUi=():WorkUi=>{try{return JSON.parse(sessionStorage.getItem(UI_KEY)||"{}")}catch{return {}}};
+const saveUi=(patch:WorkUi)=>{try{sessionStorage.setItem(UI_KEY,JSON.stringify({...readUi(),...patch}))}catch{/* تخزينٌ مقفل: لا شيء يضيع غير الموضع */}};
+
 export function WorkView({lang,items,onTakeOver,onResume,onApproval,approvalByWork}:Props){
-  const ar=lang==="ar"; const [selectedId,setSelectedId]=useState(items[0]?.id||"");
+  const ar=lang==="ar"; const [saved]=useState(readUi); const [selectedId,setSelectedId]=useState(saved.selectedId||items[0]?.id||"");
+  const layoutRef=useRef<HTMLDivElement>(null); const queueRef=useRef<HTMLElement>(null); const columns=useSpread(layoutRef);
   /* المقدّمة الكاملة تُعرض للحالة الأولى في الجلسة فقط؛ الحالات التالية تُعرض بحالتها النهائية فوراً. */
   const [riverDone,setRiverDone]=useState(false);
   /* أول بيانات تصل تُعتمد حالةً مختارة؛ بعدها إعادة ترتيب الاستطلاع لا تُغيّر المختارة ولا تُشغّل مقدّمة لحالةٍ لم يخترها أحد. */
   if(!selectedId&&items[0])setSelectedId(items[0].id);
   const item=useMemo(()=>items.find(w=>w.id===selectedId)||items[0],[items,selectedId]);
   /* مئة حالة وأكثر في عمودٍ واحد تُضيّع المهمّ: مرشّحٌ سريع ودفعاتٌ تُفتح بزرّ. */
-  const [filter,setFilter]=useState<"all"|"live"|"approval"|"done">("all"); const [shown,setShown]=useState(24);
+  const [filter,setFilter]=useState<"all"|"live"|"approval"|"done">(saved.filter||"all"); const [shown,setShown]=useState(saved.shown||24);
   const matches=(w:WorkItem)=>filter==="all"||(filter==="live"?w.state!=="completed"&&w.state!=="waiting_approval"&&w.state!=="escalated":filter==="approval"?w.state==="waiting_approval"||w.state==="escalated":w.state==="completed");
   const filtered=useMemo(()=>items.filter(matches),[items,filter]); // eslint-disable-line react-hooks/exhaustive-deps
   const counts={all:items.length,live:items.filter(w=>w.state!=="completed"&&w.state!=="waiting_approval"&&w.state!=="escalated").length,approval:items.filter(w=>w.state==="waiting_approval"||w.state==="escalated").length,done:items.filter(w=>w.state==="completed").length};
   /* «النهر» عرضٌ بديل؛ القمع والقائمة كما كانا بزرّ واحد. */
-  const [view,setView]=useState<"river"|"list">("river");
+  const [view,setView]=useState<"river"|"list">(saved.view||"river");
+  useEffect(()=>saveUi({selectedId,filter,view,shown}),[selectedId,filter,view,shown]);
+  const spread=columns!==null;
+  useEffect(()=>{if(spread&&queueRef.current)queueRef.current.scrollTop=readUi().queueTop||0},[spread]);
   const tabs:[typeof filter,string][]=[["all",ar?"الكل":"All"],["live",ar?"جارية بلا قرار":"Running, no decision"],["approval",ar?"تحتاج قراراً":"Needs a decision"],["done",ar?"مكتملة":"Completed"]];
   return <div className="page-enter">
     <PageHeader eyebrow={ar?"العمل / مباشر":"WORK / LIVE"} title={ar?"العمل يتحرك أمامك.":"Watch the work move."} hint={ar?"كل حالة لها مسار، قرار، مصدر، وإنسان يستطيع الاستلام فورًا.":"Every case has a path, evidence, and a human takeover switch."}/>
-    <div className="work-layout">
-      <section className="work-queue surface">
+    <div ref={layoutRef} className={`work-layout${spread?" work-spread":""}`} style={columns?{gridTemplateColumns:columns}:undefined}>
+      <section ref={queueRef} className="work-queue surface" onScroll={e=>{if(spread)saveUi({queueTop:e.currentTarget.scrollTop})}}>
         <SectionTitle title={ar?"الجاري":"Live"} meta={ar?`${items.filter(i=>i.state!=="completed").length} لم تكتمل بعد`:`${items.filter(i=>i.state!=="completed").length} not completed`}/>
         {items.length>0&&<DnaSegmented className="work-view-switch" ariaLabel={ar?"طريقة عرض الحالات":"Cases view"} value={view} onChange={setView}
           options={[{value:"river",label:ar?"النهر":"River"},{value:"list",label:ar?"القمع والقائمة":"Funnel & list"}]}/>}
@@ -76,7 +112,9 @@ export function WorkView({lang,items,onTakeOver,onResume,onApproval,approvalByWo
         {filtered.length===0&&<p className="decision-muted">{ar?"لا حالات في هذا التصنيف.":"No cases in this group."}</p>}
         </>}
       </section>
-      {item&&<section className="work-focus surface-strong">
+      {!item&&spread&&<section className="work-focus surface-strong work-empty"><Waypoints aria-hidden="true"/><h2>{ar?"لا حالة مختارة":"No case selected"}</h2>
+        <p className="decision-muted">{ar?"حين تبدأ حالة تظهر في الصفحة المقابلة، وتفاصيلها هنا: مسارها، وما يحدث الآن، ومن يستطيع استلامها.":"Cases appear on the facing page; their path, current step and takeover control open here."}</p></section>}
+      {item&&<section key={spread?item.id:"focus"} className="work-focus surface-strong">
         <div className="work-focus-top"><div><em>{item.code}</em><h2>{item.contactName||item.title}</h2><span><Dt t={item.skillName} ar={ar}/></span></div><div className={`mode-orb ${item.assignedMode}`}><span>{item.assignedMode==="ai"?<NahjGlyph/>:<UserRound/>}</span><small>{item.assignedMode==="ai"?(ar?"نهج":"AI"):(ar?"موظف":"HUMAN")}</small></div></div>
         <div className="work-focus-river"><DnaStepper size="sm" reveal={item.id===selectedId} playKey="work:river" onRevealDone={()=>setRiverDone(true)} steps={workSteps(item.state,ar)} stateText={workStepText(ar)} ariaLabel={ar?"مراحل الحالة":"Case stages"}/><strong>{item.progressPercent}%</strong></div>
         <div className="work-now"><Waypoints/><span><small>{ar?"الآن":"NOW"}</small><strong><Dt t={item.currentStepTitle} ar={ar}/></strong></span></div>

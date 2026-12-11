@@ -171,6 +171,7 @@ motion: {
 
 - عنوان الصفحة `.page-heading h1`: `clamp(24px,2.4vw,35px)`، وزن 700، ارتفاع سطر `1.08`.
 - `.eyebrow`: `--fs-xs` وزن 700 بتباعد `.12em` ولون `--moss-text` (micro-label لاتيني).
+- **«وضع الوقفة» على iPhone Duo وحده** (`html[data-duo-stand]`، آخر `src/duo-device.css`): ما يُقرأ من بعيد فوق المفصل بـ `28px` (اسم العملية) و`22px` (حالة التسجيل)، ومعاينة قرار الاعتماد بـ `--fs-lead`.
 - **العربية لا تُضيَّق:** `letter-spacing:0` على `body`، وقاعدة `:root[dir="rtl"]` في `src/elevation.css:22` تلغي التباعد السالب عن العناوين.
 - **RTL أصل:** `start/end` بدل left/right في كل ما يمكن. النص الإنجليزي محصور في micro-labels أو أسماء تقنية معروفة.
 - الأيقونات lucide (`src/components/Shell.tsx:4`). لا Emojis داخل واجهة التشغيل.

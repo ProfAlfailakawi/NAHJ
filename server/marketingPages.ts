@@ -343,12 +343,19 @@ const LANDING_STYLE = `
     body main > .wrap:has(> .hero), body .wrap:has(> .hero) {
       padding-left:max(20px, calc(env(safe-area-inset-left, 0px) + 12px), calc(env(safe-area-inset-right, 0px) + 12px));
       padding-right:max(20px, calc(env(safe-area-inset-left, 0px) + 12px), calc(env(safe-area-inset-right, 0px) + 12px)); }
-    .hero { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:48px; }
+    /* لا فراغ فوق البطل: يبدأ تحت الترويسة، والمعاينة أقصر كي تظهر كاملةً قدر الإمكان. */
+    .hero { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:48px; align-items:start; padding-block:16px 24px; }
+    .hero h1 { margin-top:12px !important; font-size:36px !important; }
+    .pv-gauge { width:180px; } .pv-val b { font-size:52px; } .pv-rows { margin-top:12px; gap:8px; }
   }
   @media (max-width:900px) { .hero { grid-template-columns:1fr; padding-top:40px; } .hero-visual { order:2; } }
   /* iPhone Duo نصف مفتوح كتاباً طولياً (640–720 × ≥760، انظر docs/IPHONE-DUO-FINAL-ACCEPTANCE.md): البطل صفحتان وكعبٌ 32px في المنتصف فلا يقطع المفصلَ نصٌّ. */
   @media screen and (min-width:640px) and (max-width:720px) and (min-height:760px) and (orientation:portrait) {
-    body main > .wrap:has(> .hero), body .wrap:has(> .hero) { padding-left:16px; padding-right:16px; }
+    body main > .wrap:has(> .hero), body .wrap:has(> .hero) {
+      padding-left:max(24px, calc(env(safe-area-inset-left, 0px) + 8px)); padding-right:max(24px, calc(env(safe-area-inset-right, 0px) + 8px)); }
+    .hero { padding-top:24px !important; }
+    /* في العمود الضيق تأتي بطاقة «بانتظار موافقتك» بعد المعاينة لا فوقها. */
+    .pv { padding-bottom:0 !important; } .pv-ap { position:static !important; margin-top:12px; } .pv-panel { padding-bottom:20px !important; } .pv-cap { position:static; margin-top:8px; }
     .hero { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:32px; align-items:start; }
     .hero-visual { order:0; }
     .hero h1 { font-size:28px; } .hero p.lead { font-size:16px; } .hero .actions .btn { flex:1 1 100%; padding-inline:12px; }
@@ -546,7 +553,7 @@ export function renderLandingPage(): string {
       <a class="btn primary" href="#contact">اطلب عرضاً توضيحياً</a>
       <a class="btn ios-hide" href="/pricing">الباقات والأسعار</a>
     </div>
-    <div class="note">نعرضه عليك على مثالٍ من قطاعك، ثم نُعِدّ مؤسستك ونبدأ${from ? `<span class="ios-hide"> · الباقات تبدأ من ${escapeHtml(from)} شهرياً</span>` : ""}<span class="ios-only"> · تُرتَّب الباقات مع مؤسستك. <span lang="en" dir="ltr">Plans are arranged with your organisation.</span></span></div>
+    <div class="note">نعرضه عليك على مثالٍ من قطاعك، ثم نُعِدّ مؤسستك ونبدأ${from ? `<span class="ios-hide"> · الباقات تبدأ من ${escapeHtml(from)} شهرياً</span>` : ""}<span class="ios-only"> · تُرتَّب الباقات مع مؤسستك.</span></div>
     <div class="hero-sec"><small>مبنيّ لقطاعك</small><div>${heroChips}</div></div>
     </div>
     <div class="hero-visual">
