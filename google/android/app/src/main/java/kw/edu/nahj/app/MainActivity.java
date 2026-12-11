@@ -1,10 +1,13 @@
 package kw.edu.nahj.app;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
+import androidx.core.app.ActivityCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -16,6 +19,43 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
+    }
+
+    private static final int NOTIFICATIONS_REQUEST = 5100;
+    private boolean resumed;
+
+    /** The approvals notification (NahjLiveNotice) is re-read on the way in and on the way out. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        resumed = true;
+        refreshApprovalsNotice();
+    }
+
+    @Override
+    public void onPause() {
+        resumed = false;
+        refreshApprovalsNotice();
+        super.onPause();
+    }
+
+    private void refreshApprovalsNotice() {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            if (!NahjLiveNotice.refresh(app)) return;
+            // Android 13+: asked only once something is really waiting for this person, and only while on screen.
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT < 33 || !resumed || getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) return;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
+                ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_REQUEST);
+            });
+        }).start();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTIFICATIONS_REQUEST) refreshApprovalsNotice();
     }
 
     @Override

@@ -795,6 +795,12 @@ export class McpEngine {
     }
   }
 
+  /**
+   * يفتح طلب اعتمادٍ حقيقياً حين توقف السياسة إصدار فاتورة (يُركَّب من routes.ts).
+   * يعيد معرّف الطلب الذي يُعاد به الاستدعاء بعد اعتماده، أو سبب تعذّر فتحه.
+   */
+  public static approvalGate?: (input: { args: Record<string, any>; amount: number; reasonCode: string; reasonDescription: string; requiredRole?: string }) => Promise<{ id?: string; note?: string }>;
+
   /** مدة صلاحية الموافقة لإصدار الفاتورة بعد قرار المعتمِد. */
   public static readonly INVOICE_APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -894,7 +900,13 @@ export class McpEngine {
         if (policyCheck.requiresApproval && !approval?.ok) {
           requiresApproval = true;
           policyCode = policyCheck.reasonCode;
+          /* رمزٌ مرفوض لا يفتح طلباً ثانياً؛ استدعاءٌ بلا رمز يفتحه (أو يعيد المنتظر نفسه). */
+          const opened = args.approvalToken ? undefined : await this.approvalGate?.({
+            args, amount, reasonCode: policyCheck.reasonCode, reasonDescription: policyCheck.reasonDescription, requiredRole: policyCheck.requiredRole,
+          });
           result = {
+            ...(opened?.id ? { approvalRequestId: opened.id, next: "بعد اعتماده أعد الاستدعاء بـapprovalToken = approvalRequestId." } : {}),
+            ...(opened?.note ? { approvalNotOpened: opened.note } : {}),
             status: "PAUSED_PENDING_APPROVAL",
             reason: `المبلغ (${amount} د.ك) يتجاوز حد العمل الذاتي (50 د.ك). يتطلب موافقة المدير المالي قبل استخراج رابط K-Net.`,
             policyApplied: policyCheck.reasonCode,

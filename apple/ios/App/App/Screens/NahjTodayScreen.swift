@@ -36,7 +36,8 @@ final class NahjTodayModel: ObservableObject {
             // What leaves the app: the widget's reading and the Spotlight entries (the same lists the screen shows).
             NahjCompanion.shared.update(NahjBriefingBuild.make(bundle: b, account: native.account, role: native.role, arabic: native.arabic))
             NahjCompanion.shared.index(NahjSpot.items(from: b, arabic: native.arabic))
-            NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic))
+            NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic, role: native.role),
+                                            newest: NahjLiveBuild.newest(bundle: b, role: native.role))
             if b.isFresh { await loadFirstSteps() }
         }
     }

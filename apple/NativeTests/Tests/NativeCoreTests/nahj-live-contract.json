@@ -1,0 +1,92 @@
+{
+  "appleEpoch": 978307200,
+  "staleAfter": 10800,
+  "now": 1796806800,
+  "update": {
+    "timestamp": 1796806800,
+    "event": "update",
+    "content-state": {
+      "pending": 1,
+      "risk": 2,
+      "arabic": true,
+      "kind": "money",
+      "top": "a",
+      "since": 818496000
+    },
+    "stale-date": 1796817600,
+    "relevance-score": 75
+  },
+  "start": {
+    "timestamp": 1796806800,
+    "event": "start",
+    "content-state": {
+      "pending": 1,
+      "risk": 2,
+      "arabic": true,
+      "kind": "money",
+      "top": "a",
+      "since": 818496000
+    },
+    "attributes-type": "NahjLiveAttributes",
+    "attributes": {},
+    "stale-date": 1796817600,
+    "relevance-score": 75,
+    "alert": {
+      "title": "طلب عالي الخطورة بانتظارك",
+      "body": "افتح نهج لمراجعته.",
+      "sound": "default"
+    }
+  },
+  "end": {
+    "timestamp": 1796806800,
+    "event": "end",
+    "content-state": {
+      "pending": 0,
+      "risk": 0,
+      "arabic": false
+    },
+    "dismissal-date": 1796806800
+  },
+  "kinds": [
+    {
+      "action": "issueRefund",
+      "reason": "",
+      "kind": "refund"
+    },
+    {
+      "action": "issuePaymentInvoice",
+      "reason": "",
+      "kind": "money"
+    },
+    {
+      "action": "خصم إضافي",
+      "reason": "",
+      "kind": "money"
+    },
+    {
+      "action": "exportPatientRecord",
+      "reason": "CMP-MED-REDACT",
+      "kind": "records"
+    },
+    {
+      "action": "إرسال عرض",
+      "reason": "",
+      "kind": "external"
+    },
+    {
+      "action": "notifyFamily",
+      "reason": "",
+      "kind": "external"
+    },
+    {
+      "action": "createApplicationRecord",
+      "reason": "POL-FIN-02",
+      "kind": "records"
+    },
+    {
+      "action": "openMatter",
+      "reason": "",
+      "kind": "other"
+    }
+  ]
+}

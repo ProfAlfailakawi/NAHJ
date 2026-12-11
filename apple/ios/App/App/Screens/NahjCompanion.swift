@@ -3,6 +3,7 @@ import WidgetKit
 import Combine
 @preconcurrency import CoreSpotlight
 import UserNotifications
+import LocalAuthentication
 
 /// Everything that lives outside the app's own screens: the widget's reading, Spotlight entries for what the person
 /// has, Handoff of the section they are on, notification action buttons, and `nahj://open/<screen>` links.
@@ -30,11 +31,11 @@ final class NahjCompanion {
     // MARK: Live Activity (approvals waiting for this person)
 
     /// A new list from the Today screen: starts, refreshes or ends the Live Activity to match it.
-    func updateLive(_ state: NahjLiveState?) {
-        guard ShellModel.shared.signedIn else { NahjLive.end(); return }
+    func updateLive(_ state: NahjLiveState?, newest: Date? = nil) {
+        guard ShellModel.shared.signedIn else { NahjLive.stop(); return }
         // A Focus whose filter hides approvals (Settings ▸ Focus ▸ نهج) keeps the Lock Screen clear until it ends.
-        guard NahjShared.readFocus().showApprovals else { NahjLive.end(); return }
-        NahjLive.sync(state)
+        guard NahjShared.readFocus().showApprovals else { NahjLive.stop(); return }
+        NahjLive.sync(state, newest: newest)
     }
 
     // MARK: A new reading
@@ -58,7 +59,7 @@ final class NahjCompanion {
     /// Signed out (or another account): nothing of the last person remains outside the app.
     func forget() {
         lastBriefing = nil
-        NahjLive.end()
+        NahjLive.stop()
         NahjShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
@@ -109,10 +110,27 @@ final class NahjCompanion {
     /// `nahj://open/<id>` (widgets): opens a destination once the person is signed in. Unknown ids are ignored.
     func handle(url: URL) -> Bool {
         guard url.scheme == NahjLink.scheme else { return false }
+        if NahjLink.isReview(url) { reviewAfterOwnerCheck(NahjLink.reviewTarget(url)); return true }
         guard let id = NahjLink.destination(from: url) else { return true }
         // «افتح» on the approvals widget: the request's own sheet (never a decision from outside the app).
         if let approval = NahjApprovalLink.approvalID(fromDestination: id) { review(approval: approval) } else { open(id) }
         return true
+    }
+
+    /// «راجِع الآن» on the Live Activity: Face ID, Touch ID or the passcode first, then the request's sheet. A device with
+    /// no passcode has nothing to ask, so it opens; a cancelled check opens nothing. Nothing is decided here.
+    private func reviewAfterOwnerCheck(_ id: String?) {
+        let target = id ?? NahjIntentsSupport.briefing()?.approvals.first?.id
+        let proceed: @MainActor () -> Void = { [weak self] in
+            if let target { self?.review(approval: target) } else { self?.open(section: .today) }
+        }
+        let context = LAContext()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { proceed(); return }
+        let reason = ShellLang.english ? "Confirm it is you to review the request." : "أكّد هويتك لمراجعة الطلب."
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
+            guard ok else { return }
+            Task { @MainActor in proceed() }
+        }
     }
 
     /// Siri, Shortcuts and the approvals widget: the approval sheet of one request, on «اليوم». Deciding happens there.

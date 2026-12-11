@@ -5,6 +5,7 @@ import type { AuthenticatedRequest } from "./auth.ts";
 import {
   APNS_TOKEN_PATTERN, createApnsSender, type ApnsSender, type PushMessage,
 } from "./apnsPush.ts";
+import { registerLiveRoutes, setLiveSender } from "./liveApprovals.ts";
 
 /*
  * تنبيهاتُ تطبيق iOS (APNs).
@@ -94,6 +95,7 @@ let sender: ApnsSender = createApnsSender();
 /** للاختبار: مرسِلٌ بعميل HTTP/2 محاكى. */
 export function setApnsSender(next: ApnsSender | null): void {
   sender = next || createApnsSender();
+  setLiveSender(sender);
 }
 
 export async function pushToAccounts(accountIds: string[], message: PushMessage): Promise<{ sent: number; dropped: number }> {
@@ -134,111 +136,21 @@ export function pushForNotification(input: { kind: string; recipient: string; su
   });
 }
 
-/** طلب اعتمادٍ جديد — إلى من يملك حسمه (المشرف دائماً، والمدير إن لم تشترط السياسة أعلى منه). */
-export function pushApprovalRequested(input: { id: string; workTitle: string; actionName: string; requiredRole?: string }): void {
+/**
+ * طلب اعتمادٍ جديد — إلى من يملك حسمه (المشرف دائماً، والمدير إن لم تشترط السياسة أعلى منه).
+ * النص عامٌّ عمداً: يظهر على شاشة القفل، فلا اسم عملٍ ولا شخصٍ ولا مبلغ. التفاصيل داخل التطبيق.
+ * يُعاد وعدٌ يُنتظر داخل الطلب: خارج الطلب لا يملك Cloud Run معالجاً.
+ */
+export async function pushApprovalRequested(input: { id: string; requiredRole?: string }): Promise<void> {
   const roles = input.requiredRole === "owner" || input.requiredRole === "admin" ? ["admin", "owner"] : ["admin", "owner", "manager"];
-  pushInBackground(accountIdsByRoles(roles), {
+  await pushToAccounts(accountIdsByRoles(roles), {
     title: "طلب اعتمادٍ بانتظارك",
-    body: `${input.workTitle} — ${input.actionName}`.slice(0, 200),
+    body: "افتح نهج لمراجعته.",
     url: `/#approval=${encodeURIComponent(input.id)}`,
     tag: `approval:${input.id}`,
-    /*
-     * أزرار التنبيه («راجع الطلب» و«افتح اليوم») تفتح التطبيق ولا تحسم شيئاً من شاشة القفل.
-     * والجهاز مقفل يُظهر iOS سطر الفئة العام وحده («طلب اعتماد ينتظر مراجعتك»)، لا اسم العمل ولا الإجراء.
-     */
+    /* أزرار التنبيه («راجع الطلب» و«افتح اليوم») تفتح التطبيق ولا تحسم شيئاً من شاشة القفل. */
     category: "NAHJ_APPROVAL",
-  });
-}
-
-/* ------------------------------------------------------------ بطاقة النشاط الحيّ */
-
-/*
- * بطاقة «طلبات الاعتماد» على شاشة القفل يبدؤها التطبيق، ثم يُعطينا توكنها الخاص فنحدّثها نحن
- * عند كل طلب اعتمادٍ جديد وكل قرار، أو ننهيها حين لا يبقى طلب. داخل الطلب نفسه: لا مؤقّت ولا استطلاع.
- * المحتوى عددٌ وأعلى خطورةٍ وعمر الأقدم فقط (NahjLiveState): لا عنوان عمل ولا اسم إجراء ولا جهة.
- */
-
-/** ثوانٍ بين 1970 و2001: Swift يرمّز التاريخ بالثواني منذ 2001. */
-const APPLE_EPOCH = 978_307_200;
-/** كما في التطبيق (NahjLiveRules.staleAfter). */
-export const LIVE_STALE_SECONDS = 3 * 3600;
-/** Apple تُنهي البطاقة بعد 12 ساعة على الأكثر: توكنٌ أقدم ميت. */
-export const LIVE_MAX_AGE_MS = 12 * 3600 * 1000;
-export const LIVE_TOKEN_PATTERN = /^[0-9a-fA-F]{32,400}$/;
-
-export interface LiveApproval { status: string; riskLevel?: string; requestedAt?: string }
-export interface LiveState { pending: number; since?: number; risk: number; arabic: boolean }
-
-export const liveRiskRank = (level?: string): number => {
-  switch (String(level || "").toLowerCase()) { case "critical": return 3; case "high": return 2; case "medium": return 1; default: return 0; }
-};
-
-/** ما تعرضه البطاقة الآن، أو null حين لا ينتظر شيء (فتُنهى). since بثواني 2001 أو غائب إن لم يُقرأ وقتٌ صالح. */
-export function liveStateFor(approvals: LiveApproval[], arabic: boolean, nowMs = Date.now()): LiveState | null {
-  const waiting = approvals.filter(a => a.status === "pending");
-  if (!waiting.length) return null;
-  const times = waiting.map(a => Date.parse(String(a.requestedAt || ""))).filter(t => Number.isFinite(t) && t <= nowMs);
-  const risk = Math.max(0, ...waiting.map(a => liveRiskRank(a.riskLevel)));
-  const state: LiveState = { pending: waiting.length, risk, arabic };
-  if (times.length) state.since = Math.min(...times) / 1000 - APPLE_EPOCH;
-  return state;
-}
-
-export function livePayload(state: LiveState | null, arabic: boolean, nowMs = Date.now()) {
-  const now = Math.floor(nowMs / 1000);
-  return state
-    ? { aps: { timestamp: now, event: "update", "content-state": state, "stale-date": now + LIVE_STALE_SECONDS } }
-    : { aps: { timestamp: now, event: "end", "content-state": { pending: 0, risk: 0, arabic }, "dismissal-date": now } };
-}
-
-export function saveLiveToken(accountId: string, token: string, arabic: boolean): void {
-  ensurePushSchema();
-  openDatabase().prepare(
-    `INSERT INTO live_activity_tokens(token, account_id, arabic, created_at) VALUES(?,?,?,?)
-     ON CONFLICT(token) DO UPDATE SET account_id = excluded.account_id, arabic = excluded.arabic`,
-  ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, new Date().toISOString());
-}
-
-export function removeLiveToken(token: string, accountId?: string): number {
-  ensurePushSchema();
-  const db = openDatabase();
-  const result = accountId
-    ? db.prepare("DELETE FROM live_activity_tokens WHERE token = ? AND account_id = ?").run(token.toLowerCase(), accountId)
-    : db.prepare("DELETE FROM live_activity_tokens WHERE token = ?").run(token.toLowerCase());
-  return Number(result.changes);
-}
-
-/** من يرى طلبات الاعتماد: المشرف والمالك والمدير (كما في pushApprovalRequested). */
-const APPROVER_ROLES = ["admin", "owner", "manager"];
-
-/** بعد كل طلبٍ جديد أو قرار: حدّث كل بطاقةٍ مسجّلة أو أنهِها. لا يُرسل لبطاقةٍ لم يتغيّر ما تعرضه. */
-export async function pushLiveApprovals(approvals: LiveApproval[], nowMs = Date.now()): Promise<{ updated: number; ended: number }> {
-  if (!sender.configured()) return { updated: 0, ended: 0 };
-  ensurePushSchema();
-  const db = openDatabase();
-  const accounts = new Set(accountIdsByRoles(APPROVER_ROLES));
-  const rows = db.prepare("SELECT token, account_id, arabic, last, created_at FROM live_activity_tokens").all() as Array<{ token: string; account_id: string; arabic: number; last: string | null; created_at: string }>;
-  let updated = 0;
-  let ended = 0;
-  for (const row of rows) {
-    const age = nowMs - Date.parse(row.created_at);
-    if (!accounts.has(row.account_id) || !(age < LIVE_MAX_AGE_MS)) { removeLiveToken(row.token); continue; }
-    const arabic = row.arabic === 1;
-    const state = liveStateFor(approvals, arabic, nowMs);
-    const signature = state ? JSON.stringify(state) : "end";
-    if (state && row.last === signature) continue;
-    const result = await sender.sendLiveActivity(row.token, livePayload(state, arabic, nowMs));
-    if (result.gone || (result.ok && !state)) { removeLiveToken(row.token); if (result.ok) ended += 1; continue; }
-    if (result.ok) { updated += 1; db.prepare("UPDATE live_activity_tokens SET last = ? WHERE token = ?").run(signature, row.token); }
-  }
-  return { updated, ended };
-}
-
-/** يُطلق ولا يُنتظر. */
-export function pushLiveApprovalsInBackground(approvals: LiveApproval[]): void {
-  if (!sender.configured()) return;
-  const copy = approvals.map(a => ({ status: a.status, riskLevel: a.riskLevel, requestedAt: a.requestedAt }));
-  void pushLiveApprovals(copy).catch(() => undefined);
+  }).catch(() => undefined);
 }
 
 /* ------------------------------------------------------------ المسارات */
@@ -266,12 +178,5 @@ pushRouter.post("/unsubscribe-native", (req: AuthenticatedRequest, res: Response
   res.json({ success: true, removed: removeDevice(token, req.account.id) });
 });
 
-/* بطاقة النشاط الحيّ: التطبيق يُعطي توكنها (ويُنهيه حين يُنهي البطاقة بنفسه). */
-pushRouter.post("/live-activity", (req: AuthenticatedRequest, res: Response) => {
-  const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
-  if (!LIVE_TOKEN_PATTERN.test(token)) return res.status(400).json({ success: false });
-  if (!req.account) return res.status(401).json({ success: false });
-  if (req.body?.end === true) return res.json({ success: true, removed: removeLiveToken(token, req.account.id) });
-  saveLiveToken(req.account.id, token, req.body?.arabic !== false);
-  res.json({ success: true });
-});
+/* بطاقة النشاط الحيّ وتوكن البدء عن بُعد (server/liveApprovals.ts). */
+registerLiveRoutes(pushRouter);

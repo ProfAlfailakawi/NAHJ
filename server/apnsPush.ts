@@ -32,6 +32,11 @@ const APNS_TIMEOUT_MS = 10_000;
 
 /** توكن الجهاز: hex (32 بايتاً اليوم، وApple تحتفظ بحقّ التمديد). */
 export const APNS_TOKEN_PATTERN = /^[0-9a-fA-F]{64,200}$/;
+/**
+ * توكنات النشاط الحيّ (تحديثاً وبدءاً عن بُعد) أطول من توكن الجهاز وطولها غير ثابت. نمطٌ واحد للمسار
+ * وللمرسل: ما يقبله هذا لا يرفضه ذاك فيُحذف.
+ */
+export const LIVE_TOKEN_PATTERN = /^[0-9a-fA-F]{64,400}$/;
 export const apnsEndpoint = (token: string): string => `${APNS_ENDPOINT_PREFIX}${String(token).toLowerCase()}`;
 export const apnsTokenOf = (endpoint: string): string => String(endpoint || "").startsWith(APNS_ENDPOINT_PREFIX) ? String(endpoint).slice(APNS_ENDPOINT_PREFIX.length) : "";
 
@@ -126,20 +131,20 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
       }), apnsPayload(message));
     },
     /** تحديثُ بطاقة النشاط الحيّ أو إنهاؤها بتوكن البطاقة نفسها: بلا تنبيهٍ ولا صوت. */
-    sendLiveActivity(token: string, payload: unknown): Promise<ApnsResult> {
-      return post(token, config => ({
+    sendLiveActivity(token: string, payload: unknown, extra: { priority?: 5 | 10; ttlSeconds?: number } = {}): Promise<ApnsResult> {
+      return post(token, (config, nowSeconds) => ({
         "apns-topic": `${config.topic}.push-type.liveactivity`,
         "apns-push-type": "liveactivity",
-        "apns-priority": "10",
-        "apns-expiration": "0",
-      }), JSON.stringify(payload));
+        "apns-priority": String(extra.priority ?? 10),
+        "apns-expiration": extra.ttlSeconds ? String(nowSeconds + extra.ttlSeconds) : "0",
+      }), JSON.stringify(payload), LIVE_TOKEN_PATTERN);
     },
   };
 
-  function post(token: string, headers: (config: ApnsConfig, nowSeconds: number) => Record<string, string>, body: string): Promise<ApnsResult> {
+  function post(token: string, headers: (config: ApnsConfig, nowSeconds: number) => Record<string, string>, body: string, pattern: RegExp = APNS_TOKEN_PATTERN): Promise<ApnsResult> {
       const config = apnsConfigFromEnv(readEnv());
       if (!config) return Promise.resolve({ ok: false, gone: false, status: 0, skipped: true });
-      if (!APNS_TOKEN_PATTERN.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: "bad token" });
+      if (!pattern.test(token)) return Promise.resolve({ ok: false, gone: true, status: 0, error: "bad token" });
       let jwt: string;
       try { jwt = providerToken(config); }
       catch (error: any) { return Promise.resolve({ ok: false, gone: false, status: 0, error: `key: ${String(error?.message || error)}` }); }

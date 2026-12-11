@@ -19,6 +19,8 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>للتأكّد من هويتك قبل فتح طلب الاعتماد من شاشة القفل.</string>
 	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleAllowMixedLocalizations</key>
