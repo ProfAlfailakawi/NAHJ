@@ -75,6 +75,18 @@ enum NahjLink {
         let raw = url.path.hasPrefix("/") ? String(url.path.dropFirst()) : url.path
         return raw.isEmpty ? nil : raw
     }
+    /// `nahj://review` or `nahj://review/<id>`: the Live Activity's «راجِع الآن».
+    static func review(_ id: String?) -> URL {
+        let safe = id?.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        return URL(string: "\(scheme)://review" + (safe.isEmpty ? "" : "/\(safe)")) ?? URL(string: "\(scheme)://review")!
+    }
+    static func isReview(_ url: URL) -> Bool { url.scheme == scheme && url.host == "review" }
+    static func reviewTarget(_ url: URL) -> String? {
+        guard isReview(url) else { return nil }
+        let allowed = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
+        let raw = String(url.path.drop { $0 == "/" })
+        return !raw.isEmpty && raw.allSatisfy(allowed.contains) ? raw : nil
+    }
     /// Only destinations this app knows; a link can never name anything else.
     static func allowed(_ id: String, among known: [String]) -> String? { known.contains(id) ? id : nil }
 }

@@ -1,4 +1,5 @@
-import { currentStoreKey, db } from "../db.ts";
+import { createHash } from "node:crypto";
+import { currentStoreKey, db, persistence, requestAccount } from "../db.ts";
 import { ConnectorLayer } from "./connectors.ts";
 import { PolicyEngine } from "./policyEngine.ts";
 import {
@@ -795,6 +796,24 @@ export class McpEngine {
     }
   }
 
+  /**
+   * يفتح طلب اعتمادٍ حقيقياً حين توقف السياسة إصدار فاتورة (يُركَّب من routes.ts).
+   * يعيد معرّف الطلب الذي يُعاد به الاستدعاء بعد اعتماده، أو سبب تعذّر فتحه.
+   */
+  public static approvalGate?: (input: { args: Record<string, any>; amount: number; reasonCode: string; reasonDescription: string; requiredRole?: string }) => Promise<{ id?: string; note?: string }>;
+
+  /**
+   * بصمة وسائط الاستدعاء كلها (ما عدا الرمز) بعد توحيد الترتيب والمبلغ. تُخزَّن عند فتح الطلب وتُقارَن عند الاستهلاك،
+   * فلا يتغيّر شيءٌ بين ما اعتُمد وما يُنفَّذ.
+   */
+  public static invoiceArgsHash(args: Record<string, any>, amount: number): string {
+    const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
+      : value && typeof value === "object" ? Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => [k, canonical(v)]))
+      : typeof value === "string" ? value.trim() : value;
+    const { approvalToken: _token, ...rest } = args;
+    return createHash("sha256").update(JSON.stringify(canonical({ ...rest, amountKwd: amount }))).digest("hex");
+  }
+
   /** مدة صلاحية الموافقة لإصدار الفاتورة بعد قرار المعتمِد. */
   public static readonly INVOICE_APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -821,15 +840,22 @@ export class McpEngine {
     const payload = (appr.payload || {}) as Record<string, unknown>;
     const approvedAmount = Number(payload.amountKwd ?? payload.tuitionFee ?? payload.totalTuitionKwd);
     if (!Number.isFinite(approvedAmount) || approvedAmount !== amount) return refuse("المبلغ لا يطابق المبلغ المعتمَد.");
+    /* الموافقة لمن طلبها وحده: رمزٌ مسرَّب أو معرّفٌ مرئيّ لا يفيد غيره. */
+    const requester = requestAccount.getStore();
+    if (!appr.requestedBy || !requester || appr.requestedBy !== requester.id) return refuse("هذه الموافقة مرتبطة بحسابٍ آخر.");
+    /* الاسم إلزامي ومطابق تماماً، وبقية الوسائط بالبصمة. */
     const approvedPayee = typeof payload.studentName === "string" ? payload.studentName.trim() : "";
-    if (approvedPayee && approvedPayee !== String(args.studentName ?? "").trim()) return refuse("اسم الطالب لا يطابق الموافقة.");
+    if (!approvedPayee || approvedPayee !== String(args.studentName ?? "").trim()) return refuse("اسم الطالب لا يطابق الموافقة.");
+    if (typeof payload.argsHash !== "string" || payload.argsHash !== this.invoiceArgsHash(args, amount)) return refuse("وسائط الاستدعاء لا تطابق ما اعتُمد.");
     const decidedAt = Date.parse(String((appr.decisionRecord as Record<string, unknown> | undefined)?.decidedAtIso || ""));
     if (!Number.isFinite(decidedAt) || Date.now() - decidedAt > this.INVOICE_APPROVAL_TTL_MS) return refuse("انتهت صلاحية الموافقة.");
     appr.consumedAt = new Date().toISOString();
+    /* لا يضيع الاستهلاك بإعادة تشغيلٍ قبل الدورة التالية فتُستعمل الموافقة ثانية. */
+    persistence.flush();
     return {
       ok: true,
       approvalId: appr.id,
-      release: () => { delete appr.consumedAt; },
+      release: () => { delete appr.consumedAt; persistence.flush(); },
     };
   }
 
@@ -894,7 +920,13 @@ export class McpEngine {
         if (policyCheck.requiresApproval && !approval?.ok) {
           requiresApproval = true;
           policyCode = policyCheck.reasonCode;
+          /* رمزٌ مرفوض لا يفتح طلباً ثانياً؛ استدعاءٌ بلا رمز يفتحه (أو يعيد المنتظر نفسه). */
+          const opened = args.approvalToken ? undefined : await this.approvalGate?.({
+            args, amount, reasonCode: policyCheck.reasonCode, reasonDescription: policyCheck.reasonDescription, requiredRole: policyCheck.requiredRole,
+          });
           result = {
+            ...(opened?.id ? { approvalRequestId: opened.id, next: "بعد اعتماده أعد الاستدعاء بـapprovalToken = approvalRequestId." } : {}),
+            ...(opened?.note ? { approvalNotOpened: opened.note } : {}),
             status: "PAUSED_PENDING_APPROVAL",
             reason: `المبلغ (${amount} د.ك) يتجاوز حد العمل الذاتي (50 د.ك). يتطلب موافقة المدير المالي قبل استخراج رابط K-Net.`,
             policyApplied: policyCheck.reasonCode,

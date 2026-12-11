@@ -10,8 +10,8 @@ final class NahjLiveTests: XCTestCase {
         let json = #"{"today":{},"approvals":[\#(approvals.joined(separator: ","))],"proposals":[],"work":[]}"#
         return try KitAPI.decode(NTodayBundle.self, from: Data(json.utf8))
     }
-    private func a(_ id: String, risk: String, at: String, status: String = "pending") -> String {
-        #"{"id":"\#(id)","workTitle":"قضية خالد السرية","actionName":"إرسال رد للعميل","status":"\#(status)","riskLevel":"\#(risk)","requestedAt":"\#(at)"}"#
+    private func a(_ id: String, risk: String, at: String, status: String = "pending", role: String = "manager") -> String {
+        #"{"id":"\#(id)","workTitle":"قضية خالد السرية","actionName":"إرسال رد للعميل","status":"\#(status)","riskLevel":"\#(risk)","requestedAt":"\#(at)","requiredRole":"\#(role)"}"#
     }
 
     func testNothingWaitingMeansNoActivity() throws {
@@ -31,21 +31,42 @@ final class NahjLiveTests: XCTestCase {
         XCTAssertFalse(s.arabic)
     }
 
-    func testAnUnreadableOrFutureTimeShowsNoTimer() throws {
+    /// The seed's «اليوم، 10:28 ص» is display text, not a time: it never reaches a Lock Screen.
+    func testOnlyReadableTimesCount() throws {
+        XCTAssertNil(NahjLiveBuild.state(bundle: try bundle([a("seed", risk: "high", at: "اليوم، 10:28 ص")]), arabic: true, now: now))
         let s = try XCTUnwrap(NahjLiveBuild.state(bundle: try bundle([a("a", risk: "high", at: "not a time"), a("b", risk: "high", at: "2027-01-01T00:00:00Z")]), arabic: true, now: now))
-        XCTAssertNil(s.since)
-        XCTAssertEqual(s.pending, 2)
+        XCTAssertNil(s.since, "a future time shows no timer")
+        XCTAssertEqual(s.pending, 1)
+    }
+
+    func testEachRoleCountsWhatItMayDecide() throws {
+        let b = try bundle([
+            a("m", risk: "medium", at: "2026-12-07T10:00:00Z", role: "manager"),
+            a("o", risk: "critical", at: "2026-12-07T11:00:00Z", role: "owner")])
+        XCTAssertEqual(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "admin")?.pending, 2)
+        let mine = try XCTUnwrap(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "manager"))
+        XCTAssertEqual([mine.pending, mine.risk], [1, 1])
+        XCTAssertEqual(mine.top, "m")
+        XCTAssertNil(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "operator"))
+    }
+
+    func testASwipedCardReturnsOnlyForANewerRequest() {
+        let swiped = now
+        XCTAssertFalse(NahjLiveRules.staysHidden(newest: now, dismissedAt: nil))
+        XCTAssertTrue(NahjLiveRules.staysHidden(newest: swiped.addingTimeInterval(-60), dismissedAt: swiped))
+        XCTAssertTrue(NahjLiveRules.staysHidden(newest: nil, dismissedAt: swiped))
+        XCTAssertFalse(NahjLiveRules.staysHidden(newest: swiped.addingTimeInterval(60), dismissedAt: swiped))
     }
 
     func testTheStateCarriesNoCaseOrContactText() throws {
         let s = try XCTUnwrap(NahjLiveBuild.state(bundle: try bundle([a("a", risk: "high", at: "2026-12-07T10:00:00Z")]), arabic: true, now: now))
         let json = String(data: try JSONEncoder().encode(s), encoding: .utf8) ?? ""
-        XCTAssertFalse(json.contains("خالد") || json.contains("إرسال") || json.contains("appr"))
+        XCTAssertFalse(json.contains("خالد") || json.contains("إرسال") || json.contains("للعميل"))
         XCTAssertEqual(NahjLiveRules.riskRank("HIGH"), 2)
         XCTAssertEqual(NahjLiveRules.riskRank("unknown"), 0)
     }
 
-    func testMenuBarWordsAndTokenReportCarryNoCase() {
+    func testMenuBarWordsCarryNoCase() {
         let state = NahjLiveState(pending: 3, since: nil, risk: 3, arabic: true)
         XCTAssertEqual(NahjLiveMenu.label(state), "3")
         XCTAssertNil(NahjLiveMenu.label(NahjLiveState(pending: 0, since: nil, risk: 0, arabic: true)))
@@ -54,8 +75,46 @@ final class NahjLiveTests: XCTestCase {
         XCTAssertEqual(NahjLiveMenu.headline(state, arabic: true), "3 طلبات اعتماد تنتظرك")
         XCTAssertEqual(NahjLiveMenu.headline(nil, arabic: false), "No approval is waiting")
         XCTAssertEqual(NahjLiveMenu.risk(3, arabic: true), "أعلاها حرج")
-        XCTAssertEqual(NahjLiveMenu.hex(Data([0x00, 0xAB])), "00ab")
-        XCTAssertEqual(Set(NahjLiveMenu.tokenBody(token: "ab", arabic: false, end: false).keys), ["token", "arabic"])
-        XCTAssertEqual(NahjLiveMenu.tokenBody(token: "ab", arabic: true, end: true)["end"] as? Bool, true)
+    }
+}
+
+/// The two languages against one file: the server test writes and asserts it (server/liveApprovals.test.ts), this decodes it.
+final class NahjLiveContractTests: XCTestCase {
+    private struct Contract: Decodable {
+        struct Aps: Decodable {
+            var event: String
+            var contentState: NahjLiveState
+            var attributesType: String?
+            enum CodingKeys: String, CodingKey { case event, contentState = "content-state", attributesType = "attributes-type" }
+        }
+        struct Kind: Decodable { var action: String; var reason: String; var kind: String }
+        var staleAfter: Double
+        var now: Double
+        var update: Aps
+        var start: Aps
+        var end: Aps
+        var kinds: [Kind]
+    }
+
+    func testTheServersPayloadsDecodeIntoTheAppsState() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("nahj-live-contract.json")
+        // ActivityKit decodes a push with the default strategies: a Date is seconds since 2001.
+        let c = try JSONDecoder().decode(Contract.self, from: Data(contentsOf: url))
+        XCTAssertEqual(c.staleAfter, NahjLiveRules.staleAfter)
+        XCTAssertEqual(c.update.contentState.since?.timeIntervalSince1970, c.now - 3600)
+        XCTAssertEqual(c.update.contentState.kind, "money")
+        XCTAssertEqual(c.update.contentState.top, "a")
+        XCTAssertEqual(c.start.attributesType, "NahjLiveAttributes")
+        XCTAssertEqual(c.end.event, "end")
+        XCTAssertEqual(c.end.contentState.pending, 0)
+        for k in c.kinds { XCTAssertEqual(NahjLiveRules.kind(action: k.action, reason: k.reason), k.kind, k.action) }
+    }
+
+    func testReviewLinks() {
+        XCTAssertEqual(NahjLink.reviewTarget(NahjLink.review("appr_mcp_1")), "appr_mcp_1")
+        XCTAssertTrue(NahjLink.isReview(NahjLink.review(nil)))
+        XCTAssertNil(NahjLink.reviewTarget(NahjLink.review(nil)))
+        XCTAssertNil(NahjLink.reviewTarget(URL(string: "nahj://review/..%2Fx")!))
+        XCTAssertFalse(NahjLink.isReview(NahjLink.url("today")))
     }
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router, Request, Response, NextFunction } from "express";
-import { db, DemoSandbox, requestAccount } from "./db.ts";
+import { db, DemoSandbox, persistence, requestAccount } from "./db.ts";
 import { setupSectorCodes } from "./packs/cleanStart.ts";
 import { LeadError, listLeads, setLeadStatus } from "./leads.ts";
 import { PolicyEngine } from "./engine/policyEngine.ts";
@@ -34,7 +34,9 @@ import { normalizeManualOptions, renderManualHtml, signManual, verifyManual } fr
 import { SECTOR_COMPLIANCE_PRESETS } from "./engine/policyEngine.ts";
 import { flushNotifications, listNotifications, notifyEmergencyPause, notifyStatus } from "./notify.ts";
 import { incrementUsage, maxAutonomyLevel } from "./billing.ts";
-import { pushApprovalRequested, pushLiveApprovalsInBackground, pushRouter } from "./nativePush.ts";
+import { pushRouter } from "./nativePush.ts";
+import { liveChanged } from "./liveApprovals.ts";
+import { openInvoiceApproval } from "./invoiceApproval.ts";
 import { blockIfOverLimit, countMonthly, evaluate, noteUsage, recordBlock } from "./entitlements.ts";
 import {
   AuthenticatedRequest,
@@ -66,6 +68,17 @@ export const apiRouter = Router();
  * موضعٌ واحد يجمع المخزن الحيّ، فلا يقرأ مسارٌ من مجموعة ومسارٌ آخر من غيرها
  * فتتناقض شاشتان على الرقم نفسه.
  */
+/* وقت الطلب يُخزَّن ISO ويُعرض مقروءاً؛ نصوص البذرة القديمة تبقى كما هي. */
+const displayRequestedAt = (raw: string) => {
+  const at = /^\d{4}-\d{2}-\d{2}T/.test(raw) ? new Date(raw) : null;
+  return at && Number.isFinite(at.getTime())
+    ? at.toLocaleString("ar-KW-u-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    : raw;
+};
+
+/* طلب الاعتماد الحقيقي: عميل MCP أوقفته السياسة (server/invoiceApproval.ts). */
+McpEngine.approvalGate = openInvoiceApproval;
+
 const metricsInput = (): MetricsInput => ({
   skills: db.skills,
   workItems: db.workItems,
@@ -599,7 +612,7 @@ apiRouter.get("/context", (req: Request, res: Response) => {
  * ببدايةٍ نظيفة. ولا يُعاد: مؤسسةٌ أُعِدّت تبدّل نشاطها من شاشة «النشاط»، ولا
  * يُمحى عملها بطلبٍ ثانٍ على هذا المسار.
  */
-apiRouter.post("/setup/organization", requireRole("admin"), (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/setup/organization", requireRole("admin"), async (req: AuthenticatedRequest, res: Response) => {
   if (db.isDemo) return void res.status(400).json({ error: "صندوق العرض لا يُعَدّ.", code: "DEMO" });
   if (db.organizationConfigured) {
     return void res.status(409).json({ error: "أُعِدّت المؤسسة من قبل. لتبديل النشاط استعمل شاشة «النشاط».", code: "ALREADY_CONFIGURED" });
@@ -611,6 +624,7 @@ apiRouter.post("/setup/organization", requireRole("admin"), (req: AuthenticatedR
   if (!setupSectorCodes().includes(sector)) return void res.status(400).json({ error: "اختر قطاع المؤسسة.", code: "SECTOR_REQUIRED" });
   const result = db.configureOrganization(sector, name, nameEn, req.account?.name || "مشرف");
   if (!result.ok) return void res.status(400).json({ error: result.reason });
+  await liveChanged(db.approvalRequests);
   res.json({ ok: true, organization: db.organization, sectorCode: db.sectorCode });
 });
 
@@ -663,7 +677,7 @@ apiRouter.get("/today", (req: Request, res: Response) => {
         subtitle: appr.reasonDescription,
         badge: "موافقة مطلوبة",
         badgeVariant: "rose",
-        time: appr.requestedAt,
+        time: displayRequestedAt(appr.requestedAt),
         actionId: appr.id,
       })),
       ...pendingProposals.slice(0, 3).map((prop) => ({
@@ -1397,6 +1411,16 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
       message: "هذا الطلب تشترط سياسته اعتماد مشرف المؤسسة — لا يكفي دور «مدير».",
     });
   }
+  /*
+   * طلبٌ رفعه حسابٌ عبر أداة MCP لا يعتمده الحساب نفسه (فصل المهام). المالك وحده يستثنى — مؤسسة بمالكٍ واحد
+   * لا بدّ أن تعمل — ويُسجَّل ذلك.
+   */
+  if ((appr.payload as Record<string, unknown>)?.channel === "mcp" && appr.requestedBy && appr.requestedBy === req.account?.id) {
+    if (req.account?.role !== "owner") {
+      return res.status(403).json({ success: false, code: "SELF_APPROVAL", message: "لا يعتمد الحسابُ طلباً رفعه هو؛ يعتمده معتمِدٌ آخر." });
+    }
+    console.warn(`[NAHJ] self-approval by owner: ${appr.id}`);
+  }
   /* قرارٌ واحد لكل طلب: إعادة الاعتماد كانت تُعيد تنفيذ الإجراء على النظام الخارجي. */
   if (appr.status !== "pending") {
     return res.status(409).json({ success: false, message: "حُسم هذا الطلب من قبل." });
@@ -1423,8 +1447,9 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
   appr.decidedAt = "الآن";
   appr.decisionReason = reason;
   appr.decisionRecord = { ...record, decision, reason, decidedBy: currentUser.name, decidedAtIso: new Date().toISOString() };
-  /* بطاقة شاشة القفل تتبع القرار: عددٌ أقلّ، أو تُنهى إن لم يبقَ طلب. */
-  if (!db.isDemo) pushLiveApprovalsInBackground(db.approvalRequests);
+  /* بطاقة شاشة القفل تتبع القرار: عددٌ أقلّ، أو تُنهى إن لم يبقَ طلب. داخل الطلب (لا معالج بعده). */
+  persistence.flush();
+  if (!db.isDemo) await liveChanged(db.approvalRequests);
 
   // If approved, trigger action execution with idempotency & post-verification!
   let executionResult: Awaited<ReturnType<typeof ConnectorLayer.createApplicationRecord>> | null = null;
@@ -1437,7 +1462,11 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
    * المعتمَد تعويضَ شحنة. فالقطاع يُقرأ من الطلب نفسه، ويُكتب ما حدث بلسانه.
    */
   const apprSector = String((appr.payload as Record<string, unknown>)?.sector || "");
-  if (apprSector && apprSector !== EDUCATION_CODE) {
+  /*
+   * وطلبٌ فتحه عميل MCP: يُسجَّل القرار وحده؛ العميل يُنفّذ بعده برمز الموافقة (مرةً واحدة).
+   */
+  const viaMcp = (appr.payload as Record<string, unknown>)?.channel === "mcp";
+  if (viaMcp || (apprSector && apprSector !== EDUCATION_CODE)) {
     const approved = decision === "approved";
     const workItem = db.workItems.find((w) => w.id === appr.workItemId);
     if (workItem) {
@@ -1694,17 +1723,13 @@ apiRouter.post("/simulator/message", requireRole("admin", "manager", "operator")
         riskLevel: "high",
         requiredRole: turn.approval.requiredRole,
         requestedBy: (req as AuthenticatedRequest).account?.id,
-        requestedAt: "الآن",
+        requestedAt: new Date().toISOString(),
         status: "pending",
       });
       db.simulatorState.requiresManagerApproval = true;
       db.simulatorState.approvalStatus = "pending";
       db.simulatorState.approvalId = approvalId;
-      /* البيئة التجريبية لا تُنبّه أحداً: طلبها اصطناعي. */
-      if (!db.isDemo) {
-        pushApprovalRequested({ id: approvalId, workTitle: workItem.title, actionName: turn.approval.action, requiredRole: turn.approval.requiredRole });
-        pushLiveApprovalsInBackground(db.approvalRequests);
-      }
+      /* هذا السيرُ لصندوق العرض وحده: طلبٌ اصطناعي لا يُنبّه أحداً ولا يظهر على شاشة قفل. */
     }
     return res.json({ success: true, state: db.simulatorState });
   }
@@ -2022,6 +2047,8 @@ apiRouter.post("/sectors/apply", requireRole("admin"), async (req: Authenticated
   const result = db.applySector(code, req.account?.email || "مشرف");
   if (!result.ok) return void res.status(404).json({ error: result.reason });
   if (db.isDemo) await warmDemoSandbox();
+  /* تبديل النشاط يمحو الطلبات: البطاقات القائمة تُنهى. */
+  else await liveChanged(db.approvalRequests);
 
   res.json({
     ok: true,

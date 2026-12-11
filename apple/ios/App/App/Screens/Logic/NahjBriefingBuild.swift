@@ -83,13 +83,32 @@ enum NahjLiveBuild {
         return s.isEmpty ? nil : (withFraction.date(from: s) ?? plain.date(from: s))
     }
 
+    /// The requests that really wait for this person: a readable ISO time (never the seed's display text) and, when the
+    /// role is known, only what that role may decide.
+    static func waiting(bundle: NTodayBundle, role: String?) -> [NApproval] {
+        bundle.pendingApprovals.filter {
+            parse($0.requestedAt) != nil && (role == nil || NahjLiveRules.canDecide(role: role, requiredRole: $0.requiredRole))
+        }
+    }
+
     /// The Live Activity to show now, or nil when nothing waits (then any running one ends).
-    static func state(bundle: NTodayBundle, arabic: Bool, now: Date = Date()) -> NahjLiveState? {
-        let waiting = bundle.pendingApprovals
-        guard !waiting.isEmpty else { return nil }
-        let since = waiting.compactMap { parse($0.requestedAt) }.filter { $0 <= now }.min()
-        let risk = waiting.map { NahjLiveRules.riskRank($0.riskLevel) }.max() ?? 0
-        return NahjLiveState(pending: waiting.count, since: since, risk: risk, arabic: arabic)
+    static func state(bundle: NTodayBundle, arabic: Bool, now: Date = Date(), role: String? = nil) -> NahjLiveState? {
+        let waiting = waiting(bundle: bundle, role: role)
+        let at: (NApproval) -> Date = { parse($0.requestedAt) ?? .distantFuture }
+        // The highest risk, and the oldest among equals: as the server picks it.
+        guard let top = waiting.min(by: { a, b in
+            let x = NahjLiveRules.riskRank(a.riskLevel), y = NahjLiveRules.riskRank(b.riskLevel)
+            return x != y ? x > y : at(a) < at(b)
+        }) else { return nil }
+        let since = waiting.map(at).filter { $0 <= now }.min()
+        let id = NahjPath.segment(top.id)
+        return NahjLiveState(pending: waiting.count, since: since, risk: NahjLiveRules.riskRank(top.riskLevel), arabic: arabic,
+                             kind: NahjLiveRules.kind(action: top.actionName, reason: top.reasonCode), top: id.isEmpty ? nil : id)
+    }
+
+    /// When the latest of them was asked (a card swiped away comes back only for a newer one).
+    static func newest(bundle: NTodayBundle, role: String?) -> Date? {
+        waiting(bundle: bundle, role: role).compactMap { parse($0.requestedAt) }.max()
     }
 }
 

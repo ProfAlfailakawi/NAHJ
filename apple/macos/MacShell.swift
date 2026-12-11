@@ -175,7 +175,7 @@ final class NahjCompanion: ObservableObject {
     @Published private(set) var readAt: Date?
     func update(_ briefing: NahjBriefing?) {}
     func index(_ items: [NahjSpotItem]) {}
-    func updateLive(_ state: NahjLiveState?) { live = state; readAt = Date(); badge() }
+    func updateLive(_ state: NahjLiveState?, newest: Date? = nil) { live = state; readAt = Date(); badge() }
     /// Signed out or another account: nothing of the last person stays in the menu bar or on the Dock.
     func forget() { live = nil; readAt = nil; badge() }
 

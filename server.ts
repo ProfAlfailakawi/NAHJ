@@ -13,6 +13,7 @@ import compression from "compression";
 import path from "path";
 import fs from "fs";
 import { apiRouter, authRouter } from "./server/routes.ts";
+import { registerPublicLiveRoutes } from "./server/liveApprovals.ts";
 import { paymentPublicRouter } from "./server/paymentRoutes.ts";
 import { publicRouter, spaFallbackAllowed } from "./server/publicPages.ts";
 import { bootstrapFirstAccount, ensureOwnerAccount, isSecureRequest, purgeExpiredSessions, readCookie } from "./server/auth.ts";
@@ -174,6 +175,9 @@ async function startServer() {
    * رابط الأسعار يُفتح لمن لا حساب له — وهو الغرض منه.
    */
   app.use(publicRouter);
+
+  /* البطاقة الحيّة بلا جلسة: إلغاء التسجيل من الخلفية، ونبضة Cloud Tasks (بتوكنها). */
+  app.use("/api/live", registerPublicLiveRoutes(express.Router()));
 
   // Health check endpoints for cloud deployment and probes.
   // Point monitors at /api/health (or /_health). On Cloud Run the front end

@@ -5,13 +5,13 @@ import ActivityKit
 
 // MARK: - Live Activity: approvals waiting for the person
 //
-// Shared by the app and the widget extension (one file, two targets). Started by the app, only while at least one
-// approval request is really waiting for this person; the server then keeps it true with the card's own push token
-// (each new request and each decision, server/nativePush.ts), and ends it when none waits. No App Group. It
-// carries a count, the age of the oldest request, the highest risk level and a language flag: never a case title, a
-// contact's name or an action's wording. Foundation only, so the unit tests run the state.
+// Shared by the app and the widget extension (one file, two targets). It exists only while at least one real approval
+// request waits for this person: the app starts it, or the server does for a new high-risk one (iOS 17.2+), and the
+// server keeps it true (server/liveApprovals.ts). No App Group. It carries a count, the age of the oldest request, the
+// highest risk level with its general kind, an opaque id and a language flag: never a case title, a contact's name, an
+// amount or an action's wording. Foundation only, so the unit tests run it. What it does: apple/LIVE_ACTIVITY.md.
 
-struct NahjLiveState: Codable, Hashable {
+struct NahjLiveState: Codable, Hashable, Sendable {
     /// How many approval requests wait for this person.
     var pending: Int
     /// When the oldest one was asked (nil when the server's time could not be read: then no timer is shown).
@@ -19,6 +19,10 @@ struct NahjLiveState: Codable, Hashable {
     /// The highest risk among them: 0 low, 1 medium, 2 high, 3 critical.
     var risk: Int
     var arabic: Bool
+    /// The general kind of the highest-risk one, from a closed list (NahjLiveRules.kind): never the action's own name.
+    var kind: String? = nil
+    /// That request's opaque id: «راجِع الآن» opens its sheet. It says nothing about the request.
+    var top: String? = nil
 }
 
 enum NahjLiveRules {
@@ -26,6 +30,57 @@ enum NahjLiveRules {
     static let staleAfter: TimeInterval = 3 * 3600
     static func riskRank(_ level: String) -> Int {
         switch level.lowercased() { case "critical": return 3; case "high": return 2; case "medium": return 1; default: return 0 }
+    }
+
+    /// Who may decide a request: as the server's decision route does.
+    static func canDecide(role: String?, requiredRole: String) -> Bool {
+        if role == "admin" || role == "owner" { return true }
+        return role == "manager" && requiredRole != "owner" && requiredRole != "admin"
+    }
+
+    /// The same closed list as the server's `liveKind` (checked against one contract file).
+    static func kind(action: String, reason: String) -> String {
+        let text = "\(action) \(reason)".lowercased()
+        func has(_ words: [String]) -> Bool { words.contains { text.contains($0) } }
+        if has(["refund", "استرداد"]) { return "refund" }
+        if has(["invoice", "payment", "price", "discount", "cash", "credit", "فاتور", "دفع", "خصم", "مبلغ", "سعر", "تعويض"]) { return "money" }
+        if has(["redact", "patient", "data", "record", "document", "بيانات", "ملف", "وثيق"]) { return "records" }
+        if has(["send", "share", "export", "notify", "release", "message", "email", "sms", "إرسال", "رسالة"]) { return "external" }
+        return "other"
+    }
+
+    /// A card the person swiped away stays away until a request newer than the swipe arrives.
+    static func staysHidden(newest: Date?, dismissedAt: Date?) -> Bool {
+        guard let dismissedAt else { return false }
+        guard let newest else { return true }
+        return newest <= dismissedAt
+    }
+}
+
+/// The card's words. Counts, a risk level and a general kind only.
+enum NahjLiveWords {
+    static func title(_ n: Int, arabic: Bool) -> String { arabic ? "بانتظارك أنت: \(n)" : "Waiting for you: \(n)" }
+    static func staleTitle(arabic: Bool) -> String { arabic ? "اعتمادات تنتظرك" : "Approvals waiting" }
+    static func stale(arabic: Bool) -> String { arabic ? "قراءة قديمة — افتح نهج للتحديث" : "Old reading — open NAHJ to refresh" }
+    static func review(arabic: Bool) -> String { arabic ? "راجِع الآن" : "Review now" }
+    static func oldest(arabic: Bool) -> String { arabic ? "أقدم طلب" : "Oldest" }
+    static func risk(_ r: Int, arabic: Bool) -> String {
+        switch r {
+        case 3: return arabic ? "خطورة حرجة" : "Critical risk"
+        case 2: return arabic ? "خطورة عالية" : "High risk"
+        case 1: return arabic ? "خطورة متوسطة" : "Medium risk"
+        default: return arabic ? "خطورة منخفضة" : "Low risk"
+        }
+    }
+    static func kind(_ kind: String?, arabic: Bool) -> String? {
+        switch kind {
+        case "refund": return arabic ? "استرداد مالي" : "Refund"
+        case "money": return arabic ? "إجراء مالي" : "Financial action"
+        case "records": return arabic ? "بيانات وملفات" : "Records"
+        case "external": return arabic ? "إرسال خارجي" : "Outbound message"
+        case "other": return arabic ? "إجراء تشغيلي" : "Operation"
+        default: return nil
+        }
     }
 }
 
@@ -49,13 +104,6 @@ enum NahjLiveMenu {
         case 1: return arabic ? "أعلاها متوسط" : "Highest: medium"
         default: return arabic ? "خطورة منخفضة" : "Low risk"
         }
-    }
-
-    static func hex(_ token: Data) -> String { token.map { String(format: "%02x", $0) }.joined() }
-
-    /// What the app tells the server about one card (POST /api/push/live-activity). A token and a language flag only.
-    static func tokenBody(token: String, arabic: Bool, end: Bool) -> [String: Any] {
-        end ? ["token": token, "end": true] : ["token": token, "arabic": arabic]
     }
 }
 

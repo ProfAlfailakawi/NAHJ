@@ -29,7 +29,6 @@ const { enqueue } = await import("./notify.ts");
 const { createApnsSender, apnsPayload } = await import("./apnsPush.ts");
 const {
   devicesFor, pushApprovalRequested, pushToAccounts, saveDevice, setApnsSender, urlForKind,
-  liveStateFor, pushLiveApprovals, saveLiveToken,
 } = await import("./nativePush.ts");
 
 const pw = () => ["Push", "Check", "2026"].join("-");
@@ -120,12 +119,14 @@ test("every personal notification in the queue also pushes to its owner", async 
   /* طلب اعتماد يشترط المشرف: لا يصل إلى المدير. */
   const manager = await createAccount({ email: "mgr@nahj.test", name: "مدير", password: pw(), role: "manager" });
   saveDevice(manager.id, TOKEN_B);
-  pushApprovalRequested({ id: "appr_x", workTitle: "استرداد رسوم", actionName: "refund", requiredRole: "admin" });
+  void pushApprovalRequested({ id: "appr_x", requiredRole: "admin" });
   await settle();
   const paths = fake.sent.slice(1).map(item => item.headers[":path"]);
   assert.deepEqual(paths, [`/3/device/${TOKEN_A}`]);
   assert.equal(JSON.parse(fake.sent[1].body).url, "/#approval=appr_x");
   assert.equal(JSON.parse(fake.sent[1].body).aps.category, "NAHJ_APPROVAL");
+  /* ما يظهر على القفل عامّ: لا اسم عملٍ ولا شخصٍ ولا مبلغ. */
+  assert.equal(JSON.parse(fake.sent[1].body).aps.alert.body, "افتح نهج لمراجعته.");
   assert.ok(apnsPayload({ title: "t" }).includes('"sound":"default"'));
   // أزرار التنبيه: الفئة تُرسل داخل aps فقط إن سُمّيت، ولا أثر لها في التنبيهات الأخرى.
   assert.equal(JSON.parse(apnsPayload({ title: "t", category: "NAHJ_APPROVAL" })).aps.category, "NAHJ_APPROVAL");
@@ -162,38 +163,4 @@ test("the subscribe route needs a session, validates the token and is open to vi
   } finally {
     server.close();
   }
-});
-
-test("the approvals Live Activity follows each request and decision, counts only, and ends when none waits", async () => {
-  const approver = await createAccount({ email: "live@nahj.test", name: "معتمد", password: pw(), role: "manager" });
-  const viewer = await createAccount({ email: "live-viewer@nahj.test", name: "مشاهد", password: pw(), role: "operator" });
-  const LIVE = "c".repeat(64);
-  const OTHER = "d".repeat(64);
-  saveLiveToken(approver.id, LIVE, true);
-  saveLiveToken(viewer.id, OTHER, true);
-  const fake = fakeApns();
-  setApnsSender(createApnsSender({ env: () => apnsEnv, connect: fake.connect as never }));
-  const now = Date.UTC(2026, 11, 9, 9);
-  const waiting = [
-    { status: "pending", riskLevel: "medium", requestedAt: new Date(now - 3600_000).toISOString() },
-    { status: "pending", riskLevel: "critical", requestedAt: "الآن" },
-    { status: "approved", riskLevel: "high" },
-  ];
-  assert.deepEqual(await pushLiveApprovals(waiting, now), { updated: 1, ended: 0 });
-  assert.equal(fake.sent.length, 1, "a non-approver's token is dropped, not pushed");
-  assert.equal(fake.sent[0].headers["apns-push-type"], "liveactivity");
-  assert.equal(fake.sent[0].headers["apns-topic"], "com.dralfailakawi.nahj.push-type.liveactivity");
-  const aps = JSON.parse(fake.sent[0].body).aps;
-  assert.equal(aps.event, "update");
-  assert.deepEqual(aps["content-state"], { pending: 2, risk: 3, arabic: true, since: (now - 3600_000) / 1000 - 978_307_200 });
-  assert.equal(aps.alert, undefined);
-  // Unchanged: nothing is sent again.
-  await pushLiveApprovals(waiting, now);
-  assert.equal(fake.sent.length, 1);
-  // Nothing waits: the card ends and the token is forgotten.
-  assert.deepEqual(await pushLiveApprovals([{ status: "approved" }], now), { updated: 0, ended: 1 });
-  assert.equal(JSON.parse(fake.sent[1].body).aps.event, "end");
-  await pushLiveApprovals(waiting, now);
-  assert.equal(fake.sent.length, 2);
-  assert.equal(liveStateFor([], true), null);
 });
