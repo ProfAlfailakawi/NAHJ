@@ -1,4 +1,5 @@
 import { formattedMoney } from "../../lib/labels";
+import { DateField } from "../DateField";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Building2, HandCoins, Plus, RefreshCw, Save, Trash2, UserPlus, Wallet, X,
@@ -238,8 +239,8 @@ export function PartnersAdminView({ lang, notify }: Props) {
               {STATUSES.map(status => <option key={status} value={status}>{CLIENT_STATUS_AR[status]}</option>)}
             </select>
           </label>
-          <label>بداية العقد<input type="date" value={clientForm.startedAt} onChange={e => setClientForm(v => ({ ...v, startedAt: e.target.value }))} /></label>
-          <label>نهاية العقد<input type="date" value={clientForm.endsAt} onChange={e => setClientForm(v => ({ ...v, endsAt: e.target.value }))} /></label>
+          <label>بداية العقد<DateField value={clientForm.startedAt} onChange={value => setClientForm(v => ({ ...v, startedAt: value }))} /></label>
+          <label>نهاية العقد<DateField value={clientForm.endsAt} onChange={value => setClientForm(v => ({ ...v, endsAt: value }))} /></label>
           <label>مسؤول التواصل<input value={clientForm.contactName} onChange={e => setClientForm(v => ({ ...v, contactName: e.target.value }))} /></label>
           <label>هاتفه<input value={clientForm.contactPhone} onChange={e => setClientForm(v => ({ ...v, contactPhone: e.target.value }))} /></label>
           <label className="owner-wide">عنوان النشر<input value={clientForm.deploymentUrl}

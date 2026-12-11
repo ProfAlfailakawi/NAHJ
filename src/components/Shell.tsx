@@ -77,14 +77,42 @@ function firstName(name: string) {
 }
 function displayInitial(name: string) { return firstName(name).slice(0, 1); }
 
+/** The demo's one control: the «تجريبي» chip opens sector / reset, and carries the exit beside it. */
+function DemoChip({ ar, busy, controls, onExit }: { ar: boolean; busy: boolean; controls?: React.ReactNode; onExit?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    const onDown = (e: PointerEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
+  }, [open]);
+  const about = ar ? "بيئة تجريبية معزولة — بيانات اصطناعية" : "Isolated demo environment — synthetic data";
+  const exit = ar ? "خروج من العرض" : "Exit demo";
+  return (
+    <div className="demo-menu" ref={wrap}>
+      <div className="demo-chip">
+        <button ref={button} type="button" className="demo-chip-toggle" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="dialog" aria-label={about} title={about}>
+          <FlaskConical aria-hidden="true"/><span>{ar ? "تجريبي" : "Demo"}</span>
+        </button>
+        {onExit && <button type="button" className="demo-chip-exit" onClick={onExit} disabled={busy} aria-label={exit} title={exit}><LogOut aria-hidden="true"/></button>}
+      </div>
+      {open && controls && <div className="ink-pop surface-strong demo-menu-pop" role="dialog" aria-label={about}>{controls}</div>}
+    </div>
+  );
+}
+
 /**
- * The phone's one account menu (the avatar): appearance, language, sign-out, and in the demo its sector / reset / exit.
+ * The phone's one account menu (the avatar): appearance, language and sign-out. The demo's controls live in its own chip.
  * On a phone these used to be five icons and a strip of controls above every page; now the top bar is the brand,
  * the emergency control, the bell and this. Wider screens keep their own controls and never show it.
  */
-function PhoneMenu({ ar, user, organization, onToggleLang, onSignOut, signingOut, demoActive, demoControls }: {
+function PhoneMenu({ ar, user, organization, onToggleLang, onSignOut, signingOut, demoActive }: {
   ar: boolean; user: User; organization: Organization; onToggleLang: () => void; onSignOut?: () => void; signingOut: boolean;
-  demoActive: boolean; demoControls?: React.ReactNode;
+  demoActive: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -104,12 +132,11 @@ function PhoneMenu({ ar, user, organization, onToggleLang, onSignOut, signingOut
     <div className="phone-menu" ref={wrap}>
       <button ref={button} type="button" className="phone-menu-btn" onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="dialog"
         aria-label={ar ? `الحساب والإعدادات — ${user.name}` : `Account and settings — ${user.name}`}>
-        {displayInitial(user.name)}{demoActive && <i className="phone-menu-demo" aria-hidden="true"/>}
+        {displayInitial(user.name)}
       </button>
       {open && (
         <div ref={pop} className="ink-pop surface-strong phone-menu-pop" role="dialog" aria-label={ar ? "الحساب والإعدادات" : "Account and settings"}>
           <div className="phone-menu-who"><strong>{user.name}</strong><small>{[user.department, ar ? organization.name : organization.nameEn].filter(Boolean).join(" · ")}</small></div>
-          {demoActive && demoControls && <div className="phone-menu-demo-box">{demoControls}</div>}
           <ThemePicker ar={ar}/>
           <button type="button" className="phone-menu-row" onClick={() => { onToggleLang(); setOpen(false); }}><Languages aria-hidden="true"/><span>{ar ? "English" : "العربية"}</span></button>
           {!demoActive && onSignOut && <button type="button" className="phone-menu-row" onClick={onSignOut} disabled={signingOut}><LogOut aria-hidden="true"/><span>{ar ? "تسجيل الخروج" : "Sign out"}</span></button>}
@@ -244,13 +271,8 @@ export function Shell({
               /* The badge is deliberately loud. Anyone looking over a shoulder
                  during a walkthrough should be able to tell at a glance that
                  none of these records are real. */
-              /* أيقونات بلا كلام: الوسم يبقى ظاهرًا بلونه وأيقونته، والمعنى كاملٌ
-                 في `aria-label` لمن يقرأ بالشاشة ولمن يمرّ على الأيقونة. */
-              <div className="demo-chip demo-chip--icon" role="status" aria-label={ar ? "بيئة تجريبية معزولة — بيانات اصطناعية" : "Isolated demo environment — synthetic data"} title={ar ? "بيئة تجريبية معزولة — بيانات اصطناعية" : "Isolated demo environment — synthetic data"}>
-                <FlaskConical aria-hidden="true"/>
-                <span>{ar ? "تجريبي" : "Demo"}</span>
-                {/* إعادة التعيين والخروج في شريط العرض أسفل الرأس؛ تكرارهما هنا كان يزدحم على الهاتف. */}
-              </div>
+              /* هو التحكّم الوحيد بالعرض: يفتح القطاع والإعادة، ومعه زرّ الخروج. */
+              <DemoChip ar={ar} busy={demoBusy} controls={demoControls} onExit={onExitDemo}/>
             ) : demoEnabled && isOwner ? (
               /* للمالك وحده: العرض أداةُ عرضٍ على العملاء، لا شيءٌ يراه موظفو
                  المؤسسة في شريط أدواتهم. */
@@ -304,7 +326,7 @@ export function Shell({
                 <LogOut aria-hidden="true"/>
               </button>
             ) : null}
-            <PhoneMenu ar={ar} user={user} organization={organization} onToggleLang={onToggleLang} onSignOut={onSignOut} signingOut={signingOut} demoActive={demoActive} demoControls={demoControls}/>
+            <PhoneMenu ar={ar} user={user} organization={organization} onToggleLang={onToggleLang} onSignOut={onSignOut} signingOut={signingOut} demoActive={demoActive}/>
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="content-stage">{licenceBanner}{children}</main>

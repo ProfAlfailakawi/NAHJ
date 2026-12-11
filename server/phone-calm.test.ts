@@ -14,12 +14,13 @@ test("the emergency pause is a top-bar control, not a floating button", () => {
   assert.match(app, /<EmergencyPauseDialog\b/);
 });
 
-test("on a phone the demo strip folds into the account menu and nothing sits under the tab bar", () => {
+test("the demo has one control (the top-bar chip with exit) and nothing sits under the tab bar", () => {
   const app = read("src/App.tsx");
   const css = read("src/design/signature.css");
   assert.match(app, /demoControls=\{demoActive\?<DemoBanner/);
-  assert.match(app, /className="demo-strip-wide"/);
-  assert.match(css, /\.demo-strip-wide\{display:none!important\}/);
+  assert.match(app, /className="demo-strip-wide"/); // Duo only
+  assert.match(read("src/components/Shell.tsx"), /<DemoChip /);
+  assert.match(css, /html:not\(\[data-device="duo"\]\) \.demo-strip-wide\{display:none!important\}/);
   assert.match(css, /\.content-stage\{padding-bottom:calc\(120px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/);
   // Duo keeps its own layout.
   assert.match(css, /html:not\(\[data-device="duo"\]\) \.phone-menu\{display:block\}/);

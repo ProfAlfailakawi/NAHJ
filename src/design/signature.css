@@ -38,27 +38,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 .emergency-top{color:var(--rose-ink,#a8392d)!important;border-color:color-mix(in srgb,var(--rose,#d9654f) 35%,transparent)!important}
 .emergency-top.is-paused{color:var(--amber-ink,#8a5a17)!important;background:var(--amber-soft,#f6ecd2)!important}
 .phone-menu-btn{width:40px;height:40px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--ink-bg);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center;position:relative;cursor:pointer}
-.phone-menu-demo{position:absolute;inset-block-start:-3px;inset-inline-end:-3px;width:11px;height:11px;border-radius:50%;background:var(--amber);border:2px solid var(--paper)}
 .phone-menu-pop{display:grid;gap:12px;min-width:260px}
 .phone-menu-who{display:grid;gap:2px}
 .phone-menu-who strong{font-size:16px;color:var(--ink)}
 .phone-menu-who small{font-size:13px;color:var(--muted)}
 .phone-menu-row{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 .phone-menu-row svg{width:17px;height:17px}
-.phone-menu-demo-box .demo-banner{margin:0!important;display:grid!important;gap:8px!important;padding:10px!important;border-radius:var(--r-md)!important}
-.phone-menu-demo-box .demo-banner > svg,.phone-menu-demo-box .demo-banner > p span{display:none!important}
-.phone-menu-demo-box .demo-banner-switch{display:grid!important;gap:4px}
-.phone-menu-demo-box .demo-banner-switch select{min-height:44px;width:100%}
-.phone-menu-demo-box .demo-banner{grid-template-columns:1fr 1fr}
-.phone-menu-demo-box .demo-banner > p,.phone-menu-demo-box .demo-banner-switch{grid-column:1 / -1}
-.phone-menu-demo-box .demo-banner > button{min-height:44px;justify-content:center}
 @media (max-width:700px){
   html:not([data-device="duo"]) .phone-menu{display:block}
   html:not([data-device="duo"]) .top-actions .ink-menu,
   html:not([data-device="duo"]) .top-actions .lang-toggle,
   html:not([data-device="duo"]) .top-actions .user-chip,
-  html:not([data-device="duo"]) .top-actions > .top-signout,
-  html:not([data-device="duo"]) .demo-strip-wide{display:none!important}
+  html:not([data-device="duo"]) .top-actions > .top-signout{display:none!important}
   html:not([data-device="duo"]) .top-actions .demo-chip{display:inline-flex!important;align-items:center;gap:4px;height:32px;padding-inline:10px;border-radius:var(--r-pill);opacity:.92}
   html:not([data-device="duo"]) .top-actions .demo-chip > span{display:inline!important;font-size:13px;font-weight:700}
   html:not([data-device="duo"]) .top-actions .demo-chip svg{width:15px;height:15px}
@@ -71,4 +62,38 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
    (index.css lets .top-actions wrap at this width). The icons keep their 44px targets; only the gaps tighten. */
 @media (max-width:420px){
   html[data-device="duo"] .topbar .top-actions{flex-wrap:nowrap;gap:2px}
+}
+
+/* حقل التاريخ: وجهٌ عربيّ فوق حقل `date` الأصلي الشفّاف. */
+.date-field{position:relative;display:block;min-width:0}
+.date-field-face{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--white);color:var(--ink);font-size:var(--fs-md);font-weight:600}
+.date-field-face.is-empty{color:var(--muted);font-weight:500}
+.date-field-face svg{width:17px;height:17px;flex:none;color:var(--moss-text)}
+.date-field input[type="date"]{position:absolute;inset:0;width:100%;height:100%;min-width:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.date-field:focus-within .date-field-face{border-color:var(--moss);box-shadow:0 0 0 4px color-mix(in srgb,var(--moss) 18%,transparent)}
+
+/* العرض التجريبي: تحكّمٌ واحد في الشريط العلوي (وسمٌ يفتح القطاع والإعادة + خروج). الدوو يُبقي شريطه. */
+html:not([data-device="duo"]) .demo-strip-wide{display:none!important}
+html[data-device="duo"] .demo-menu{display:none}
+.demo-menu{position:relative}
+.demo-menu .demo-chip{padding:0 2px;gap:0}
+.demo-menu .demo-chip>button.demo-chip-toggle{display:inline-flex;align-items:center;gap:5px;width:auto;min-width:0;height:100%;padding:0 8px;border-radius:var(--r-pill);font:inherit}
+.demo-menu .demo-chip>button.demo-chip-exit{flex:none}
+.demo-menu-pop{min-width:260px}
+.demo-menu-pop .demo-banner{margin:0!important;display:grid!important;grid-template-columns:1fr;gap:8px!important;padding:10px!important}
+.demo-menu-pop .demo-banner>svg{display:none!important}
+.demo-menu-pop .demo-banner>p{display:block!important;position:static;width:auto;height:auto;clip:auto;white-space:normal;margin:0;font-size:13px}
+.demo-menu-pop .demo-banner>p span{position:static;display:inline;font-weight:600}
+.demo-menu-pop .demo-banner-switch{display:grid!important;gap:4px}
+.demo-menu-pop .demo-banner-switch label{position:static;width:auto;height:auto;clip:auto}
+.demo-menu-pop .demo-banner-switch select{height:44px;width:100%;min-width:0}
+.demo-menu-pop .demo-banner[role="region"]>button{width:100%!important;height:44px!important;justify-content:center;gap:6px!important}
+.demo-menu-pop .demo-banner[role="region"]>button span[data-short]{position:static;width:auto;height:auto;clip:auto;font-size:13px}
+.demo-menu-pop .demo-banner[role="region"]>button span[data-short]::after{content:none}
+/* ٣٢٠px: صفٌّ واحد — تبقى كلمة «تجريبي» وزرّ الخروج، بلا القارورة. */
+@media (max-width:360px){
+  html:not([data-device="duo"]) .top-actions{gap:4px}
+  html:not([data-device="duo"]) .demo-menu .demo-chip>button.demo-chip-toggle{padding:0 4px}
+  html:not([data-device="duo"]) .demo-menu .demo-chip-toggle>svg{display:none}
+  html:not([data-device="duo"]) .demo-menu .demo-chip>button.demo-chip-exit{width:30px;min-width:30px}
 }
