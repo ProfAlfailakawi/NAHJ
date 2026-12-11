@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { DateField } from "../DateField";
 import {
   AlertTriangle, BadgeDollarSign, CalendarPlus, CreditCard, Crown, DatabaseBackup, FilePlus2, History, Layers, PauseCircle,
   PlayCircle, Plus, RefreshCw, Save, Send, Trash2, TrendingUp, Wallet, X,
@@ -291,7 +292,7 @@ export function OwnerView({ lang, notify, onChanged }: Props) {
                   {CYCLES.map(cycle => <option key={cycle} value={cycle}>{CYCLE_AR[cycle]}</option>)}
                 </select>
               </label>
-              <label>نهاية الدورة<input type="date" value={terms.periodEnd} onChange={event => setTerms(v => ({ ...v, periodEnd: event.target.value }))} /></label>
+              <label>نهاية الدورة<DateField value={terms.periodEnd} onChange={value => setTerms(v => ({ ...v, periodEnd: value }))} /></label>
               <label>مهلة السماح (يوم)<input type="number" min={0} max={90} value={terms.graceDays} onChange={event => setTerms(v => ({ ...v, graceDays: event.target.value }))} /></label>
               <label>الخصم %<input type="number" min={0} max={100} step="0.01" value={terms.discount} onChange={event => setTerms(v => ({ ...v, discount: event.target.value }))} /></label>
               <label>الضريبة %<input type="number" min={0} max={100} step="0.01" value={terms.tax} onChange={event => setTerms(v => ({ ...v, tax: event.target.value }))} /></label>
