@@ -360,3 +360,71 @@ html[data-device="duo"] { --duo-clock-end: max(244px, calc(var(--duo-widget-h, 0
 /* iPhone Duo closed, a web tab under the rail's native bar (NativeShell sets html[data-duo-rail="1"] while that bar shows):
    the web view already starts below the bar, so the page's own top reserve would be a second gap. Bar hidden: unchanged. */
 :root[data-device="duo"][data-duo-rail="1"] { --duo-sa-t: 0px; }
+
+/* ==========================================================================
+ * ١٥) «كتاب مفتوح» في العمل: القائمة صفحة والحالة المختارة صفحة (الأعمدة يحسبها WorkView من موضع المفصل)،
+ *     وكلٌّ تتمرّر وحدها. الحدّ الملوّن على الحالة يصلها بالمختارة في الصفحة المقابلة.
+ * ========================================================================== */
+html[data-device="duo"] #root .work-layout.work-spread {
+  display: grid; grid-column: 1 / -1; column-gap: 32px; align-items: stretch; margin: 0; height: max(420px, calc(100dvh - 170px));
+}
+html[data-device="duo"] #root .work-layout.work-spread > * {
+  grid-column: auto; grid-row: auto; position: static; margin: 0; min-height: 0; max-height: 100%;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
+}
+html[data-device="duo"] #root .work-layout.work-spread > .work-focus { border-inline-start: 3px solid var(--moss); }
+html[data-device="duo"] #root .page-enter:has(.work-spread) .page-heading p { display: none; }
+html[data-device="duo"] #root .work-empty { display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; padding: 24px; }
+html[data-device="duo"] #root .work-empty svg { width: 34px; height: 34px; color: var(--moss-text); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-device="duo"] #root .work-spread > .work-focus { animation: duo-detail-in 200ms var(--m-ease) both; }
+}
+
+/* داخل التطبيق (الانقسام) ينتهي العرض (≈866) قبل عمود الساعة، فمفصل الشاشة على 475 لا في منتصف الصفحة (433):
+   لا حجز ثانياً للساعة، وحاشية اليسار تزيد بعرض العمود فتتساوى الصفحتان حول المفصل. */
+@media screen and (orientation: landscape) and (min-width: 860px) and (max-width: 900px) and (min-height: 520px) {
+  html[data-device="duo"][data-ios-split]:not(#_) { --duo-sa-r: env(safe-area-inset-right, 0px); --book-m: 16px; }
+  html[data-device="duo"][data-ios-split]:not(#_) #root .content-stage { padding-left: 101px; padding-right: 16px; }
+  html[data-device="duo"][data-ios-split]:not(#_) #root .topbar { padding-left: 101px; padding-right: 16px; }
+  html[data-device="duo"][data-ios-split] .app-shell::after { left: calc(475px - var(--spine) / 2); }
+}
+
+/* ==========================================================================
+ * ١٦) «وضع الوقفة» (الغلاف الأصلي يضع html[data-duo-stand] وموضع المفصل): الأعلى يُقرأ من بعيد، والأسفل للمس.
+ *     طبقة CSS فقط: بزوال العلامة تعود الصفحة كما كانت.
+ * ========================================================================== */
+/* بوابة الاعتماد: شبكة القسم ٩ نفسها بموضع المفصل الحقيقي؛ المعاينة بخط كبير في الأعلى، والقرار في الأسفل. */
+html[data-device="duo"][data-duo-stand]:not(#_) {
+  --duo-hinge-y: calc((var(--duo-fold-top) + var(--duo-fold-bottom)) / 2);
+  --duo-hinge-band: calc(var(--duo-fold-bottom) - var(--duo-fold-top) + 4px);
+}
+html[data-device="duo"][data-duo-stand] .decision-sheet > .decision-record p,
+html[data-device="duo"][data-duo-stand] .decision-sheet > .decision-record dt,
+html[data-device="duo"][data-duo-stand] .decision-sheet > .decision-record dd,
+html[data-device="duo"][data-duo-stand] .decision-sheet > .decision-record th,
+html[data-device="duo"][data-duo-stand] .decision-sheet > .decision-record td { font-size: var(--fs-lead); line-height: 1.6; }
+html[data-device="duo"][data-duo-stand] .decision-sheet > .modal-close { top: calc(var(--duo-fold-bottom) - var(--safe-t) - 6px); }
+html[data-device="duo"][data-duo-stand] .decision-sheet > .approval-object { padding-inline-end: 56px; }
+/* جلسة التعليم الحيّة (قبل الاستخلاص): المسرح يملأ الشاشة؛ ما يلتقطه نهج فوق المفصل، والتسجيل والإضافة تحته. */
+html[data-device="duo"][data-duo-stand] #root .page-enter:has(.teach-layout) { animation: none; transform: none; }
+html[data-device="duo"][data-duo-stand] #root .teach-layout:not(:has(.synthesis-wow)) > .teach-stage {
+  position: fixed; z-index: 96; inset: 0; margin: 0; border: 0; border-radius: 0; min-height: 0; overflow: hidden;
+  background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 20px calc(100% - var(--duo-fold-top));
+  padding-bottom: calc(100dvh - var(--duo-fold-top) + 8px);
+}
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-title-row { pointer-events: none; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-title-row input { font-size: 28px; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-title-row > span { font-size: 28px; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-stage-visual { flex: 1 1 0; min-height: 0; margin: 0; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-thread { display: none; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .record-caption { font-size: 22px; font-weight: 700; justify-content: center; margin: 0; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-controls {
+  position: fixed; left: 20px; right: 20px; top: calc(var(--duo-fold-bottom) + 12px); bottom: auto;
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: stretch;
+}
+html[data-device="duo"][data-duo-stand] #root .teach-stage .record-orb { width: 96px; height: 96px; border-radius: var(--r-xl); }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .record-orb svg { width: 36px; height: 36px; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-input { height: 96px; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-input button { width: 56px; height: 56px; }
+html[data-device="duo"][data-duo-stand] #root .teach-stage .synthesize-button { grid-column: 1 / -1; height: 72px; justify-content: center; font-size: var(--fs-lead); }

@@ -63,7 +63,8 @@ test("iOS: الصفحة الرئيسية بلا أسعار ولا رابط /pric
   assert.ok(!ios.includes("الباقات تبدأ من"), "بقي سعرٌ في صفحة iOS");
   assert.ok(!/\d[\d,.]*\s*(KWD|د\.ك)/.test(ios), "بقي رقم مالي في صفحة iOS");
   assert.ok(ios.includes("تُرتَّب الباقات مع مؤسستك."));
-  assert.ok(ios.includes("Plans are arranged with your organisation."));
+  // الصفحة عربية: لا سطر إنجليزياً مكرراً تحت الجملة.
+  assert.ok(!ios.includes("Plans are arranged with your organisation."));
 });
 
 test("iOS: الشروط والخصوصية بلا رابط للأسعار، والجملة المتبقية سليمة", () => {

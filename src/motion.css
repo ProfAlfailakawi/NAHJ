@@ -84,3 +84,6 @@
     }
   }
 }
+
+/* تلاشي تفاصيل «الكتاب المفتوح» على iPhone Duo (duo-device.css §15). */
+@keyframes duo-detail-in { from { opacity: 0; } to { opacity: 1; } }

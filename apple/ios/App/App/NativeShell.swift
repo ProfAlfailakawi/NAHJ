@@ -223,6 +223,7 @@ final class ShellModel: ObservableObject {
     // MARK: Native → web
 
     func openDestination(_ id: String) {
+        defer { DuoTabLoading.shared.track(bridge.webView) }
         if id == ShellScript.accountID { run("window.__nativeShell && window.__nativeShell.account()") }
         else if id == ShellScript.searchID { openSearch() }
         else { run("window.__nativeShell && window.__nativeShell.dock(\(Self.quote(id)))") }
@@ -254,9 +255,9 @@ final class ShellModel: ObservableObject {
         on ? "document.documentElement.setAttribute('data-duo-rail','1')" : "document.documentElement.removeAttribute('data-duo-rail')"
     }
 
-    /// Split shell (iPad, Duo open): the native sidebar, with its own search in the toolbar, is beside the page
-    /// (anything but `.detailOnly`). The page then drops its top-bar search (`html[data-split-sidebar]`,
-    /// signature.css); with the sidebar slid away the page keeps it, since nothing native offers search on screen.
+    /// Split shell (iPad, Duo open): native search and guide are on screen (sidebar toolbar, or the title bar once the
+    /// sidebar is away). The page then drops its top-bar search and its side rail (`html[data-split-sidebar]` and
+    /// `html[data-ios-split]`, signature.css).
     private(set) var splitSidebarShown = false
     func setSplitSidebar(_ on: Bool) {
         guard on != splitSidebarShown else { return }
@@ -264,8 +265,8 @@ final class ShellModel: ObservableObject {
         run(Self.splitSidebarJS(on))
     }
     static func splitSidebarJS(_ on: Bool) -> String {
-        on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
-           : "document.documentElement.removeAttribute('data-split-sidebar')"
+        on ? "document.documentElement.setAttribute('data-split-sidebar','1');document.documentElement.setAttribute('data-ios-split','1')"
+           : "document.documentElement.removeAttribute('data-split-sidebar');document.documentElement.removeAttribute('data-ios-split')"
     }
     private func run(_ js: String) { runPage(js) }
 
@@ -623,6 +624,7 @@ struct ShellRoot: View {
         .tint(Color("ShellAccent"))
         .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
         .environment(\.locale, KitConfig.locale(english: model.english))
+        .duoTypeCap()
     }
 
     private func lift(after delay: Double) {
@@ -856,34 +858,6 @@ struct ShellRow: View {
     }
 }
 
-/// Brings the sidebar back when it has slid away. Glass, like the system chrome.
-struct SidebarButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: { selectionHaptic(); action() }) {
-            Image(systemName: ShellLang.english ? "sidebar.left" : "sidebar.right")
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 48, height: 48)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color("ShellAccent"))
-        .modifier(GlassCircle())
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        .accessibilityLabel(ShellLang.t("القائمة", "Menu"))
-        .accessibilityHint(ShellLang.t("يُظهر الشريط الجانبي بكل الصفحات", "Shows the sidebar with every page"))
-    }
-}
-
-private struct GlassCircle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .circle)
-        } else {
-            content.background(.regularMaterial, in: Circle())
-        }
-    }
-}
-
 /// iPad, Mac and Duo open: a sidebar with every destination.
 struct SplitShell: View {
     @ObservedObject var model: ShellModel
@@ -915,6 +889,13 @@ struct SplitShell: View {
             }
             .navigationTitle(ShellBrand.name)
             .toolbar {
+                // The page's side rail is hidden in the split view, so its guide is offered here.
+                if model.hasGuide {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { model.openGuide() } label: { Image(systemName: "questionmark.circle") }
+                            .accessibilityLabel(ShellLang.t("دليل سريع", "Quick guide"))
+                    }
+                }
                 if model.canSearch {
                     ToolbarItem(placement: .primaryAction) {
                         Button { model.openSearch() } label: { Image(systemName: "magnifyingglass") }
@@ -927,18 +908,17 @@ struct SplitShell: View {
             // Top and bottom only: the sidebar reports itself as a side safe area, so the page
             // stops at it rather than run underneath.
             NahjContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: .vertical)
-                .overlay(alignment: .bottom) {
-                    // A native screen has its own bar, which carries the system's sidebar button.
-                    if visibility == .detailOnly, !nahj.hasNativeBar(for: model.active) {
-                        SidebarButton { withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }
-                            .padding(16)
-                            .transition(.scale.combined(with: .opacity))
-                    }
+                // A web page with the sidebar away gets a title bar above it (never a button floating over it).
+                // A native screen has its own bar, which carries the system's sidebar button.
+                .duoMenuBar(shown: visibility == .detailOnly && !nahj.hasNativeBar(for: model.active),
+                            title: model.label(for: model.active ?? ""),
+                            open: { selectionHaptic(); withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }) {
+                    ShellRailButtons()
                 }
         }
         .navigationSplitViewStyle(.balanced)
-        .onChange(of: visibility) { v in model.setSplitSidebar(v != .detailOnly) }
-        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
+        // Native search is always on screen here: in the sidebar's toolbar, or in the title bar once it is away.
+        .onAppear { model.setSplitSidebar(true) }
         .onDisappear { model.setSplitSidebar(false) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in

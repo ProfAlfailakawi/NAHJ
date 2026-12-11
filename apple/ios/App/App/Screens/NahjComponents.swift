@@ -173,6 +173,7 @@ struct NahjContent: View {
         } else {
             WebSlot(placement: placement, stopsAtBottomBar: stopsAtBottomBar)
                 .ignoresSafeArea(edges: ignoredEdges)
+                .duoTabLoading()
                 // A destination that stays web has no navigation bar of its own in the split view (the sidebar button is the shell's).
                 .modifier(HideSplitBar(hidden: placement == .split))
                 // A web-first tab root keeps the Duo-closed rail's top capsule (search, ؟), and only there.

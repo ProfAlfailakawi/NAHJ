@@ -21,6 +21,8 @@ final class MainViewController: CAPBridgeViewController {
         NativePrint.install(on: webView, host: self)
         NativeBridge.install(on: webView, host: self)
         ShellScript.install(on: webView)
+        DuoTextScale.attach(to: webView)
+        DuoStandProbe.attach(to: webView)
         // «حسابٌ واحد»: نافذة أبل/قوقل للحسابات المربوطة (iOS 17.4+ فقط؛ ما قبله تُخفي الصفحة الأزرار).
         if #available(iOS 17.4, *) { IdentitySheetHandler.install(on: webView) }
 

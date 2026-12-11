@@ -11,6 +11,13 @@
 html[data-native-shell] .mobile-dock,
 html[data-native-shell] .mobile-sheet-backdrop{display:none!important}
 html[data-native-shell="split"] .rail-nav{display:none!important}
+/* iPhone Duo rules ق11/ق12, iOS only (the Mac shell sets neither attribute): the split view offers search and the guide
+   natively, so the page's side rail goes; and the appearance picker lives in the native «المزيد» / sidebar only. */
+html[data-ios-split] .desktop-rail{display:none!important}
+html[data-ios-split] .shell-body{padding-inline-start:0!important}
+html[data-ios-split] .ink-toggle,html[data-ios-split] .phone-menu-pop .theme-picker,
+html[data-native-shell="tabs"] .ink-toggle,html[data-native-shell="tabs"] .phone-menu-pop .theme-picker,
+html[data-native-shell="stack"] .ink-toggle,html[data-native-shell="stack"] .phone-menu-pop .theme-picker{display:none!important}
 /* One search per screen. iPhone Duo closed: the rail's capsule draws search (and «؟» دليل سريع) while
    html[data-duo-rail="1"] is set. iPad / Duo open: the sidebar's toolbar draws search while the sidebar is on screen
    (html[data-split-sidebar], set by the shell unless the split view is detail-only; the Mac window toolbar always).
