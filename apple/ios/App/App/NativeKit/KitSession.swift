@@ -88,7 +88,7 @@ final class KitSession: ObservableObject {
         self.store = store ?? KitStore(namespace: config.cacheNamespace)
         // Offline at launch: the person the cookie belonged to last time keeps their cache.
         if let saved = UserDefaults.standard.string(forKey: Self.savedKey(config)),
-           (self.cookies.cookies(for: config.baseURL) ?? []).contains(where: { $0.name == config.sessionCookieName }) {
+           (self.cookies.cookies(for: config.baseURL) ?? []).contains(where: { config.isSessionCookie($0.name, value: $0.value) }) {
             identity = saved
             self.store.identity = saved
         }
@@ -105,7 +105,7 @@ final class KitSession: ObservableObject {
     }
 
     var hasSessionCookie: Bool {
-        (cookies.cookies(for: config.baseURL) ?? []).contains { $0.name == config.sessionCookieName && !KitCookies.isExpired($0) }
+        (cookies.cookies(for: config.baseURL) ?? []).contains { config.isSessionCookie($0.name, value: $0.value) && !KitCookies.isExpired($0) }
     }
 
     lazy var api = KitAPI(session: self)

@@ -51,6 +51,8 @@ import {
   logout,
   needsFirstRunSetup,
   readCookie,
+  resolveSession,
+  sessionTokenCandidates,
   requireAuth,
   requireOwner,
   requireRole,
@@ -159,7 +161,7 @@ authRouter.post("/login", async (req: Request, res: Response) => {
 });
 
 authRouter.post("/logout", (req: Request, res: Response) => {
-  logout(readCookie(req, authCookieNames.session));
+  for (const token of sessionTokenCandidates(req)) logout(token);
   clearSessionCookies(req, res);
   res.status(204).end();
 });
@@ -171,7 +173,7 @@ authRouter.get("/me", requireAuth, (req: AuthenticatedRequest, res: Response) =>
 /* تغيير المستخدم كلمة مروره بنفسه — متاح لكل حساب مسجَّل، لا للمشرف وحده. */
 authRouter.post("/change-password", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    await changeOwnPassword(req.account!.id, req.body?.currentPassword, req.body?.newPassword, readCookie(req, authCookieNames.session));
+    await changeOwnPassword(req.account!.id, req.body?.currentPassword, req.body?.newPassword, resolveSession(req)?.token);
     res.json({ ok: true });
   } catch (error) {
     const status = Number((error as { status?: number })?.status) || 400;

@@ -17,6 +17,27 @@ export function csrfToken(): string {
   return match ? decodeURIComponent(match.slice(1).join("=")) : "";
 }
 
+/**
+ * يُبقي رمز CSRF في كوكي مقروءة من الصفحة حتى حين يحذف الوسيط (Firebase Hosting) ترويسة Set-Cookie
+ * للكوكيات عدا `__session`. الرمز يصل في جسم ردّ الدخول؛ والكوكي التي يضعها الخادم تبقى المرجع
+ * (تُستبدل فقط إن اختلفت عن الرمز المُصدَر الآن؛ المُصدَر هو الصالح)، والخادم يقارن الترويسة بما خزّنه مع الجلسة كما كان، فلا يتغيّر فحص CSRF.
+ */
+export function adoptCsrfToken(token: unknown, expiresAt?: unknown): void {
+  if (typeof token !== "string" || !token || typeof document === "undefined") return;
+  if (csrfToken() === token) return;
+  const until = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN;
+  const maxAge = Number.isFinite(until) ? Math.max(1, Math.floor((until - Date.now()) / 1000)) : 8 * 60 * 60;
+  const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `nahj_csrf=${encodeURIComponent(token)}; Path=/; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+}
+
+/** الخروج: لا يبقى رمز جلسةٍ انتهت. */
+export function forgetCsrfToken(): void {
+  if (typeof document === "undefined") return;
+  const secure = typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `nahj_csrf=; Path=/; SameSite=Strict; Max-Age=0${secure}`;
+}
+
 /* لغة الواجهة الحالية — تُرسَل مع كل طلب ليولّد صندوق العرض نصوص تاريخه بها. */
 let uiLang: "ar" | "en" = "ar";
 export const setApiLang = (lang: "ar" | "en") => { uiLang = lang; };
@@ -53,6 +74,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     payload = null;
   }
+  if (response.ok && ["/auth/login", "/auth/setup"].includes(path)) {
+    const issued = payload as { csrfToken?: unknown; expiresAt?: unknown } | null;
+    adoptCsrfToken(issued?.csrfToken, issued?.expiresAt);
+  }
 
   if (!response.ok) {
     /*
@@ -61,6 +86,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
      * الزرّ معطّل، بينما الحلّ الوحيد أن يدخل من جديد.
      */
     if (response.status === 401 && typeof window !== "undefined" && !["/auth/login", "/auth/setup", "/auth/status", "/auth/me"].includes(path)) {
+      forgetCsrfToken();
       window.dispatchEvent(new Event("nahj:session-expired"));
     }
     /* رسالة الخادم العربية إن وُجدت (message أو error)، وإلا جملة عربية بدل نصٍّ تقني إنجليزي. */
@@ -153,7 +179,7 @@ export const authApi = {
     api<{ account: { id: string; email: string; name: string; role: string }; csrfToken: string }>(
       "/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }
     ),
-  logout: () => api<void>("/auth/logout", { method: "POST" }),
+  logout: async () => { await api<void>("/auth/logout", { method: "POST" }); forgetCsrfToken(); },
   changePassword: (currentPassword: string, newPassword: string) =>
     api<{ ok: boolean }>("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) }),
 };
@@ -165,9 +191,12 @@ export interface DeletionRequestSummary {
 
 /** حذف الحساب (Guideline 5.1.1(v)): الطلب لكل حساب، والقائمة والتنفيذ للمشرف. */
 export const deletionApi = {
-  request: (password: string, reason: string) =>
-    api<{ ok: boolean; requestId: string; dueBy: string; signedOut: boolean }>(
-      "/auth/account/deletion-request", { method: "POST", body: JSON.stringify({ password, reason, confirm: true }) }),
+  request: async (password: string, reason: string) => {
+    const result = await api<{ ok: boolean; requestId: string; dueBy: string; signedOut: boolean }>(
+      "/auth/account/deletion-request", { method: "POST", body: JSON.stringify({ password, reason, confirm: true }) });
+    if (result?.signedOut) forgetCsrfToken();
+    return result;
+  },
   list: () => api<{ requests: DeletionRequestSummary[]; slaDays: number }>("/auth/deletion-requests"),
   complete: (id: string) =>
     api<{ request: DeletionRequestSummary }>(`/auth/deletion-requests/${encodeURIComponent(id)}/complete`, { method: "POST", body: "{}" }),

@@ -23,7 +23,8 @@ enum NahjConfig {
             accentLight: "#2F6B55", accentDark: "#7FC4A6",
             backgroundLight: "#F4F1E8", backgroundDark: "#14130F", cacheNamespace: "nahj",
             identityPath: "/api/auth/me", identityKeyPath: ["account", "id"],
-            loginPath: "/api/auth/login", logoutPath: "/api/auth/logout", sessionCookieName: "nahj_session")
+            loginPath: "/api/auth/login", logoutPath: "/api/auth/logout", sessionCookieName: "nahj_session",
+            sessionCookieAliases: ["__session"])
         KitTheme.palette = KitPalette(
             surface: ("#FFFDF7", "#1F1E19"), surfaceRaised: ("#EBE6D8", "#2A2820"),
             separator: ("#DED7C6", "#3A382F"),

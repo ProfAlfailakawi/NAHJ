@@ -13,6 +13,7 @@ import compression from "compression";
 import path from "path";
 import fs from "fs";
 import { apiRouter, authRouter } from "./server/routes.ts";
+import { demoEntryGuard } from "./server/demoEntryGuard.ts";
 import { registerPublicLiveRoutes } from "./server/liveApprovals.ts";
 import { paymentPublicRouter } from "./server/paymentRoutes.ts";
 import { publicRouter, spaFallbackAllowed } from "./server/publicPages.ts";
@@ -222,7 +223,7 @@ async function startServer() {
     });
   });
 
-  app.post("/api/demo/enter", (req, res) => {
+  app.post("/api/demo/enter", demoEntryGuard, (req, res) => {
     if (!demoEnabled()) { res.status(404).json({ error: "البيئة التجريبية غير مفعّلة في هذا النشر" }); return; }
     const sessionId = `demo_${randomBytes(32).toString("hex")}`;
     const sector = normalizeDemoSector(req.body?.sector);
@@ -237,7 +238,7 @@ async function startServer() {
    * هو ما تضعه في رسالة لعميلٍ محتمل من قطاعه، وما تشير إليه بطاقات صفحة
    * الهبوط. ولا يُنشئ إلا صندوقاً معزولاً في الذاكرة؛ رمزٌ مجهول يعود إلى التعليم.
    */
-  app.get("/try/:sector?", (req, res) => {
+  app.get("/try/:sector?", demoEntryGuard, (req, res) => {
     if (!demoEnabled()) { res.redirect(302, "/"); return; }
     const sessionId = `demo_${randomBytes(32).toString("hex")}`;
     DemoSandbox.create(sessionId, DEMO_SESSION_TTL_MS, normalizeDemoSector(req.params.sector));
@@ -257,7 +258,8 @@ async function startServer() {
   app.post("/api/demo/exit", (req, res) => {
     const sessionId = readDemoCookie(req);
     if (sessionId) DemoSandbox.destroy(sessionId);
-    setDemoCookie(req, res, "");
+    /* `__session` يحمل أيضاً نسخة الجلسة الحقيقية: لا يُمحى إلا إن كان صندوق عرض. */
+    if (!sessionId || sessionId.startsWith("demo_")) setDemoCookie(req, res, "");
     res.json({ ok: true });
   });
 
