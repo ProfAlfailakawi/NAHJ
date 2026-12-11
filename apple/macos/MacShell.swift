@@ -57,6 +57,8 @@ final class ShellModel: ObservableObject {
         guard let dict = body as? [String: Any] else { return }
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
+            // A loaded page starts without the hook: the window toolbar's search is always on screen in split.
+            if ShellScript.placement == .split { runPage(Self.splitSearchJS(true)) }
             return
         }
         let wasSignedIn = signedIn
@@ -80,6 +82,7 @@ final class ShellModel: ObservableObject {
         if ShellScript.placement != placement {
             ShellScript.placement = placement
             runPage("window.__nativeShell && window.__nativeShell.place(\(Self.quote(placement.rawValue)))")
+            runPage(Self.splitSearchJS(placement == .split))
         }
         if !wasSignedIn && signedIn {
             pageReady = true
@@ -87,6 +90,13 @@ final class ShellModel: ObservableObject {
             pending = []
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { queue.forEach { $0() } }
         }
+    }
+
+    /// The Mac window toolbar always draws search beside the page in split, so the page's top-bar copy steps aside
+    /// (`html[data-split-sidebar]`, signature.css), the same hook the iPhone/iPad split view sets while its sidebar shows.
+    static func splitSearchJS(_ on: Bool) -> String {
+        on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
+           : "document.documentElement.removeAttribute('data-split-sidebar')"
     }
 
     // MARK: Theme — تلقائي / نهاري / ليلي (the page applies and remembers it; the window follows)

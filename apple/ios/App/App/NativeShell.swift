@@ -124,6 +124,7 @@ final class ShellModel: ObservableObject {
         if (dict["kind"] as? String) == "ready" {
             if !pageReady { pageReady = true }
             if duoRail { run(Self.duoRailJS(true)) }
+            if splitSidebarShown { run(Self.splitSidebarJS(true)) }
             #if DEBUG
             ShellDebug.readyHook(signedIn: signedIn)
             #endif
@@ -253,6 +254,19 @@ final class ShellModel: ObservableObject {
         on ? "document.documentElement.setAttribute('data-duo-rail','1')" : "document.documentElement.removeAttribute('data-duo-rail')"
     }
 
+    /// Split shell (iPad, Duo open): the native sidebar, with its own search in the toolbar, is beside the page
+    /// (anything but `.detailOnly`). The page then drops its top-bar search (`html[data-split-sidebar]`,
+    /// signature.css); with the sidebar slid away the page keeps it, since nothing native offers search on screen.
+    private(set) var splitSidebarShown = false
+    func setSplitSidebar(_ on: Bool) {
+        guard on != splitSidebarShown else { return }
+        splitSidebarShown = on
+        run(Self.splitSidebarJS(on))
+    }
+    static func splitSidebarJS(_ on: Bool) -> String {
+        on ? "document.documentElement.setAttribute('data-split-sidebar','1')"
+           : "document.documentElement.removeAttribute('data-split-sidebar')"
+    }
     private func run(_ js: String) { runPage(js) }
 
     /// Runs a script in the one web view (the native screens ask the page to close its approval dialog or read its lists again).
@@ -923,6 +937,9 @@ struct SplitShell: View {
                 }
         }
         .navigationSplitViewStyle(.balanced)
+        .onChange(of: visibility) { v in model.setSplitSidebar(v != .detailOnly) }
+        .onAppear { model.setSplitSidebar(visibility != .detailOnly) }
+        .onDisappear { model.setSplitSidebar(false) }
         .background(HingeReader(sidebarWidth: $hingeSidebarWidth))
         .background(GeometryReader { g in
             Color.clear
