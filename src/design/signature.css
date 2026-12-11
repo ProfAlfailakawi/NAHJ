@@ -11,6 +11,11 @@
 html[data-native-shell] .mobile-dock,
 html[data-native-shell] .mobile-sheet-backdrop{display:none!important}
 html[data-native-shell="split"] .rail-nav{display:none!important}
+/* One search per screen. iPhone Duo closed: the rail's capsule draws search (and «؟» دليل سريع) while
+   html[data-duo-rail="1"] is set. iPad / Duo open: the sidebar's toolbar draws search. The page's top-bar search
+   would repeat it beside the native one, so it steps aside only there; the web, Android and the plain iPhone keep it. */
+html[data-duo-rail="1"] .topbar > .command-search,
+html[data-native-shell="split"] .topbar > .command-search{display:none!important}
 /* «الخروج» في شاشة الحسابات: لغلاف Apple فقط (الموقع فيه زرّ الخروج في الشريط العلوي). */
 .accounts-signout{display:none}
 html[data-native-shell] .accounts-signout{display:block}

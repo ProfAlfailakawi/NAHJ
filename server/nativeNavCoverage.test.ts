@@ -20,3 +20,10 @@ test("الخروج متاح من شاشة الحسابات داخل الغلاف
   assert.match(read("src/components/views/AccountsView.tsx"), /accounts-signout/);
   assert.match(read("src/design/signature.css"), /\.accounts-signout\{display:none\}\s*\nhtml\[data-native-shell\] \.accounts-signout\{display:block\}/);
 });
+
+test("بحثٌ واحد في الشاشة: بحث الشريط العلوي يتنحّى حيث يرسم الغلاف الأصلي بحثه (كبسولة Duo المغلق، الشريط الجانبي)", () => {
+  const css = read("src/design/signature.css");
+  assert.match(css, /html\[data-duo-rail="1"\] \.topbar > \.command-search,\s*\nhtml\[data-native-shell="split"\] \.topbar > \.command-search\{display:none!important\}/);
+  // الكبسولة والشريط الجانبي يرسمان البحث فقط حين تعلنه الصفحة، والصفحة تعلنه حين لها بحث.
+  assert.match(read("src/components/Shell.tsx"), /search: Boolean\(onSearch\), guide: Boolean\(onHelp\)/);
+});
