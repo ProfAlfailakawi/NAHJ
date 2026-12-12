@@ -50,19 +50,36 @@ final class NahjLiveTests: XCTestCase {
         XCTAssertNil(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "operator"))
     }
 
-    /// What a person raised themselves is not «waiting on you»: the server leaves it out of the count, and so does the app.
-    func testWhatThePersonRaisedThemselvesIsNotCounted() throws {
-        func raised(_ id: String, by: String, risk: String) -> String {
-            #"{"id":"\#(id)","status":"pending","riskLevel":"\#(risk)","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager","requestedBy":"\#(by)"}"#
+    /// The server's scenarios (nahj-live-self-raised.json, asserted in server/liveApprovals.test.ts) against the app's count.
+    func testSelfRaisedScenariosMatchTheServer() throws {
+        struct Scenarios: Decodable {
+            struct Case: Decodable { var name: String; var role: String; var requestedBy: String?; var channel: String?; var counted: Bool }
+            var account: String
+            var cases: [Case]
         }
-        let b = try bundle([raised("mine", by: "acc_me", risk: "critical"), raised("theirs", by: "acc_other", risk: "medium")])
-        XCTAssertEqual(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "manager")?.pending, 2, "no account: nothing is left out")
-        let mine = try XCTUnwrap(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "manager", account: "acc_me"))
-        XCTAssertEqual([mine.pending, mine.risk], [1, 1])
-        XCTAssertEqual(mine.top, "theirs")
-        XCTAssertNil(NahjLiveBuild.state(bundle: try bundle([raised("mine", by: "acc_me", risk: "high")]), arabic: true, now: now, role: "manager", account: "acc_me"))
-        XCTAssertEqual(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "admin", account: "acc_third")?.pending, 2)
-        XCTAssertNil(NahjLiveBuild.newest(bundle: try bundle([raised("mine", by: "acc_me", risk: "high")]), role: "manager", account: "acc_me"))
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("nahj-live-self-raised.json")
+        let all = try JSONDecoder().decode(Scenarios.self, from: Data(contentsOf: url))
+        XCTAssertEqual(all.cases.count, 7)
+        for c in all.cases {
+            let by = c.requestedBy.map { #","requestedBy":"\#($0)""# } ?? ""
+            let payload = c.channel.map { #","payload":{"channel":"\#($0)"}"# } ?? ""
+            let item = #"{"id":"x","status":"pending","riskLevel":"high","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager"\#(by)\#(payload)}"#
+            let state = NahjLiveBuild.state(bundle: try bundle([item]), arabic: true, now: now, role: c.role, account: all.account)
+            XCTAssertEqual(state != nil, c.counted, c.name)
+        }
+        // Without an account nothing is left out, and an unknown role is never hidden from.
+        let mcp = #"{"id":"x","status":"pending","riskLevel":"high","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager","requestedBy":"acc_me","payload":{"channel":"mcp"}}"#
+        XCTAssertNotNil(NahjLiveBuild.state(bundle: try bundle([mcp]), arabic: true, now: now, role: "manager"))
+        XCTAssertNotNil(NahjLiveBuild.state(bundle: try bundle([mcp]), arabic: true, now: now, role: nil, account: "acc_me"))
+    }
+
+    /// The offline cache writes a request and reads it back: the channel and the requester must survive.
+    func testApprovalKeepsItsRequesterAndChannelThroughTheCache() throws {
+        let raw = #"{"id":"x","status":"pending","riskLevel":"high","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager","requestedBy":"acc_me","payload":{"channel":"mcp","amountKwd":5}}"#
+        let a = try JSONDecoder().decode(NApproval.self, from: Data(raw.utf8))
+        let b = try JSONDecoder().decode(NApproval.self, from: JSONEncoder().encode(a))
+        XCTAssertEqual([b.requestedBy, b.channel], ["acc_me", "mcp"])
+        XCTAssertEqual(a, b)
     }
 
     func testASwipedCardReturnsOnlyForANewerRequest() {

@@ -88,33 +88,49 @@ test("each account counts what it may decide, with a general kind and no names",
   assert.ok(!JSON.stringify(live.liveStateFor(list, true, NOW)).includes("سارة"));
 });
 
-test("what a person raised themselves is not «waiting on you»: not counted, not started, not pushed", async () => {
+/* السيناريوهات نفسها يقرؤها اختبار Swift (NahjLiveSelfRaisedTests): الخادم والتطبيق لا يختلفان. */
+const selfRaised = JSON.parse(fs.readFileSync(path.join(process.cwd(), "apple/NativeTests/Tests/NativeCoreTests/nahj-live-self-raised.json"), "utf8")) as
+  { account: string; cases: Array<{ name: string; role: string; requestedBy: string | null; channel: string | null; counted: boolean }> };
+
+test("only where the server forbids deciding is a self-raised request left out (shared scenarios with Swift)", () => {
+  for (const c of selfRaised.cases) {
+    const one = approval("x", { requiredRole: "manager", ...(c.requestedBy ? { requestedBy: c.requestedBy } : {}), ...(c.channel ? { payload: { channel: c.channel } } : {}) });
+    const state = live.liveStateFor([one], true, NOW, c.role, selfRaised.account);
+    assert.equal(state !== null, c.counted, c.name);
+  }
+});
+
+test("a self-raised MCP request is not pushed to or started on its non-owner requester, but the owner and others still get it", async () => {
   clearTokens();
   const sent = fakeApns();
   saveDevice(admin.id, hex("9"));
-  const mine = approval("mine", { requestedBy: manager.id, riskLevel: "critical" });
-  const theirs = approval("theirs", { requestedBy: operator.id, riskLevel: "medium" });
+  const mine = approval("mine", { requestedBy: manager.id, riskLevel: "critical", payload: { channel: "mcp" } });
+  const theirs = approval("theirs", { requestedBy: operator.id, riskLevel: "medium", payload: { channel: "mcp" } });
   const both = [mine, theirs];
-  assert.equal(live.liveStateFor(both, true, NOW, "manager")!.pending, 2, "without an account nothing is excluded");
   const forManager = live.liveStateFor(both, true, NOW, "manager", manager.id)!;
   assert.deepEqual([forManager.pending, forManager.risk, forManager.top], [1, 1, "theirs"]);
   assert.equal(live.liveStateFor([mine], true, NOW, "manager", manager.id), null, "only their own: no card");
-  assert.equal(live.liveStateFor(both, true, NOW, "admin", admin.id)!.pending, 2, "another approver still counts both");
+  assert.equal(live.liveStateFor(both, true, NOW, "admin", admin.id)!.pending, 2, "another approver counts both");
+  assert.equal(live.liveStateFor(both, true, NOW, "owner", manager.id)!.pending, 2, "an owner is the one who may decide their own");
 
-  /* the card of the one who raised it ends or stays away; the other approver's card counts both */
   live.saveLiveToken(manager.id, hex("c"), true, { activityId: "M1" }, NOW);
   live.saveLiveToken(admin.id, hex("d"), true, { activityId: "A1" }, NOW);
   await live.publishLive(both, NOW);
-  const byToken = Object.fromEntries(sent.map(s => [s.token, s.aps["content-state"].pending]));
-  assert.deepEqual(byToken, { [hex("c")]: 1, [hex("d")]: 2 });
+  assert.deepEqual(Object.fromEntries(sent.map(s => [s.token, s.aps["content-state"].pending])), { [hex("c")]: 1, [hex("d")]: 2 });
 
-  /* a remote start never goes to the person who raised the only high-risk request */
   clearTokens();
   sent.length = 0;
   live.saveStartToken(manager.id, hex("e"), true, "phone-1", NOW);
   live.saveStartToken(admin.id, hex("f"), true, "phone-2", NOW);
   await live.publishLive([mine], NOW, { opened: ["mine"] });
   assert.deepEqual(sent.map(s => s.token), [hex("f")], "the requester's phone is left alone");
+
+  /* the same request raised outside MCP is the requester's to decide: they keep it */
+  clearTokens();
+  sent.length = 0;
+  live.saveStartToken(manager.id, hex("e"), true, "phone-1", NOW);
+  await live.publishLive([approval("up", { requestedBy: manager.id, riskLevel: "critical", payload: { channel: "upload" } })], NOW, { opened: ["up"] });
+  assert.deepEqual(sent.map(s => s.token), [hex("e")]);
   clearTokens();
 });
 

@@ -64,11 +64,19 @@ export function liveKind(actionName?: string, reasonCode?: string): LiveKind {
 }
 
 /**
+ * أين يمنع الخادم الحسم: طلبُ MCP لا يعتمده الحسابُ الذي رفعه إلا المالك (`server/routes.ts` في مسار القرار).
+ * ما عدا ذلك يحسمه رافعه، فيبقى «بانتظاره». لا يختفي من بطاقة أحدٍ طلبٌ يقدر على حسمه.
+ */
+export function selfBarred(a: LiveApproval, accountId: string | undefined, role: string | undefined): boolean {
+  return !!accountId && a.requestedBy === accountId && a.payload?.channel === "mcp" && role !== "owner";
+}
+
+/**
  * ما تعرضه بطاقة حسابٍ بدوره، أو null حين لا ينتظره شيء (فتُنهى). since بثواني 2001.
- * accountId: صاحب البطاقة. ما رفعه هو بنفسه لا «ينتظره» (يعرفه، ومسار القرار يمنع اعتماده لنفسه)، فلا يُعدّ.
+ * accountId: صاحب البطاقة، لاستبعاد ما يمنعه الخادم عليه وحده (selfBarred).
  */
 export function liveStateFor(approvals: LiveApproval[], arabic: boolean, nowMs = Date.now(), role = "admin", accountId?: string): LiveState | null {
-  const waiting = approvals.filter(a => isLiveApproval(a) && canDecide(role, a.requiredRole) && !(accountId && a.requestedBy === accountId));
+  const waiting = approvals.filter(a => isLiveApproval(a) && canDecide(role, a.requiredRole) && !selfBarred(a, accountId, role));
   if (!waiting.length) return null;
   const at = (a: LiveApproval) => Date.parse(String(a.requestedAt));
   const times = waiting.map(at).filter(t => t <= nowMs);
@@ -97,7 +105,7 @@ export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.
     aps: {
       timestamp: now, event: "start", "content-state": state, "attributes-type": "NahjLiveAttributes", attributes: {},
       "stale-date": now + LIVE_STALE_SECONDS, "relevance-score": relevance(state),
-      /* بلا هذا لا تُسلَّم للبطاقة المبدوءة عن بُعد توكنُ تحديثٍ، فلا يصلها شيءٌ بعد البدء. */
+      /* Apple تُوثّقه من iOS 18: يُعلِم النظامَ أن التطبيق يستعمل توكنات الدفع للبطاقة المبدوءة (لا يفرضها). على 17.x يُتجاهل غالباً بلا ضرر. */
       "input-push-token": 1,
       alert: {
         title: state.arabic ? "طلب عالي الخطورة بانتظارك" : "A high-risk request is waiting",
@@ -232,7 +240,7 @@ async function startNow(approvals: LiveApproval[], nowMs: number, opened: string
     .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number }>;
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
-    if (!role || !urgent.some(a => canDecide(role, a.requiredRole) && a.requestedBy !== row.account_id) || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
+    if (!role || !urgent.some(a => canDecide(role, a.requiredRole) && !selfBarred(a, row.account_id, role)) || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
     const running = database.prepare("SELECT 1 FROM live_activity_tokens WHERE account_id = ? AND device_id = ? AND created_at > ?")
       .get(row.account_id, row.device_id, new Date(nowMs - LIVE_ACTIVE_MS).toISOString());
     if (running) return;

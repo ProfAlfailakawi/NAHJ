@@ -84,11 +84,12 @@ enum NahjLiveBuild {
     }
 
     /// The requests that really wait for this person: a readable ISO time (never the seed's display text), when the
-    /// role is known only what that role may decide, and never what this person raised themselves (as the server counts).
+    /// role is known only what that role may decide, and not an MCP request this person raised unless they are the owner:
+    /// exactly where the server's decide route refuses them (`selfBarred` in server/liveApprovals.ts).
     static func waiting(bundle: NTodayBundle, role: String?, account: String? = nil) -> [NApproval] {
         bundle.pendingApprovals.filter {
             parse($0.requestedAt) != nil && (role == nil || NahjLiveRules.canDecide(role: role, requiredRole: $0.requiredRole))
-                && !(account != nil && $0.requestedBy == account)
+                && !(account != nil && $0.requestedBy == account && $0.channel == "mcp" && role != nil && role != "owner")
         }
     }
 
