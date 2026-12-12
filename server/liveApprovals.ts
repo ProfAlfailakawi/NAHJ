@@ -12,7 +12,12 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { openDatabase } from "./persistence.ts";
 import type { AuthenticatedRequest } from "./auth.ts";
 import { db } from "./db.ts";
+import { getFirebaseStatus } from "./firebase.ts";
 import { createApnsSender, LIVE_TOKEN_PATTERN, type ApnsSender } from "./apnsPush.ts";
+import {
+  momentsFor, pickMoment, isFinalMoment, soundVerdict, readCalm, FINAL_LINGER_MS, RESULT_LINGER_MS,
+  type CalmSettings, type LiveWorld, type Moment, type MomentApproval, type MomentKind,
+} from "./liveMoments.ts";
 
 /** ثوانٍ بين 1970 و2001: Swift يرمّز التاريخ بالثواني منذ 2001. */
 export const APPLE_EPOCH = 978_307_200;
@@ -33,7 +38,11 @@ export interface LiveApproval {
   actionName?: string; reasonCode?: string; payload?: Record<string, unknown>;
 }
 export type LiveKind = "refund" | "money" | "records" | "external" | "other";
-export interface LiveState { pending: number; since?: number; risk: number; arabic: boolean; kind?: LiveKind; top?: string }
+export interface LiveState {
+  pending: number; since?: number; risk: number; arabic: boolean; kind?: LiveKind; top?: string;
+  /* المرحلة 9 (إضافاتٌ اختيارية لا تكسر تطبيقاً أقدم): أي لحظة، عددها، ما بعدها «و2 غيرها»، ومرحلتها. غيابها يعني «طلبات الاعتماد». */
+  moment?: MomentKind; n?: number; others?: number; stage?: "waiting" | "resumed" | "approved" | "rejected";
+}
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
 
@@ -89,7 +98,18 @@ export function liveStateFor(approvals: LiveApproval[], arabic: boolean, nowMs =
   return state;
 }
 
-const relevance = (state: LiveState) => state.risk * 25 + 25;
+const MOMENT_RELEVANCE: Record<MomentKind, number> = { emergency: 100, approvals: 50, escalated: 60, connector: 55, request: 45, training: 30, teaching: 30 };
+const relevance = (state: LiveState) => state.moment && state.moment !== "approvals" ? MOMENT_RELEVANCE[state.moment] : state.risk * 25 + 25;
+
+/** ما تحمله بطاقةٌ لحظتُها هذه: أعدادٌ وكلماتٌ مغلقة وحدها. `others` ما بعدها («و2 غيرها»). */
+export function momentState(m: Moment, arabic: boolean, others: number): LiveState {
+  const state: LiveState = { pending: m.n, risk: m.risk ?? 0, arabic, moment: m.kind, n: m.n, stage: m.stage };
+  if (m.since !== undefined) state.since = m.since;
+  if (m.approvalKind) state.kind = m.approvalKind;
+  if (m.top) state.top = m.top;
+  if (others > 0) state.others = Math.min(others, 99);
+  return state;
+}
 
 export function livePayload(state: LiveState | null, arabic: boolean, nowMs = Date.now()) {
   const now = Math.floor(nowMs / 1000);
@@ -98,9 +118,17 @@ export function livePayload(state: LiveState | null, arabic: boolean, nowMs = Da
     : { aps: { timestamp: now, event: "end", "content-state": { pending: 0, risk: 0, arabic }, "dismissal-date": now } };
 }
 
-/** البدء عن بُعد: Apple تشترط `alert`. بلا صوتٍ إن كان تنبيه الطلب العادي سيصل الجهاز. */
+/** حالةٌ نهائية («استؤنف العمل»، «اعتُمد طلبك»): تبقى دقائق معدودة على القفل ثم تزول، ولا تُبدأ بها بطاقةٌ جديدة. */
+export function finalPayload(state: LiveState, finalAtMs: number, lingerMs: number, nowMs = Date.now()) {
+  const now = Math.floor(nowMs / 1000);
+  const dismiss = Math.max(now, Math.floor((Math.min(finalAtMs, nowMs) + Math.min(lingerMs, 30 * 60_000)) / 1000));
+  return { aps: { timestamp: now, event: "end", "content-state": state, "dismissal-date": dismiss } };
+}
+
+/** البدء عن بُعد: Apple تشترط `alert`. بلا صوتٍ إن كان تنبيه الطلب العادي سيصل الجهاز أو أسكتته ساعات الهدوء. */
 export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.now()) {
   const now = Math.floor(nowMs / 1000);
+  const emergency = state.moment === "emergency";
   return {
     aps: {
       timestamp: now, event: "start", "content-state": state, "attributes-type": "NahjLiveAttributes", attributes: {},
@@ -108,11 +136,28 @@ export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.
       /* Apple تُوثّقه من iOS 18: يُعلِم النظامَ أن التطبيق يستعمل توكنات الدفع للبطاقة المبدوءة (لا يفرضها). على 17.x يُتجاهل غالباً بلا ضرر. */
       "input-push-token": 1,
       alert: {
-        title: state.arabic ? "طلب عالي الخطورة بانتظارك" : "A high-risk request is waiting",
-        body: state.arabic ? "افتح نهج لمراجعته." : "Open NAHJ to review it.",
+        title: emergency ? (state.arabic ? "الإيقاف الطارئ فعّال" : "Emergency stop is on") : (state.arabic ? "طلب عالي الخطورة بانتظارك" : "A high-risk request is waiting"),
+        body: emergency ? (state.arabic ? "افتح نهج لمعرفة التفاصيل." : "Open NAHJ for details.") : (state.arabic ? "افتح نهج لمراجعته." : "Open NAHJ to review it."),
         ...(withSound ? { sound: "default" } : {}),
       },
     },
+  };
+}
+
+/** المخزن الحقيقي بما تحتاجه اللحظات. صندوق العرض لا شيء فيه. */
+export function liveWorldFrom(approvals: MomentApproval[]): LiveWorld {
+  if (db.isDemo) return { configured: false, approvals: [], pause: null, escalated: 0, skills: [], connectorsStuck: 0, sessions: [] };
+  const pause = db.emergencyPause;
+  const firebase = getFirebaseStatus();
+  return {
+    configured: db.organizationConfigured,
+    approvals,
+    pause: pause ? { active: pause.active, at: pause.at, resumedAt: pause.resumedAt, skills: pause.skillIds.length } : null,
+    escalated: db.workItems.filter(w => w.state === "escalated").length,
+    skills: db.skills.map(k => ({ status: k.status, autonomyLevel: k.autonomyLevel, reliabilityScore: k.reliabilityScore, killSwitchActive: k.killSwitchActive })),
+    /* موصل فايربيس وحده حيٌّ بين الموصلات: مُعدٌّ وله فشلٌ مسجَّل. المحاكاة لا بطاقة لها. */
+    connectorsStuck: firebase.projectId && firebase.error ? 1 : 0,
+    sessions: db.learningSessions.map(x => ({ id: x.id, ownerId: x.ownerId, status: x.status, events: x.events.length })),
   };
 }
 
@@ -144,23 +189,34 @@ function store() {
   `);
   /* الجدول القائم يكتسب أعمدته (قاعدةٌ أُنشئت قبل هذا التغيير). */
   const have = new Set((database.prepare("PRAGMA table_info(live_activity_tokens)").all() as Array<{ name: string }>).map(c => c.name));
-  for (const [column, type] of [["activity_id", "TEXT"], ["device_id", "TEXT NOT NULL DEFAULT ''"], ["pushed_at", "INTEGER NOT NULL DEFAULT 0"], ["pending", "INTEGER"], ["risk", "INTEGER"]]) {
+  /* المرحلة 9: cap=2 تطبيقٌ يفهم لحظات البطاقة كلها (القديم يبقى 1 فلا يصله إلا «طلبات الاعتماد»)، وما أخفاه الشخص، وهدوءه. */
+  const calmColumns: Array<[string, string]> = [["cap", "INTEGER NOT NULL DEFAULT 1"], ["handled", "TEXT NOT NULL DEFAULT ''"], ["tz", "INTEGER NOT NULL DEFAULT 0"],
+    ["quiet", "TEXT NOT NULL DEFAULT ''"], ["mute", "TEXT NOT NULL DEFAULT ''"]];
+  for (const [column, type] of [["activity_id", "TEXT"], ["device_id", "TEXT NOT NULL DEFAULT ''"], ["pushed_at", "INTEGER NOT NULL DEFAULT 0"], ["pending", "INTEGER"], ["risk", "INTEGER"], ["event", "TEXT NOT NULL DEFAULT ''"], ...calmColumns]) {
     if (!have.has(column)) database.exec(`ALTER TABLE live_activity_tokens ADD COLUMN ${column} ${type}`);
+  }
+  const haveStart = new Set((database.prepare("PRAGMA table_info(live_start_tokens)").all() as Array<{ name: string }>).map(c => c.name));
+  for (const [column, type] of [["started_event", "TEXT NOT NULL DEFAULT ''"], ...calmColumns]) {
+    if (!haveStart.has(column)) database.exec(`ALTER TABLE live_start_tokens ADD COLUMN ${column} ${type}`);
   }
   schemaFor = database;
   return database;
 }
 
-export function saveLiveToken(accountId: string, token: string, arabic: boolean, extra: { activityId?: string; deviceId?: string } = {}, nowMs = Date.now()): void {
+export type CalmFields = { cap?: 1 | 2; handled?: string; calm?: CalmSettings };
+const calmOf = (c: CalmFields) => [c.cap ?? 1, c.handled ?? "", c.calm?.tz ?? 0, c.calm?.quiet ?? "", (c.calm?.mute ?? []).join(",")] as const;
+
+export function saveLiveToken(accountId: string, token: string, arabic: boolean, extra: { activityId?: string; deviceId?: string } & CalmFields = {}, nowMs = Date.now()): void {
   const database = store();
   /* توكنٌ جديد للبطاقة نفسها يحلّ محلّ القديم. */
   if (extra.activityId) database.prepare("DELETE FROM live_activity_tokens WHERE activity_id = ? AND account_id = ? AND token <> ?").run(extra.activityId, accountId, token.toLowerCase());
   database.prepare(
-    `INSERT INTO live_activity_tokens(token, account_id, arabic, created_at, activity_id, device_id, pushed_at) VALUES(?,?,?,?,?,?,?)
+    `INSERT INTO live_activity_tokens(token, account_id, arabic, created_at, activity_id, device_id, pushed_at, cap, handled, tz, quiet, mute) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(token) DO UPDATE SET account_id = excluded.account_id, arabic = excluded.arabic,
        activity_id = excluded.activity_id, device_id = excluded.device_id,
-       last = CASE WHEN live_activity_tokens.arabic = excluded.arabic THEN live_activity_tokens.last ELSE NULL END`,
-  ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, new Date(nowMs).toISOString(), extra.activityId || null, extra.deviceId || "", nowMs);
+       cap = excluded.cap, handled = excluded.handled, tz = excluded.tz, quiet = excluded.quiet, mute = excluded.mute,
+       last = CASE WHEN live_activity_tokens.arabic = excluded.arabic AND live_activity_tokens.cap = excluded.cap THEN live_activity_tokens.last ELSE NULL END`,
+  ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, new Date(nowMs).toISOString(), extra.activityId || null, extra.deviceId || "", nowMs, ...calmOf(extra));
 }
 
 /** انتهت البطاقة (أو أُخفيت): يُحذف توكنها ويعود البدء عن بُعد متاحاً لذلك الجهاز. */
@@ -172,15 +228,17 @@ export function removeLiveToken(token: string, accountId?: string): number {
   return Number(database.prepare("DELETE FROM live_activity_tokens WHERE token = ?").run(token.toLowerCase()).changes);
 }
 
-export function saveStartToken(accountId: string, token: string, arabic: boolean, deviceId = "", nowMs = Date.now()): void {
+export function saveStartToken(accountId: string, token: string, arabic: boolean, deviceId = "", nowMs = Date.now(), calm: CalmFields = {}): void {
   const database = store();
   /* جهازٌ واحد، توكنُ بدءٍ واحد: القديم (ولو لحسابٍ سابق على الجهاز) يزول. */
   if (deviceId) database.prepare("DELETE FROM live_start_tokens WHERE device_id = ? AND token <> ?").run(deviceId, token.toLowerCase());
   database.prepare(
-    `INSERT INTO live_start_tokens(token, account_id, arabic, device_id, updated_at) VALUES(?,?,?,?,?)
+    `INSERT INTO live_start_tokens(token, account_id, arabic, device_id, updated_at, cap, handled, tz, quiet, mute) VALUES(?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(token) DO UPDATE SET started_at = CASE WHEN live_start_tokens.account_id = excluded.account_id THEN live_start_tokens.started_at ELSE 0 END,
-       account_id = excluded.account_id, arabic = excluded.arabic, device_id = excluded.device_id, updated_at = excluded.updated_at`,
-  ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, deviceId, nowMs);
+       started_event = CASE WHEN live_start_tokens.account_id = excluded.account_id THEN live_start_tokens.started_event ELSE '' END,
+       account_id = excluded.account_id, arabic = excluded.arabic, device_id = excluded.device_id, updated_at = excluded.updated_at,
+       cap = excluded.cap, handled = excluded.handled, tz = excluded.tz, quiet = excluded.quiet, mute = excluded.mute`,
+  ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, deviceId, nowMs, ...calmOf(calm));
 }
 
 export function removeStartToken(token: string): number {
@@ -195,73 +253,132 @@ export interface PublishOptions {
   opened?: string[];
   /** «تسجيل»: مزامنةٌ أولى لبطاقةٍ أنشأها التطبيق للتوّ — بأولوية 5. */
   quiet?: boolean;
+  /** بدأ إيقافٌ طارئ الآن: اللحظة الحاسمة الوحيدة (غير الطلبات) التي قد تبدأ بطاقةً عن بُعد. */
+  emergency?: boolean;
+  /** للاختبار: ما يُعدّ لحظاتٍ بدل المخزن الحقيقي. */
+  world?: LiveWorld;
 }
 
-type Row = { token: string; account_id: string; arabic: number; last: string | null; created_at: string; device_id: string; pushed_at: number; pending: number | null; risk: number | null };
+type Row = { token: string; account_id: string; arabic: number; last: string | null; created_at: string; device_id: string; pushed_at: number; pending: number | null; risk: number | null;
+  cap: number; handled: string; tz: number; quiet: string; mute: string; event: string };
 
 const activeRoles = () => new Map((openDatabase().prepare("SELECT id, role FROM accounts WHERE status = 'ACTIVE'").all() as Array<{ id: string; role: string }>)
   .map(row => [String(row.id), String(row.role)] as const));
 const APPROVER_ROLES = new Set(["admin", "owner", "manager"]);
+/* تطبيقٌ يفهم اللحظات (cap=2) يخدم الموظف أيضاً: طلبه عند المدير وجلسة تعليمه. */
+const MOMENT_ROLES = new Set(["admin", "owner", "manager", "operator"]);
+const handledSet = (text: string) => new Set(String(text || "").split(",").filter(Boolean));
+const calmOfRow = (row: { tz: number; quiet: string; mute: string }): CalmSettings => ({ tz: row.tz, quiet: row.quiet, mute: row.mute.split(",").filter(Boolean) as MomentKind[] });
+const prefixOf = (event: string) => event.split(":")[0];
 
-async function publishNow(approvals: LiveApproval[], nowMs: number, options: PublishOptions): Promise<PublishResult> {
+async function publishNow(approvals: MomentApproval[], nowMs: number, options: PublishOptions): Promise<PublishResult> {
   const result: PublishResult = { updated: 0, ended: 0, started: 0, failed: 0, live: 0 };
   if (!sender.configured()) return result;
   const database = store();
   const roles = activeRoles();
-  const rows = database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk FROM live_activity_tokens").all() as Row[];
+  const world = options.world ?? liveWorldFrom(approvals);
+  const rows = database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk, cap, handled, tz, quiet, mute, event FROM live_activity_tokens").all() as Row[];
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
-    if (!role || !APPROVER_ROLES.has(role) || !(nowMs - Date.parse(row.created_at) < LIVE_MAX_AGE_MS)) { removeLiveToken(row.token); return; }
+    const rolesAllowed = row.cap === 2 ? MOMENT_ROLES : APPROVER_ROLES;
+    if (!role || !rolesAllowed.has(role) || !(nowMs - Date.parse(row.created_at) < LIVE_MAX_AGE_MS)) { removeLiveToken(row.token); return; }
     const arabic = row.arabic === 1;
-    const state = liveStateFor(approvals, arabic, nowMs, role, row.account_id);
-    const signature = state ? JSON.stringify(state) : "end";
+    let state: LiveState | null;
+    let primary: Moment | null = null;
+    if (row.cap === 2) {
+      /* تطبيقٌ يفهم اللحظات: بطاقتُه الواحدة هي الأعلى أولويةً مما لم يُخفِه صاحبها (نفس البطاقة على جهازه، فلا «مبادلة» لبطاقةٍ لا يملكها). */
+      const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), handledSet(row.handled));
+      primary = pick.primary;
+      state = primary ? momentState(primary, arabic, pick.others.length) : null;
+    } else {
+      /* تطبيقٌ أقدم لا يعرف غيرها: «طلبات الاعتماد» كما كانت، حرفاً بحرف. */
+      state = liveStateFor(approvals, arabic, nowMs, role, row.account_id);
+    }
+    const final = !!primary && isFinalMoment(primary);
+    const signature = state ? (final ? "final:" : "") + JSON.stringify(state) : "end";
     const changed = row.last !== signature;
-    if (state && !changed && nowMs - row.pushed_at < LIVE_BEAT_MS) { result.live += 1; return; }
-    /* 10 للمهمّ وحده: طلبٌ زاد أو خطورةٌ ارتفعت أو انتهى كل شيء. الباقي 5 (لا يستهلك ميزانية Apple). */
-    const urgent = !options.quiet && changed && (!state || row.pending === null || state.pending > row.pending || state.risk > (row.risk ?? 0));
-    const answer = await sender.sendLiveActivity(row.token, livePayload(state, arabic, nowMs), { priority: urgent ? 10 : 5, ...(state ? {} : { ttlSeconds: 3600 }) });
+    if (state && !final && !changed && nowMs - row.pushed_at < LIVE_BEAT_MS) { result.live += 1; return; }
+    /* 10 للحاسم وحده، ومرةً واحدة (التوقيع لا يتكرّر): طلبٌ زاد أو خطورةٌ ارتفعت، إيقافٌ طارئ جديد، أو قرارٌ وصل في طلبي، أو انتهى كل شيء. الباقي 5. */
+    const was = prefixOf(row.event);
+    let urgent = false;
+    if (!options.quiet && changed) {
+      if (!state) urgent = true;
+      else if (row.cap !== 2) urgent = row.pending === null || state.pending > row.pending || state.risk > (row.risk ?? 0);
+      else if (primary!.kind === "approvals") urgent = was !== "approvals" || row.pending === null || state.pending > row.pending || state.risk > (row.risk ?? 0);
+      else urgent = DECISIVE_KINDS.has(primary!.kind) && primary!.eventKey !== row.event;
+    }
+    let answer;
+    if (final && state && primary) {
+      const linger = primary.kind === "emergency" ? FINAL_LINGER_MS : RESULT_LINGER_MS;
+      answer = await sender.sendLiveActivity(row.token, finalPayload(state, primary.finalAt ?? nowMs, linger, nowMs), { priority: urgent ? 10 : 5, ttlSeconds: 3600 });
+      if (answer.gone || answer.ok) { removeLiveToken(row.token); if (answer.ok) result.ended += 1; return; }
+      result.failed += 1; result.live += 1; return;
+    }
+    answer = await sender.sendLiveActivity(row.token, livePayload(state, arabic, nowMs), { priority: urgent ? 10 : 5, ...(state ? {} : { ttlSeconds: 3600 }) });
     if (answer.gone || (answer.ok && !state)) { removeLiveToken(row.token); if (answer.ok) result.ended += 1; return; }
     result.live += 1;
     if (!answer.ok) { result.failed += 1; return; }
     result.updated += 1;
-    database.prepare("UPDATE live_activity_tokens SET last = ?, pushed_at = ?, pending = ?, risk = ? WHERE token = ?")
-      .run(signature, nowMs, state!.pending, state!.risk, row.token);
+    database.prepare("UPDATE live_activity_tokens SET last = ?, pushed_at = ?, pending = ?, risk = ?, event = ? WHERE token = ?")
+      .run(signature, nowMs, state!.pending, state!.risk, primary?.eventKey ?? row.event, row.token);
   }));
-  if (options.opened?.length) await startNow(approvals, nowMs, options.opened, roles, result);
+  if (options.opened?.length || options.emergency) await startNow(approvals, world, nowMs, options, roles, result);
   return result;
 }
 
-async function startNow(approvals: LiveApproval[], nowMs: number, opened: string[], roles: Map<string, string>, result: PublishResult) {
+const DECISIVE_KINDS: ReadonlySet<MomentKind> = new Set<MomentKind>(["emergency", "approvals", "request"]);
+
+async function startNow(approvals: MomentApproval[], world: LiveWorld, nowMs: number, options: PublishOptions, roles: Map<string, string>, result: PublishResult) {
+  const opened = options.opened ?? [];
   const urgent = approvals.filter(a => a.id && opened.includes(a.id) && isLiveApproval(a) && liveRiskRank(a.riskLevel) >= 2);
-  if (!urgent.length) return;
+  if (!urgent.length && !options.emergency) return;
   const database = store();
   database.prepare("DELETE FROM live_start_tokens WHERE updated_at < ?").run(nowMs - START_FRESH_MS);
-  const rows = database.prepare("SELECT token, account_id, arabic, device_id, started_at FROM live_start_tokens")
-    .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number }>;
+  const rows = database.prepare("SELECT token, account_id, arabic, device_id, started_at, started_event, cap, handled, tz, quiet, mute FROM live_start_tokens")
+    .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number; started_event: string; cap: number; handled: string; tz: number; quiet: string; mute: string }>;
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
-    if (!role || !urgent.some(a => canDecide(role, a.requiredRole) && !selfBarred(a, row.account_id, role)) || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
+    if (!role || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
+    const arabic = row.arabic === 1;
+    let state: LiveState | null = null;
+    let eventKey = "";
+    let kind: MomentKind = "approvals";
+    if (row.cap === 2) {
+      /* بطاقةٌ تُبدأ عن بُعد حين تكون لحظتها الأولى حاسمةً (إيقافٌ طارئ جديد أو طلبٌ عالي الخطورة جديد) وهي الأعلى لهذا الشخص. */
+      if (!MOMENT_ROLES.has(role)) return;
+      const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), handledSet(row.handled));
+      const m = pick.primary;
+      if (!m || isFinalMoment(m)) return;
+      const startable = (m.kind === "emergency" && !!options.emergency)
+        || (m.kind === "approvals" && urgent.some(a => canDecide(role, a.requiredRole) && !selfBarred(a, row.account_id, role)) && (m.risk ?? 0) >= 2);
+      if (!startable || row.started_event === m.eventKey) return;
+      state = momentState(m, arabic, pick.others.length);
+      eventKey = m.eventKey; kind = m.kind;
+    } else {
+      if (!APPROVER_ROLES.has(role) || !urgent.some(a => canDecide(role, a.requiredRole) && !selfBarred(a, row.account_id, role))) return;
+      state = liveStateFor(approvals, arabic, nowMs, role, row.account_id);
+    }
     const running = database.prepare("SELECT 1 FROM live_activity_tokens WHERE account_id = ? AND device_id = ? AND created_at > ?")
       .get(row.account_id, row.device_id, new Date(nowMs - LIVE_ACTIVE_MS).toISOString());
-    if (running) return;
-    const state = liveStateFor(approvals, row.arabic === 1, nowMs, role, row.account_id);
-    if (!state) return;
+    if (running || !state) return;
     const alerted = database.prepare("SELECT 1 FROM push_devices WHERE account_id = ?").get(row.account_id);
+    const sound = !alerted && (row.cap !== 2 || soundVerdict(kind, calmOfRow(row), nowMs) === "alert");
     /* يُحجز قبل الإرسال فلا يتكرّر مع طلبٍ متزامن؛ ويُفكّ إن لم يخرج. */
-    database.prepare("UPDATE live_start_tokens SET started_at = ? WHERE token = ?").run(nowMs, row.token);
-    const answer = await sender.sendLiveActivity(row.token, startPayload(state, !alerted, nowMs), { priority: 10, ttlSeconds: 3600 });
+    database.prepare("UPDATE live_start_tokens SET started_at = ?, started_event = ? WHERE token = ?").run(nowMs, eventKey, row.token);
+    const answer = await sender.sendLiveActivity(row.token, startPayload(state, sound, nowMs), { priority: 10, ttlSeconds: 3600 });
     if (answer.ok) { result.started += 1; result.live += 1; return; }
     if (answer.gone) removeStartToken(row.token);
-    else { result.failed += 1; database.prepare("UPDATE live_start_tokens SET started_at = 0 WHERE token = ?").run(row.token); }
+    else { result.failed += 1; database.prepare("UPDATE live_start_tokens SET started_at = 0, started_event = ? WHERE token = ?").run(row.started_event, row.token); }
   }));
 }
 
 /* واحدٌ في كل مرة (خادمٌ واحد: max-instances=1)، فلا تتكرّر دفعةٌ بين طلبين متزامنين. */
 let queue: Promise<unknown> = Promise.resolve();
-export function publishLive(approvals: LiveApproval[], nowMs = Date.now(), options: PublishOptions = {}): Promise<PublishResult> {
-  const copy = approvals.map(a => ({
+export function publishLive(approvals: Array<LiveApproval | MomentApproval>, nowMs = Date.now(), options: PublishOptions = {}): Promise<PublishResult> {
+  const copy: MomentApproval[] = approvals.map(a => ({
     id: a.id, status: a.status, riskLevel: a.riskLevel, requestedAt: a.requestedAt, requiredRole: a.requiredRole, requestedBy: a.requestedBy,
     actionName: a.actionName, reasonCode: a.reasonCode, payload: a.payload ? { channel: a.payload.channel } : undefined,
+    decidedAtIso: (a as MomentApproval).decidedAtIso ?? ((a as { decisionRecord?: { decidedAtIso?: string } }).decisionRecord?.decidedAtIso),
   }));
   const run = queue.then(() => publishNow(copy, nowMs, options));
   queue = run.catch(() => undefined);
@@ -271,7 +388,7 @@ export function publishLive(approvals: LiveApproval[], nowMs = Date.now(), optio
 /**
  * يُنتظر داخل الطلب الذي غيّر الأمر، بمهلة، ولا يُسقطه أبداً. وبعده تُحجز نبضةٌ إن بقيت بطاقةٌ قائمة.
  */
-export async function liveChanged(approvals: LiveApproval[], options: PublishOptions = {}): Promise<void> {
+export async function liveChanged(approvals: Array<LiveApproval | MomentApproval>, options: PublishOptions = {}): Promise<void> {
   if (!sender.configured()) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -405,7 +522,8 @@ export function registerLiveRoutes(router: Router): void {
     if (!req.account) return res.status(401).json({ success: false });
     if (db.isDemo) return res.json({ success: true, demo: true });
     if (req.body?.end === true) return res.json({ success: true, removed: removeLiveToken(token, req.account.id) });
-    saveLiveToken(req.account.id, token, arabicFrom(req.body?.arabic), { activityId: text(req.body?.activityId), deviceId: text(req.body?.deviceId) });
+    const calm = readCalm(req.body);
+    saveLiveToken(req.account.id, token, arabicFrom(req.body?.arabic), { activityId: text(req.body?.activityId), deviceId: text(req.body?.deviceId), cap: calm.cap, handled: calm.handled, calm: calm.calm });
     /* بطاقةٌ بدأها الخادم أو سُجّلت بعد تغيّرٍ فاتها: تُزامَن الآن. */
     await liveChanged(db.approvalRequests, { quiet: true });
     res.json({ success: true });
@@ -416,8 +534,22 @@ export function registerLiveRoutes(router: Router): void {
     if (!LIVE_TOKEN_PATTERN.test(token)) return res.status(400).json({ success: false });
     if (!req.account) return res.status(401).json({ success: false });
     if (db.isDemo) return res.json({ success: true, demo: true });
-    saveStartToken(req.account.id, token, arabicFrom(req.body?.arabic), text(req.body?.deviceId));
+    const calm = readCalm(req.body);
+    saveStartToken(req.account.id, token, arabicFrom(req.body?.arabic), text(req.body?.deviceId), Date.now(), { cap: calm.cap, handled: calm.handled, calm: calm.calm });
     res.json({ success: true });
+  });
+
+  /* لحظات هذا الحساب كما يراها الخادم (أعدادٌ وكلماتٌ مغلقة، بلا نصّ): التطبيق يختار منها بطاقته مع ما أخفاه وما أسكته. */
+  router.get("/live-moments", (req: AuthenticatedRequest, res: Response) => {
+    if (!req.account) return res.status(401).json({ success: false });
+    const now = Date.now();
+    if (db.isDemo || !MOMENT_ROLES.has(req.account.role)) return res.json({ account: req.account.id, now, moments: [] });
+    const arabic = arabicFrom(req.query?.ar);
+    const moments = momentsFor(liveWorldFrom(db.approvalRequests.map(a => ({ ...a, decidedAtIso: (a.decisionRecord as { decidedAtIso?: string } | undefined)?.decidedAtIso }))), req.account.id, req.account.role, now);
+    res.json({
+      account: req.account.id, now,
+      moments: moments.map(m => ({ kind: m.kind, eventKey: m.eventKey, cls: m.cls, rank: m.rank, final: isFinalMoment(m), finalAt: m.finalAt, state: momentState(m, arabic, 0) })),
+    });
   });
 
   /* قراءة Android (لا نشاط حيّ هناك): ما ينتظر صاحب الجلسة، بالأعداد وحدها. since بالمللي ثانية. */

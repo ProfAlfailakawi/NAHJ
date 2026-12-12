@@ -1,0 +1,183 @@
+{
+  "now": 1797066000,
+  "order": {
+    "emergency": {
+      "cls": 1,
+      "rank": 0
+    },
+    "approvals": {
+      "cls": 1,
+      "rank": 1
+    },
+    "escalated": {
+      "cls": 1,
+      "rank": 2
+    },
+    "connector": {
+      "cls": 1,
+      "rank": 3
+    },
+    "training": {
+      "cls": 2,
+      "rank": 0
+    },
+    "request": {
+      "cls": 2,
+      "rank": 1
+    },
+    "teaching": {
+      "cls": 2,
+      "rank": 2
+    }
+  },
+  "decisive": [
+    "approvals",
+    "emergency",
+    "request"
+  ],
+  "picked": {
+    "primary": "emergency",
+    "others": [
+      "approvals",
+      "escalated",
+      "connector",
+      "training",
+      "teaching"
+    ]
+  },
+  "verdicts": [
+    {
+      "kind": "emergency",
+      "tz": 0,
+      "quiet": "",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "alert"
+    },
+    {
+      "kind": "escalated",
+      "tz": 0,
+      "quiet": "",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "notDecisive"
+    },
+    {
+      "kind": "emergency",
+      "tz": 0,
+      "quiet": "",
+      "mute": [
+        "emergency"
+      ],
+      "at": 1797066000,
+      "verdict": "kindMuted"
+    },
+    {
+      "kind": "emergency",
+      "tz": 10800,
+      "quiet": "660-780",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "quietHours"
+    },
+    {
+      "kind": "emergency",
+      "tz": 10800,
+      "quiet": "780-840",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "alert"
+    },
+    {
+      "kind": "approvals",
+      "tz": 10800,
+      "quiet": "1320-420",
+      "mute": [],
+      "at": 1797028200,
+      "verdict": "quietHours"
+    },
+    {
+      "kind": "approvals",
+      "tz": 10800,
+      "quiet": "1320-420",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "alert"
+    },
+    {
+      "kind": "request",
+      "tz": 0,
+      "quiet": "",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "alert"
+    },
+    {
+      "kind": "teaching",
+      "tz": 0,
+      "quiet": "",
+      "mute": [],
+      "at": 1797066000,
+      "verdict": "notDecisive"
+    }
+  ],
+  "lingerSeconds": {
+    "emergency": 300,
+    "request": 600
+  },
+  "states": {
+    "approvals": {
+      "pending": 1,
+      "risk": 2,
+      "arabic": true,
+      "moment": "approvals",
+      "n": 1,
+      "stage": "waiting",
+      "since": 818755200,
+      "kind": "money",
+      "top": "a"
+    },
+    "emergency": {
+      "pending": 3,
+      "risk": 0,
+      "arabic": true,
+      "moment": "emergency",
+      "n": 3,
+      "stage": "waiting",
+      "since": 818757600
+    },
+    "escalated": {
+      "pending": 2,
+      "risk": 0,
+      "arabic": true,
+      "moment": "escalated",
+      "n": 2,
+      "stage": "waiting"
+    },
+    "connector": {
+      "pending": 1,
+      "risk": 0,
+      "arabic": true,
+      "moment": "connector",
+      "n": 1,
+      "stage": "waiting"
+    },
+    "training": {
+      "pending": 1,
+      "risk": 0,
+      "arabic": true,
+      "moment": "training",
+      "n": 1,
+      "stage": "waiting"
+    },
+    "teaching": {
+      "pending": 0,
+      "risk": 0,
+      "arabic": true,
+      "moment": "teaching",
+      "n": 0,
+      "stage": "waiting",
+      "since": 818758080
+    }
+  }
+}
