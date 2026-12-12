@@ -127,11 +127,42 @@ export function urlForKind(kind: string): string {
   return "/#today";
 }
 
-/** كل إشعارٍ شخصيّ دخل الطابور يصل كذلك إلى أجهزة صاحبه. */
+/*
+ * نص التنبيه كلماتٌ وأعدادٌ فقط (Notification privacy): لا مبلغ ولا رقم فاتورة ولا اسم مؤسسة أو شخص
+ * ولا سبب ولا اسم مهارة. النص الكامل يبقى في صندوق الإشعارات والبريد خلف الدخول، والتطبيق يجلبه عند الفتح.
+ * kind/url/tag/category لا تتغير.
+ */
+export interface PushText { title: string; body: string }
+
+const GENERIC_PUSH: PushText = { title: "لديك إشعار جديد من نهج", body: "افتح نهج للاطلاع على التفاصيل." };
+
+const PUSH_TEXT_BY_KIND: Record<string, PushText> = {
+  "invoice.issued": { title: "وصلت فاتورة جديدة", body: "التفاصيل في شاشة «الاشتراك»." },
+  "payment.received": { title: "وصل سداد جديد", body: "التفاصيل في شاشة «الاشتراك»." },
+  "subscription.suspended": { title: "تجمّدت الكتابة في نهج", body: "افتح شاشة «الاشتراك» لمعرفة ما يرفعه." },
+  "autopilot.emergency_pause": { title: "إيقاف طارئ للتنفيذ الآلي", body: "افتح نهج لمراجعة التفاصيل." },
+  "autopilot.resumed": { title: "استُؤنف التنفيذ الآلي", body: "افتح نهج لمراجعة التفاصيل." },
+  lead_received: { title: "طلب عرض جديد", body: "افتح لوحة المالك." },
+};
+
+/** عدد الأيام وحده (أرقام فقط) يُقرأ من عنوان التجديد؛ لا يمرّ منه نصٌّ حرّ. */
+function renewalText(subject: string): PushText {
+  const text = String(subject || "");
+  const days = /(\d{1,3})/.exec(text)?.[1];
+  const title = /غداً/.test(text) ? "اشتراكك ينتهي غداً" : days ? `اشتراكك ينتهي خلال ${days} يوماً` : "اشتراكك يقترب من الانتهاء";
+  return { title, body: "التجديد من شاشة «الاشتراك»." };
+}
+
+export function pushTextFor(kind: string, subject = ""): PushText {
+  if (kind === "renewal.due") return renewalText(subject);
+  return PUSH_TEXT_BY_KIND[kind] ?? GENERIC_PUSH;
+}
+
+/** كل إشعارٍ شخصيّ دخل الطابور يصل كذلك إلى أجهزة صاحبه — بنصٍّ عام، والتفاصيل في الصندوق. */
 export function pushForNotification(input: { kind: string; recipient: string; subject: string; body: string }): void {
-  const firstLine = String(input.body || "").split("\n").map(line => line.trim()).find(Boolean) || "";
+  const text = pushTextFor(input.kind, input.subject);
   pushInBackground(accountIdsByEmail(input.recipient), {
-    title: input.subject.slice(0, 120), body: firstLine.slice(0, 200), url: urlForKind(input.kind), tag: input.kind,
+    title: text.title, body: text.body, url: urlForKind(input.kind), tag: input.kind,
     /* شاشة القفل: هذه الفئة تُسجَّل في التطبيق بسطرٍ عام بدل العنوان والنص (NahjNotify.general). */
     category: "NAHJ_GENERAL",
   });
