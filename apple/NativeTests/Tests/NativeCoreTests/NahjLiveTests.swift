@@ -50,6 +50,38 @@ final class NahjLiveTests: XCTestCase {
         XCTAssertNil(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "operator"))
     }
 
+    /// The server's scenarios (nahj-live-self-raised.json, asserted in server/liveApprovals.test.ts) against the app's count.
+    func testSelfRaisedScenariosMatchTheServer() throws {
+        struct Scenarios: Decodable {
+            struct Case: Decodable { var name: String; var role: String; var requestedBy: String?; var channel: String?; var counted: Bool }
+            var account: String
+            var cases: [Case]
+        }
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("nahj-live-self-raised.json")
+        let all = try JSONDecoder().decode(Scenarios.self, from: Data(contentsOf: url))
+        XCTAssertEqual(all.cases.count, 7)
+        for c in all.cases {
+            let by = c.requestedBy.map { #","requestedBy":"\#($0)""# } ?? ""
+            let payload = c.channel.map { #","payload":{"channel":"\#($0)"}"# } ?? ""
+            let item = #"{"id":"x","status":"pending","riskLevel":"high","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager"\#(by)\#(payload)}"#
+            let state = NahjLiveBuild.state(bundle: try bundle([item]), arabic: true, now: now, role: c.role, account: all.account)
+            XCTAssertEqual(state != nil, c.counted, c.name)
+        }
+        // Without an account nothing is left out, and an unknown role is never hidden from.
+        let mcp = #"{"id":"x","status":"pending","riskLevel":"high","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager","requestedBy":"acc_me","payload":{"channel":"mcp"}}"#
+        XCTAssertNotNil(NahjLiveBuild.state(bundle: try bundle([mcp]), arabic: true, now: now, role: "manager"))
+        XCTAssertNotNil(NahjLiveBuild.state(bundle: try bundle([mcp]), arabic: true, now: now, role: nil, account: "acc_me"))
+    }
+
+    /// The offline cache writes a request and reads it back: the channel and the requester must survive.
+    func testApprovalKeepsItsRequesterAndChannelThroughTheCache() throws {
+        let raw = #"{"id":"x","status":"pending","riskLevel":"high","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager","requestedBy":"acc_me","payload":{"channel":"mcp","amountKwd":5}}"#
+        let a = try JSONDecoder().decode(NApproval.self, from: Data(raw.utf8))
+        let b = try JSONDecoder().decode(NApproval.self, from: JSONEncoder().encode(a))
+        XCTAssertEqual([b.requestedBy, b.channel], ["acc_me", "mcp"])
+        XCTAssertEqual(a, b)
+    }
+
     func testASwipedCardReturnsOnlyForANewerRequest() {
         let swiped = now
         XCTAssertFalse(NahjLiveRules.staysHidden(newest: now, dismissedAt: nil))
@@ -85,7 +117,8 @@ final class NahjLiveContractTests: XCTestCase {
             var event: String
             var contentState: NahjLiveState
             var attributesType: String?
-            enum CodingKeys: String, CodingKey { case event, contentState = "content-state", attributesType = "attributes-type" }
+            var inputPushToken: Int?
+            enum CodingKeys: String, CodingKey { case event, contentState = "content-state", attributesType = "attributes-type", inputPushToken = "input-push-token" }
         }
         struct Kind: Decodable { var action: String; var reason: String; var kind: String }
         var staleAfter: Double
@@ -105,6 +138,8 @@ final class NahjLiveContractTests: XCTestCase {
         XCTAssertEqual(c.update.contentState.kind, "money")
         XCTAssertEqual(c.update.contentState.top, "a")
         XCTAssertEqual(c.start.attributesType, "NahjLiveAttributes")
+        XCTAssertEqual(c.start.inputPushToken, 1, "a remotely started card must be given an update token")
+        XCTAssertNil(c.update.inputPushToken)
         XCTAssertEqual(c.end.event, "end")
         XCTAssertEqual(c.end.contentState.pending, 0)
         for k in c.kinds { XCTAssertEqual(NahjLiveRules.kind(action: k.action, reason: k.reason), k.kind, k.action) }

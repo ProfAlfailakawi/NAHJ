@@ -31,6 +31,7 @@
     "attributes": {},
     "stale-date": 1796817600,
     "relevance-score": 75,
+    "input-push-token": 1,
     "alert": {
       "title": "طلب عالي الخطورة بانتظارك",
       "body": "افتح نهج لمراجعته.",

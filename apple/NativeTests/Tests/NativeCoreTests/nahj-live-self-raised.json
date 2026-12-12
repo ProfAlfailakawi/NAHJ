@@ -1,0 +1,12 @@
+{
+  "account": "acc_me",
+  "cases": [
+    { "name": "self-raised mcp, admin: the server forbids it, so it is not waiting", "role": "admin", "requestedBy": "acc_me", "channel": "mcp", "counted": false },
+    { "name": "self-raised mcp, manager: the server forbids it", "role": "manager", "requestedBy": "acc_me", "channel": "mcp", "counted": false },
+    { "name": "self-raised mcp, owner: the only one who may decide it, so it counts", "role": "owner", "requestedBy": "acc_me", "channel": "mcp", "counted": true },
+    { "name": "self-raised, not mcp: the person may decide it", "role": "admin", "requestedBy": "acc_me", "channel": "upload", "counted": true },
+    { "name": "self-raised, no channel at all", "role": "manager", "requestedBy": "acc_me", "channel": null, "counted": true },
+    { "name": "legacy request without requestedBy", "role": "admin", "requestedBy": null, "channel": "mcp", "counted": true },
+    { "name": "someone else's mcp request", "role": "admin", "requestedBy": "acc_other", "channel": "mcp", "counted": true }
+  ]
+}

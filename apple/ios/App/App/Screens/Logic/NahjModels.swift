@@ -125,6 +125,9 @@ struct NApproval: Codable, Hashable, Identifiable {
     var requiredRole: String
     var requestedAt: String
     var status: String
+    /// Who raised it (an account id) and through which channel (`payload.channel`, e.g. "mcp").
+    var requestedBy: String?
+    var channel: String?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -138,8 +141,22 @@ struct NApproval: Codable, Hashable, Identifiable {
         requiredRole = c.text(.requiredRole) ?? ""
         requestedAt = c.text(.requestedAt) ?? ""
         status = c.text(.status) ?? "pending"
+        requestedBy = c.text(.requestedBy)
+        if let p = try? c.nestedContainer(keyedBy: PayloadKeys.self, forKey: .payload) { channel = try? p.decodeIfPresent(String.self, forKey: .channel) }
     }
-    enum Keys: String, CodingKey { case id, workItemId, workTitle, actionName, reasonCode, reasonDescription, riskLevel, requiredRole, requestedAt, status }
+    enum Keys: String, CodingKey { case id, workItemId, workTitle, actionName, reasonCode, reasonDescription, riskLevel, requiredRole, requestedAt, status, requestedBy, payload }
+    enum PayloadKeys: String, CodingKey { case channel }
+
+    /// Written back in the shape it is read (the offline cache decodes it again).
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encode(id, forKey: .id); try c.encode(workItemId, forKey: .workItemId); try c.encode(workTitle, forKey: .workTitle)
+        try c.encode(actionName, forKey: .actionName); try c.encode(reasonCode, forKey: .reasonCode)
+        try c.encode(reasonDescription, forKey: .reasonDescription); try c.encode(riskLevel, forKey: .riskLevel)
+        try c.encode(requiredRole, forKey: .requiredRole); try c.encode(requestedAt, forKey: .requestedAt)
+        try c.encode(status, forKey: .status); try c.encodeIfPresent(requestedBy, forKey: .requestedBy)
+        if let channel { var p = c.nestedContainer(keyedBy: PayloadKeys.self, forKey: .payload); try p.encode(channel, forKey: .channel) }
+    }
 
     var isPending: Bool { status == "pending" }
     /// Same rule as the page and the server (`reasonRequiredFor`): high and critical need a written reason.
