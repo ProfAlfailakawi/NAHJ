@@ -8,3 +8,6 @@ coverage/
 !.env.example
 var/
 .firebase/
+
+# Native Firebase config stays in Google Drive, never in Git.
+/google/android/app/google-services.json
