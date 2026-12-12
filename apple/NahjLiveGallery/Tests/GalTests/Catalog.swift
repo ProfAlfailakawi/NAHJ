@@ -34,7 +34,12 @@ struct Spec {
     /// When the system says the card is stale (a reading older than this is drawn as old).
     var staleDate: Date? = nil
     var now: Date = T
+    /// Phase 10: the system's look (full colour, or tinted/clear as `accented`).
+    var style: LiveRenderStyle = .fullColor
 }
+
+/// A day inside Ramadan 1447 (19 Feb 2026) for the season entries.
+private let ramadanDay = Date(timeIntervalSince1970: 1_771_500_000)
 
 private func s(_ m: NahjMoment?, n: Int? = nil, pending: Int = 3, since: TimeInterval? = nil, risk: Int = 0, kind: String? = nil, others: Int? = nil, stage: String? = nil) -> (Bool) -> NahjLiveState {
     { ar in NahjLiveState(pending: pending, since: since.map(ago), risk: risk, arabic: ar, kind: kind, top: "x", moment: m?.rawValue, n: n, others: others, stage: stage) }
@@ -74,10 +79,23 @@ let specs: [Spec] = [
     Spec(name: "teaching-recording", state: s(.teaching, n: 0, since: 1260)),
     Spec(name: "teaching-just-started", state: s(.teaching, n: 0, since: -90)),
     Spec(name: "teaching-old-reading", state: s(.teaching, n: 0, since: 1260), stale: true),
+    // Phase 10: seasons (a moon on calm cards only) and the tinted/clear look (best effort)
+    Spec(name: "season-ramadan-training", state: s(.training, n: 1), now: ramadanDay),
+    Spec(name: "season-ramadan-request-approved", state: s(.request, n: 1, stage: "approved"), now: ramadanDay),
+    Spec(name: "season-ramadan-approvals-no-moon", state: s(nil, pending: 3, since: nil, risk: 2, kind: "money"), now: ramadanDay),
+    Spec(name: "season-ramadan-emergency-no-moon", state: s(.emergency, n: 3, since: nil), now: ramadanDay),
+    Spec(name: "tinted-approvals-critical-refund", state: s(nil, pending: 2, since: 7200, risk: 3, kind: "refund"), style: .accented),
+    Spec(name: "tinted-emergency-on", state: s(.emergency, n: 3, since: 600), style: .accented),
+    Spec(name: "tinted-training", state: s(.training, n: 4, others: 1), style: .accented),
 ]
 
 @MainActor
 func make(_ spec: Spec, _ surface: LiveSurface, _ english: Bool) -> AnyView {
+    AnyView(makeCard(spec, surface, english).environment(\.liveRenderStyle, spec.style))
+}
+
+@MainActor
+private func makeCard(_ spec: Spec, _ surface: LiveSurface, _ english: Bool) -> AnyView {
     let face = NahjLiveFace.make(state: spec.state(!english), now: spec.now, staleDate: spec.staleDate, stale: spec.stale)
     let deep = NahjPalette.deep
     switch surface {

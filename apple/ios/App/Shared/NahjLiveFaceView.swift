@@ -17,6 +17,9 @@ enum NahjLiveTheme {
         case .muted: return Color.white.opacity(0.6)
         }
     }
+    /// Phase 10 (tinted and clear, best effort): in the system's accented or vibrant look no saturated fill is drawn, so the tone colour
+    /// becomes the plain text colour. The state is still said by its word and its symbol, never by colour alone.
+    static func color(_ tone: NahjLiveFace.Tone, style: LiveRenderStyle) -> Color { style.color(color(tone)) }
     static func dim(_ color: Color, _ reduced: Bool) -> Color { reduced ? color.opacity(0.65) : color }
     static func latin(_ arabic: Bool) -> Locale { Locale(identifier: arabic ? "ar_KW@numbers=latn" : "en_US_POSIX") }
 }
@@ -60,9 +63,10 @@ struct NahjLiveHero: View {
 struct NahjLiveChipView: View {
     let text: String
     var color: Color = NahjPalette.tint
+    @Environment(\.liveRenderStyle) private var style
     var body: some View {
-        Text(verbatim: text).font(.system(.caption2, design: .rounded).weight(.bold)).foregroundStyle(NahjPalette.deep)
-            .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(color)).monospacedDigit()
+        Text(verbatim: text).font(.system(.caption2, design: .rounded).weight(.bold)).foregroundStyle(style.isFullColor ? NahjPalette.deep : Color.primary)
+            .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(style.isFullColor ? color : Color.primary.opacity(0.22))).monospacedDigit()
     }
 }
 
@@ -72,12 +76,15 @@ struct NahjLiveStatePill: View {
     let symbol: String
     let tone: NahjLiveFace.Tone
     var reduced = false
+    @Environment(\.liveRenderStyle) private var style
     var body: some View {
-        let color = NahjLiveTheme.color(tone)
+        let color = NahjLiveTheme.color(tone, style: style)
+        // Full colour keeps the saturated fill with dark text; tinted and clear draw an outline-weight fill with plain text.
+        let solid = !reduced && style.isFullColor
         Label(text, systemImage: symbol).font(.caption.weight(.semibold))
-            .foregroundStyle(reduced ? color : NahjPalette.deep)
+            .foregroundStyle(solid ? NahjPalette.deep : color)
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Capsule().fill(reduced ? color.opacity(0.2) : color))
+            .background(Capsule().fill(solid ? color : color.opacity(0.2)))
             .lineLimit(1).minimumScaleFactor(0.7)
     }
 }
@@ -89,6 +96,7 @@ struct NahjLiveFaceView<Accessory: View>: View {
     let surface: NahjLiveSurface
     var now: Date? = nil
     @ViewBuilder var accessory: () -> Accessory
+    @Environment(\.liveRenderStyle) private var style
 
     var body: some View {
         let reduced = surface == .alwaysOn
@@ -107,7 +115,7 @@ struct NahjLiveFaceView<Accessory: View>: View {
     }
 
     private func full(_ reduced: Bool) -> some View {
-        let tint = NahjLiveTheme.dim(NahjLiveTheme.color(face.tone), reduced)
+        let tint = NahjLiveTheme.dim(NahjLiveTheme.color(face.tone, style: style), reduced)
         let text = NahjLiveTheme.dim(.white, reduced)
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
@@ -116,6 +124,7 @@ struct NahjLiveFaceView<Accessory: View>: View {
                     .lineLimit(1).minimumScaleFactor(0.7).privacySensitive()
                 Spacer(minLength: 6)
                 if let chip = face.chip { NahjLiveChipView(text: chip, color: tint) }
+                if !reduced, let season = NahjLiveBeauty.season(for: face, now: now ?? Date()) { NahjLiveSeasonMark(visual: season) }
                 Text(verbatim: face.arabic ? "نهج" : "NAHJ").font(.system(.caption2, design: .rounded).weight(.heavy)).foregroundStyle(.white.opacity(0.7))
             }
             // Hero and its small words on the left, the state word and the general kind on the right: one row, so the card stays
@@ -150,7 +159,7 @@ struct NahjLiveFaceView<Accessory: View>: View {
     }
 
     private func small(_ reduced: Bool) -> some View {
-        let tint = NahjLiveTheme.dim(NahjLiveTheme.color(face.tone), reduced)
+        let tint = NahjLiveTheme.dim(NahjLiveTheme.color(face.tone, style: style), reduced)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Image(systemName: face.symbol).foregroundStyle(tint).accessibilityHidden(true)
@@ -166,7 +175,7 @@ struct NahjLiveFaceView<Accessory: View>: View {
     private var stand: some View {
         VStack(spacing: 14) {
             HStack(spacing: 14) {
-                Image(systemName: face.symbol).font(.system(size: 44)).foregroundStyle(NahjLiveTheme.color(face.tone))
+                Image(systemName: face.symbol).font(.system(size: 44)).foregroundStyle(NahjLiveTheme.color(face.tone, style: style))
                 Text(verbatim: face.title).font(.system(size: 40, weight: .semibold)).foregroundStyle(.white)
             }
             NahjLiveHero(face: face, now: now, size: 120)
@@ -174,7 +183,8 @@ struct NahjLiveFaceView<Accessory: View>: View {
             HStack(spacing: 12) {
                 if let state = face.stateWord, !face.old { NahjLiveStatePill(text: state, symbol: face.symbol, tone: face.tone) }
                 if let flag = face.flag { Text(verbatim: flag).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white.opacity(0.9)) }
-                if let chip = face.chip { NahjLiveChipView(text: chip, color: NahjLiveTheme.color(face.tone)) }
+                if let chip = face.chip { NahjLiveChipView(text: chip, color: NahjLiveTheme.color(face.tone, style: style)) }
+                if let season = NahjLiveBeauty.season(for: face, now: now ?? Date()) { NahjLiveSeasonMark(visual: season, size: 24) }
             }
             if let foot = face.foot {
                 HStack(spacing: 8) {
@@ -189,6 +199,18 @@ struct NahjLiveFaceView<Accessory: View>: View {
     }
 }
 
+/// The one small symbol a season adds (Ramadan: a moon). It sits beside the wordmark, never replaces the card's own symbol, and is
+/// drawn in the kit's dark-surface colour because the card's field is always NAHJ's deep green.
+struct NahjLiveSeasonMark: View {
+    let visual: LiveSeasonVisual
+    var size: CGFloat = 12
+    @Environment(\.liveRenderStyle) private var style
+    var body: some View {
+        Image(systemName: visual.symbol).font(.system(size: size, weight: .semibold))
+            .foregroundStyle(style.isFullColor ? visual.dark.color : Color.primary).accessibilityHidden(true)
+    }
+}
+
 extension NahjLiveFaceView where Accessory == EmptyView {
     init(face: NahjLiveFace, surface: NahjLiveSurface, now: Date? = nil) { self.init(face: face, surface: surface, now: now) { EmptyView() } }
 }
@@ -197,14 +219,16 @@ extension NahjLiveFaceView where Accessory == EmptyView {
 
 struct NahjLiveCompactLeading: View {
     let face: NahjLiveFace
+    @Environment(\.liveRenderStyle) private var style
     var body: some View {
-        Image(systemName: face.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(NahjLiveTheme.color(face.tone)).accessibilityHidden(true)
+        Image(systemName: face.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(NahjLiveTheme.color(face.tone, style: style)).accessibilityHidden(true)
     }
 }
 
 /// One value or one glyph, no words.
 struct NahjLiveCompactTrailing: View {
     let face: NahjLiveFace
+    @Environment(\.liveRenderStyle) private var style
     var body: some View {
         Group {
             switch face.compact {
@@ -212,7 +236,7 @@ struct NahjLiveCompactTrailing: View {
             case let .glyph(name): Image(systemName: name)
             }
         }
-        .font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(NahjLiveTheme.color(face.tone))
+        .font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(NahjLiveTheme.color(face.tone, style: style))
         .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 52)
         .environment(\.locale, NahjLiveTheme.latin(face.arabic))
     }
@@ -220,8 +244,9 @@ struct NahjLiveCompactTrailing: View {
 
 struct NahjLiveMinimalView: View {
     let face: NahjLiveFace
+    @Environment(\.liveRenderStyle) private var style
     var body: some View {
-        Image(systemName: face.symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(NahjLiveTheme.color(face.tone)).accessibilityHidden(true)
+        Image(systemName: face.symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(NahjLiveTheme.color(face.tone, style: style)).accessibilityHidden(true)
     }
 }
 #endif

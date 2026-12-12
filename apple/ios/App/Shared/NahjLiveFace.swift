@@ -227,3 +227,25 @@ struct NahjLiveFace: Equatable {
         return Array(Set(out)).filter { !$0.isEmpty }.sorted()
     }
 }
+
+// MARK: - Phase 10: seasons (charter 4.6) and what does NOT celebrate (charter 4.4)
+
+/// NAHJ's face is its own (green field, amber and rose for risk), so it takes only the two hooks the kit exposes: the tinted/clear
+/// style (in the views) and a season's one small symbol (here).
+///
+/// Celebration: NONE. Charter 4.4 names four happy endings («تم التوصيل», «تم اختبارك», «رجع يعمل», «تم التسليم») and none is a NAHJ
+/// moment. NAHJ's cards are about approvals, risk and an emergency stop, so no card here ever plays a moment: not an approved request,
+/// not «استؤنف العمل». A test scans the shipped sources and fails if a celebration is ever wired in.
+enum NahjLiveBeauty {
+    /// The kill flag for seasons: one line, `false`, and no card shows a season. It is a compile-time flag because the card is drawn by
+    /// the widget extension, which cannot read the app's settings (no App Group) and whose content state is the server's contract.
+    static let seasonsEnabled = true
+
+    /// The season's symbol for this card, or nil. Ramadan only (the kit computes it on the device; NAHJ injects no exam or competition
+    /// dates because it holds none). Only a calm or finished card that is not about approvals carries it: an approval, a risk, an
+    /// emergency stop or an old reading keeps its card exactly as it is.
+    static func season(for face: NahjLiveFace, now: Date, enabled: Bool = seasonsEnabled, timeZone: TimeZone = .current) -> LiveSeasonVisual? {
+        guard enabled, !face.old, face.moment != .approvals, face.moment != .emergency, face.tone == .calm || face.tone == .done else { return nil }
+        return LiveSeasonVisual.of(LiveSeasonCalendar.current(now: now, windows: LiveSeasonWindows(), timeZone: timeZone))
+    }
+}
