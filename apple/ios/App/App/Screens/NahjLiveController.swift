@@ -1,28 +1,91 @@
 import Foundation
+import UIKit
 #if canImport(ActivityKit)
 import ActivityKit
 import WebKit
 #endif
 
-/// The approvals Live Activity, on the shared LiveActivityKit. The app starts it while at least one real approval
-/// request waits for this person (from the list «اليوم» already loaded); the server keeps it true with the card's push
-/// token, and starts it itself for a new high-risk request (iOS 17.2+). The kit owns the life cycle: one card, tokens
-/// registered again after a launch, «unregister» that survives a lost connection, a swipe, the system switch.
+/// NAHJ's Live Activity: ONE card per person, chosen by the calm engine (NahjLiveCalm.swift) among the person's moments (section
+/// 6.9): approvals waiting, the emergency stop, escalated tasks, a connector in trouble, skills ready to promote, a request of
+/// theirs, a teaching session. The approvals card of the first release is the first of them and looks as it did. Starting,
+/// updating, ending, orphan cleanup, push tokens and retries are LiveActivityKit's. The server keeps the card true with the
+/// card's push token and starts it itself (iOS 17.2+) for a moment that needs the person; the app, when open, reads the same
+/// list (`/api/push/live-moments`) and falls back to what its own screen holds when it cannot. No audio, no speech.
 /// What it shows and when: apple/LIVE_ACTIVITY.md.
+///
+/// The person's memory (what they hid, what they switched off, the quiet hours, the counters) is the kit's `LiveCalmStore`:
+/// small JSON in UserDefaults, on this phone only.
 @MainActor
 enum NahjLive {
+    private enum Key {
+        static let lastEvent = "nahj.liveCalm.lastEvent"
+        static let pendingStop = "nahj.liveCalm.pendingStop"
+        static let device = "nahj.live.device"
+        static let dismissedAt = "nahj.live.dismissedAt"
+    }
+    private static var defaults: UserDefaults { .standard }
+    static let calm = LiveCalmStore(prefix: "nahj.liveCalm")
+
+    static var hideMemory: LiveHideMemory {
+        get { calm.load("hide", default: LiveHideMemory()) }
+        set { calm.save(newValue, "hide") }
+    }
+    static var calmSettings: LiveCalmSettings {
+        get { calm.load("settings", default: LiveCalmSettings()) }
+        set { calm.save(newValue, "settings") }
+    }
+    static var metrics: LiveMetrics {
+        get { calm.load("metrics", default: LiveMetrics()) }
+        set { calm.save(newValue, "metrics") }
+    }
+    static var permission: LivePermissionState {
+        get { calm.load("permission", default: LivePermissionState()) }
+        set { calm.save(newValue, "permission") }
+    }
+    private static func count(_ event: LiveMetrics.Event, kind: String) {
+        var m = metrics
+        m.record(event, kind: kind, allowed: NahjLiveCalm.metricKinds)
+        metrics = m
+    }
+
+    /// A phone that already ran the first release (it has a device id or another `nahj.live.` value: a start token, a swipe) is a
+    /// yes it gave by using the feature: it keeps its cards and is never asked. Only a fresh install is asked, at the first
+    /// decisive moment, once. Nothing here mints an id.
+    static var permissionStatus: LivePermissionStatus {
+        let first = defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("nahj.live.") }
+        return NahjLiveCalm.permissionStatus(answeredYes: permission.answeredYes, hadFirstRelease: first)
+    }
+    static var mayStartCards: Bool { permissionStatus == .allowed }
+
+    // MARK: What the last reading said
+
+    private static var localMoment: NahjLiveMoment?
+    private static var serverMoments: [NahjLiveMoment]?
+    private static var fetchedAt: Date?
+    private static var fetching = false
+    private static var refreshTask: Task<Void, Never>?
+
+    /// The words follow the person's own language setting in the app.
+    private static var arabic: Bool { NahjNative.shared.arabic }
+
     /// A new reading from «اليوم». `newest` is when the latest of those requests was asked.
     static func sync(_ state: NahjLiveState?, newest: Date? = nil) {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
-        NahjLiveHost.shared.sync(NahjNative.shared.demo ? nil : state, newest: newest)
+        guard !NahjNative.shared.demo else { localMoment = nil; serverMoments = nil; NahjLiveHost.shared.endCards(); return }
+        localMoment = NahjLiveCalm.approvalsMoment(state, newest: newest)
+        newestAsked = newest
+        fetchMoments()
+        apply()
         #endif
     }
+    private static var newestAsked: Date?
 
     /// Nothing waits any more: nothing stays on the Lock Screen. The server may still start one for a new request.
     static func end() {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
+        localMoment = nil
         NahjLiveHost.shared.endCards()
         #endif
     }
@@ -31,6 +94,7 @@ enum NahjLive {
     static func stop() {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
+        localMoment = nil; serverMoments = nil; refreshTask?.cancel()
         NahjLiveHost.shared.coordinator.endAll()
         NahjLiveHost.shared.coordinator.removeStartRegistration()
         #endif
@@ -40,6 +104,7 @@ enum NahjLive {
     static func refresh() {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
+        serverMoments = nil; fetchedAt = nil
         NahjLiveHost.shared.coordinator.refreshStartRegistration()
         #endif
     }
@@ -48,11 +113,193 @@ enum NahjLive {
     static func observe() {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
+        NahjIntentRouter.hideCard = { await NahjLive.hide() }
         NahjLiveHost.shared.coordinator.start()
         #if DEBUG
         demoIfAsked()
         #endif
         #endif
+    }
+
+    #if canImport(ActivityKit)
+    /// The server's list of this person's moments, at most once a minute; offline it stays what it was and the local reading holds.
+    @available(iOS 16.2, *)
+    private static func fetchMoments() {
+        guard !fetching, NahjNative.shared.account != nil else { return }
+        if let at = fetchedAt, Date().timeIntervalSince(at) < 60 { return }
+        fetching = true
+        Task { @MainActor in
+            defer { fetching = false }
+            let data = await NahjLiveHost.get("/api/push/live-moments?ar=\(arabic ? "1" : "0")")
+            fetchedAt = Date()
+            guard let data, let moments = NahjLiveCalm.decode(data) else { return }
+            serverMoments = moments
+            apply()
+        }
+    }
+
+    /// The current set of moments: the server's when it could be read, else the approvals the screen holds.
+    private static var moments: [NahjLiveMoment] {
+        if let serverMoments { return serverMoments }
+        return localMoment.map { [$0] } ?? []
+    }
+
+    @available(iOS 16.2, *)
+    private static func apply(now: Date = Date()) {
+        let host = NahjLiveHost.shared
+        let kit = host.coordinator
+        host.refreshStart()
+        guard kit.enabled else { host.endCards(); return }
+        var hide = hideMemory
+        hide.prune(now: now)
+        askToStopIfPending()
+        let dismissedAt = defaults.object(forKey: Key.dismissedAt) as? Date
+        let picked = NahjLiveCalm.pick(moments, hide: hide, settings: calmSettings) { m in
+            // A card swiped away stays away until a newer request, as in the first release.
+            m.kind != .approvals || !NahjLiveRules.staysHidden(newest: newestAsked, dismissedAt: dismissedAt)
+        }
+        guard let primary = picked.primary, var state = NahjLiveCalm.shown(picked) else { host.endCards(); scheduleRefresh(active: false); return }
+        state.moment = primary.kind.rawValue
+        let plan = LiveReconcile.plan(kit.cards(), desired: NahjLiveHost.key)
+        for id in plan.forget { kit.unregister(id) }
+        for id in plan.end { kit.end(kit.activity(id)) }
+        let current = kit.activity(plan.keep)
+
+        if primary.isFinal {
+            // A result is told on a card that is already there, then it leaves by itself: the app never starts a card to end it.
+            if let current {
+                let linger = primary.kind == .emergency ? NahjLiveRules.emergencyLinger : NahjLiveRules.resultLinger
+                kit.end(current, final: state, linger: linger)
+            }
+            scheduleRefresh(active: false)
+            return
+        }
+        // Rule 8: the one question, at the first decisive moment that deserves it, never at launch.
+        if permissionStatus == .notDetermined {
+            if permission.decide(worthyEvent: NahjLiveCalm.worthyEvent(picked), status: .notDetermined) == .ask { askPermission() }
+        }
+        guard mayStartCards else { scheduleRefresh(active: current != nil); return }
+        UserDefaults.standard.set(primary.kind.rawValue + "\u{1F}" + primary.eventKey, forKey: Key.lastEvent)
+        let content = ActivityContent(state: state, staleDate: now.addingTimeInterval(NahjLiveRules.staleAfter), relevanceScore: NahjLiveCalm.relevance(state))
+        if let current {
+            if current.content.state != state { kit.update(current, content: content) }
+        } else {
+            defaults.removeObject(forKey: Key.dismissedAt)
+            kit.request(NahjLiveAttributes(), content: content)
+            count(.shown, kind: primary.kind.metricKind)
+        }
+        scheduleRefresh(active: true)
+    }
+
+    /// While a card is up the app looks again every ten minutes it stays open (a clock is the system's; a count is the server's).
+    private static func scheduleRefresh(active: Bool) {
+        refreshTask?.cancel()
+        guard active else { return }
+        refreshTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600 * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            fetchedAt = nil
+            fetchMoments()
+            apply()
+        }
+    }
+    #endif
+
+    // MARK: Questions (in the app, never on the Lock Screen)
+
+    /// True only when the alert was really put on screen (there is a foreground scene and a key window).
+    @discardableResult
+    private static func present(title: String, yes: String, no: String, onAnswer: @escaping (Bool) -> Void) -> Bool {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }),
+              var top = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return false }
+        while let next = top.presentedViewController { top = next }
+        let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: no, style: .cancel) { _ in onAnswer(false) })
+        alert.addAction(UIAlertAction(title: yes, style: .default) { _ in onAnswer(true) })
+        top.present(alert, animated: true)
+        return true
+    }
+
+    private static func askPermission() {
+        guard permission.askedAt == nil else { return }
+        let q = LivePermissionCopy.question(english: !arabic)
+        let shown = present(title: q.text, yes: q.yes, no: q.notNow) { yes in
+            var s = permission
+            s.recordAnswer(yes: yes)
+            permission = s
+            #if canImport(ActivityKit)
+            if yes, #available(iOS 16.2, *) { apply(); NahjLiveHost.shared.refreshStart() }
+            #endif
+        }
+        permission = NahjLiveCalm.recordingAsked(permission, shown: shown, now: Date())
+    }
+
+    /// The third time a kind is hidden, one question: stop this kind? Asked when the app is next in front.
+    private static func askToStopIfPending() {
+        guard let raw = defaults.string(forKey: Key.pendingStop), let moment = NahjMoment.allCases.first(where: { $0.metricKind == raw }) else { return }
+        defaults.removeObject(forKey: Key.pendingStop)
+        let word = NahjLiveFace.Words.title(moment, arabic: arabic)
+        let title = arabic ? "إيقاف بطاقات «\(word)»؟" : "Stop showing “\(word)” cards?"
+        present(title: title, yes: arabic ? "إيقاف" : "Stop", no: arabic ? "إبقاء" : "Keep") { stop in
+            var h = hideMemory
+            h.answerStop(kind: raw, stop: stop)
+            hideMemory = h
+            if stop { var s = calmSettings; s.setCard(raw, on: false); calmSettings = s }
+        }
+    }
+
+    // MARK: Hide
+
+    /// The card's «إخفاء»: ends this moment's card on this device, unregisters its token and remembers THIS moment as hidden (a new
+    /// event of the same kind shows again). It changes nothing about any request, task, skill or emergency stop. The app may be
+    /// running only for this, so it waits for the server.
+    static func hide() async {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else { return }
+        let kit = NahjLiveHost.shared.coordinator
+        var waits: [Task<Void, Never>] = []
+        for card in kit.activities where card.activityState == .active || card.activityState == .stale {
+            remember(hidden: lastEvent(for: card.content.state))
+            if let wait = kit.end(card) { waits.append(wait) }
+        }
+        for wait in waits { await wait.value }
+        kit.refreshStartRegistration()
+        #endif
+    }
+
+    /// The person swiped the card away: the same as «إخفاء», without touching the card.
+    fileprivate static func swiped() {
+        remember(hidden: lastEvent(for: nil))
+        defaults.set(Date(), forKey: Key.dismissedAt)
+    }
+
+    /// Which event the card on screen stands for: the one the app last put there (kept across launches, since the intent can run
+    /// in a launch of its own), else the server's list for the card's own moment.
+    private static func lastEvent(for state: NahjLiveState?) -> (kind: NahjMoment, key: String)? {
+        if let state, let m = NahjMoment(rawValue: state.moment ?? "approvals"), let hit = moments.first(where: { $0.kind == m }) { return (m, hit.eventKey) }
+        guard let raw = defaults.string(forKey: Key.lastEvent) else { return nil }
+        let parts = raw.components(separatedBy: "\u{1F}")
+        guard parts.count == 2, let kind = NahjMoment(rawValue: parts[0]) else { return nil }
+        return (kind, parts[1])
+    }
+
+    private static func remember(hidden event: (kind: NahjMoment, key: String)?) {
+        guard let event else { return }
+        var h = hideMemory
+        let outcome = h.hide(eventKey: event.key, kind: event.kind.metricKind, now: Date())
+        hideMemory = h
+        if outcome != .alreadyHidden { count(.hidden, kind: event.kind.metricKind) }
+        if case .askToStop = outcome { defaults.set(event.kind.metricKind, forKey: Key.pendingStop) }
+    }
+
+    /// The moments this phone has dealt with (up to eight, newest first): the server does not start them again.
+    static var calmFields: [String: String] { NahjLiveCalm.serverFields(settings: calmSettings, hide: hideMemory) }
+
+    /// Signed out or another account: what the last person hid, asked and counted belongs to them.
+    static func forget() {
+        localMoment = nil; serverMoments = nil; fetchedAt = nil; refreshTask?.cancel()
+        for name in ["hide", "permission", "metrics"] { calm.remove(name) }
+        for key in [Key.lastEvent, Key.pendingStop] { defaults.removeObject(forKey: key) }
     }
 
     #if DEBUG && canImport(ActivityKit)
@@ -80,8 +327,7 @@ enum NahjLive {
 final class NahjLiveHost: LiveHost {
     static let shared = NahjLiveHost()
     /// There is one card: everything that waits for this person.
-    private static let key = "approvals"
-    private static let dismissedKey = "nahj.live.dismissedAt"
+    static let key = "approvals"
     private static let deviceKey = "nahj.live.device"
 
     private(set) lazy var coordinator = LiveCoordinator(
@@ -91,22 +337,7 @@ final class NahjLiveHost: LiveHost {
                          prefix: "nahj.live"),
         transport: LiveTransport(baseURL: NahjConfig.baseURL, send: NahjLiveHost.send))
 
-    func sync(_ state: NahjLiveState?, newest: Date?) {
-        coordinator.refreshStartRegistration()
-        guard let state, coordinator.enabled else { endCards(); return }
-        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(NahjLiveRules.staleAfter),
-                                      relevanceScore: Double(state.risk * 25 + 25))
-        let plan = LiveReconcile.plan(coordinator.cards(), desired: Self.key)
-        for id in plan.forget { coordinator.unregister(id) }
-        for id in plan.end { coordinator.end(coordinator.activity(id)) }
-        let dismissedAt = UserDefaults.standard.object(forKey: Self.dismissedKey) as? Date
-        if let current = coordinator.activity(plan.keep) {
-            coordinator.update(current, content: content)
-        } else if !NahjLiveRules.staysHidden(newest: newest, dismissedAt: dismissedAt) {
-            UserDefaults.standard.removeObject(forKey: Self.dismissedKey)
-            coordinator.request(NahjLiveAttributes(), content: content)
-        }
-    }
+    func refreshStart() { coordinator.refreshStartRegistration() }
 
     func endCards() {
         for card in coordinator.cards() { coordinator.end(coordinator.activity(card.id)) }
@@ -117,18 +348,22 @@ final class NahjLiveHost: LiveHost {
     func liveKey(_ attributes: NahjLiveAttributes) -> String { Self.key }
 
     func registration(_ activity: Activity<NahjLiveAttributes>, token: String) -> [String: String]? {
+        // The sound's rules and what the person hid ride along, so the server keeps the same silence and the same memory.
         body(token: token, arabic: activity.content.state.arabic).map { $0.merging(["activityId": activity.id]) { a, _ in a } }
+            .map { $0.merging(NahjLive.calmFields) { a, _ in a } }
     }
 
     func startRegistration(token: String) -> [String: String]? {
         // Roles that decide nothing get no card; in a background launch the role is not known yet and the server decides.
-        if let role = NahjNative.shared.role, !["admin", "owner", "manager"].contains(role) { return nil }
+        if let role = NahjNative.shared.role, !["admin", "owner", "manager", "operator"].contains(role) { return nil }
         guard NahjShared.readFocus().showApprovals else { return nil }
-        return body(token: token, arabic: NahjNative.shared.arabic)
+        // The server starts a card only for a person who said yes (or whose phone already ran the first release).
+        guard NahjLive.mayStartCards else { return nil }
+        return body(token: token, arabic: NahjNative.shared.arabic).map { $0.merging(NahjLive.calmFields) { a, _ in a } }
     }
 
     func dismissedByPerson(key: String) {
-        UserDefaults.standard.set(Date(), forKey: Self.dismissedKey)
+        NahjLive.swiped()
     }
 
     private func body(token: String, arabic: Bool) -> [String: String]? {
@@ -145,6 +380,16 @@ final class NahjLiveHost: LiveHost {
     }
 
     // MARK: Requests without a page
+
+    /// A read of the app's own server with the web view's session (`nil` when it cannot be read: offline, signed out, a failure).
+    static func get(_ path: String) async -> Data? {
+        guard let url = URL(string: path, relativeTo: NahjConfig.baseURL)?.absoluteURL else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpShouldHandleCookies = false
+        for (field, value) in await sessionHeaders(host: url.host ?? "") { request.setValue(value, forHTTPHeaderField: field) }
+        guard let (data, response) = try? await URLSession.shared.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return data
+    }
 
     /// A token can arrive while no page is loaded (the server started the card and iOS woke the app), so these requests
     /// do not travel through the web view. They carry the web view's own session cookie and CSRF token to the app's own

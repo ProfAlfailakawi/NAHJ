@@ -69,6 +69,13 @@ enum NahjLiveCalm {
         return out
     }
 
+    /// «start-end» in minutes since midnight, the format the registration sends and the server reads.
+    static func quiet(_ text: String) -> LiveQuietHours? {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 2, parts.allSatisfy({ (0...1439).contains($0) }) else { return nil }
+        return LiveQuietHours(enabled: true, startMinute: parts[0], endMinute: parts[1])
+    }
+
     // MARK: Permission (rule 8)
 
     /// The first moment that deserves the question: a decisive card is about to be shown. Never at launch, never twice.

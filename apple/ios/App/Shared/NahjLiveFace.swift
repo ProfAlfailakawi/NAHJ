@@ -163,7 +163,7 @@ struct NahjLiveFace: Equatable {
             return face(caption: w(ar, "بانتظارك أنت", "Waiting for you"), hero: .number(count(s.pending)), foot: s.since != nil ? NahjLiveWords.oldest(arabic: ar) : nil,
                         footTimer: s.since.flatMap { $0 <= now ? $0 : nil }, flag: kind, state: NahjLiveWords.risk(risk, arabic: ar), tone: tone,
                         symbol: risk >= 3 ? "exclamationmark.octagon.fill" : (risk == 2 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill"),
-                        compact: .text(count(s.pending)), title: w(ar, "طلبات الاعتماد", "Approval requests"))
+                        compact: .text(count(s.pending)))
         case .emergency:
             if isFinal {
                 return face(caption: nil, hero: .word(w(ar, "استؤنف العمل", "Work resumed")), tone: .done, symbol: "checkmark.seal.fill",
