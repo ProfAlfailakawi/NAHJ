@@ -80,10 +80,13 @@ struct NahjApprovalsLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NahjLiveAttributes.self) { context in
             let face = NahjLiveFace.make(state: context.state, now: Date(), stale: context.isStale)
-            LiveFamily {
-                SmallFace(face: face)
-            } full: {
-                LockScreenFace(face: face)
+            // Tinted and clear (best effort): the kit hands the system's rendering mode to the faces.
+            LiveRenderStyleReader {
+                LiveFamily {
+                    SmallFace(face: face)
+                } full: {
+                    LockScreenFace(face: face)
+                }
             }
             .activityBackgroundTint(NahjPalette.deep)
             .activitySystemActionForegroundColor(NahjPalette.tint)
@@ -123,7 +126,7 @@ struct NahjApprovalsLiveActivity: Widget {
                     .liveDirection(english: !face.arabic)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
+                    LiveRenderStyleReader { VStack(spacing: 6) {
                         HStack(spacing: 8) {
                             if let state = face.stateWord, !face.old { NahjLiveStatePill(text: state, symbol: face.symbol, tone: face.tone) }
                             if let flag = face.flag { Text(verbatim: flag).font(.caption.weight(.semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).privacySensitive() }
@@ -131,17 +134,17 @@ struct NahjApprovalsLiveActivity: Widget {
                             Spacer(minLength: 4)
                         }
                         Buttons(face: face)
-                    }
+                    } }
                     .liveDirection(english: !face.arabic)
                     .liveTypeCap()
                 }
             } compactLeading: {
-                NahjLiveCompactLeading(face: face)
+                LiveRenderStyleReader { NahjLiveCompactLeading(face: face) }
                     .accessibilityLabel(Text(verbatim: face.arabic ? "نهج" : "NAHJ"))
             } compactTrailing: {
-                NahjLiveCompactTrailing(face: face).liveDirection(english: !face.arabic)
+                LiveRenderStyleReader { NahjLiveCompactTrailing(face: face) }.liveDirection(english: !face.arabic)
             } minimal: {
-                NahjLiveMinimalView(face: face)
+                LiveRenderStyleReader { NahjLiveMinimalView(face: face) }
             }
             .keylineTint(NahjLiveTheme.color(face.tone))
             .widgetURL(face.destination == "review" ? NahjLink.url("today") : NahjLink.url(face.destination))
