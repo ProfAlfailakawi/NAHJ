@@ -1,6 +1,7 @@
 package kw.edu.nahj.app;
 
 import android.Manifest;
+import android.app.Notification;
 import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -22,6 +23,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import org.json.JSONObject;
+import kw.edu.livekit.LivePrivacy;
 
 /**
  * The ongoing «waiting for you» notification. Android has no Live Activity and this app has no Firebase Cloud
@@ -144,6 +146,11 @@ final class NahjLiveNotice {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + MainActivity.APP_LINK_HOST + "/app"), context, MainActivity.class);
         PendingIntent hide = PendingIntent.getBroadcast(context, 1, new Intent(context, NahjLiveHideReceiver.class).setAction(HIDE), flags);
+        Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.mipmap.ic_launcher_foreground)
+            .setContentTitle(LivePrivacy.publicTitle("unknown", !arabic))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher_foreground)
             .setContentTitle(NahjLiveLogic.title(pending, arabic))
@@ -151,6 +158,7 @@ final class NahjLiveNotice {
             .setContentIntent(PendingIntent.getActivity(context, 0, open, flags))
             // On a secure lock screen set to hide content, only the app's name shows.
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
