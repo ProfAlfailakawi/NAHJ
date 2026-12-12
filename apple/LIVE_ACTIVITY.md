@@ -122,7 +122,6 @@
 - بانتظار القرار منذ
 - بانتظار قرار الترقية
 - بانتظار متابعتك
-- بانتظارك أنت
 - بيانات وملفات
 - تُسجَّل
 - جلسة تعليم
@@ -189,7 +188,6 @@
 - Waiting for a decision
 - Waiting for a decision for
 - Waiting for the promotion decision
-- Waiting for you
 - Waiting for your follow-up
 - Work resumed
 - Your request
@@ -212,3 +210,7 @@
 
 ## ما لم يُتحقق منه على جهازٍ حقيقي
 البدء عن بُعد والصوت وAlways-On وSmart Stack وStandBy وسلوك «إخفاء» عبر LiveActivityIntent وسؤال الإذن؛ وصور المعرض تُرسم على Mac لا على iPhone.
+
+## معرض الصور (كل حالة، كل سطح)
+`apple/NahjLiveGallery`: حزمةٌ مصادرها روابط رمزية إلى الملفات التي تُشحن (الوجه والعرض والكتالوج المشترك)، و`Catalog.swift` يسرد ٢٦ حالة.
+التشغيل: `cd apple/NahjLiveGallery && LIVE_GALLERY_DIR=<مجلد مؤقت> ~/.appstoreconnect/rel/heavy.sh swift test`؛ يكتب صور PNG و`index.html` في ذلك المجلد وحده (لا تُودَع الصور). يرسم شاشة القفل والجزيرة (موسّعة، مضغوطة، صغرى)، وAlways-On، وSmart Stack، والوقوف، فاتحاً وداكناً، عربياً وإنجليزياً، وبأحجام الخط ax1 وax3.

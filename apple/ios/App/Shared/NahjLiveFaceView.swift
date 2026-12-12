@@ -109,45 +109,44 @@ struct NahjLiveFaceView<Accessory: View>: View {
     private func full(_ reduced: Bool) -> some View {
         let tint = NahjLiveTheme.dim(NahjLiveTheme.color(face.tone), reduced)
         let text = NahjLiveTheme.dim(.white, reduced)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Image(systemName: face.symbol).font(.headline).foregroundStyle(tint).accessibilityHidden(true)
+                Image(systemName: face.symbol).font(.subheadline).foregroundStyle(tint).accessibilityHidden(true)
                 Text(verbatim: face.title).font(.system(.subheadline, design: .rounded).weight(.heavy)).foregroundStyle(text)
                     .lineLimit(1).minimumScaleFactor(0.7).privacySensitive()
                 Spacer(minLength: 6)
                 if let chip = face.chip { NahjLiveChipView(text: chip, color: tint) }
                 Text(verbatim: face.arabic ? "نهج" : "NAHJ").font(.system(.caption2, design: .rounded).weight(.heavy)).foregroundStyle(.white.opacity(0.7))
             }
-            ViewThatFits(in: .vertical) {
-                body(reduced: reduced, text: text, withFoot: true)
-                body(reduced: reduced, text: text, withFoot: false)
+            // Hero and its small words on the left, the state word and the general kind on the right: one row, so the card stays
+            // inside the banner (120 points in the gallery, 160 at most on the system).
+            HStack(alignment: .bottom, spacing: 10) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let caption = face.caption {
+                            Text(verbatim: caption).font(.caption).foregroundStyle(text.opacity(0.78)).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        NahjLiveHero(face: face, now: now, size: 30, reduced: reduced)
+                    }
+                    if let foot = face.foot {
+                        HStack(spacing: 5) {
+                            Text(verbatim: foot)
+                            if let timer = face.footTimer { NahjLiveClockText(since: timer, now: now) }
+                        }
+                        .font(.caption).foregroundStyle(text.opacity(0.78)).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+                Spacer(minLength: 6)
+                VStack(alignment: .trailing, spacing: 3) {
+                    if let state = face.stateWord, !face.old {
+                        NahjLiveStatePill(text: state, symbol: face.symbol, tone: face.tone, reduced: reduced)
+                    }
+                    if let flag = face.flag { Text(verbatim: flag).font(.caption.weight(.semibold)).foregroundStyle(text.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7).privacySensitive() }
+                }
             }
             accessory()
         }
-        .padding(14)
-    }
-
-    private func body(reduced: Bool, text: Color, withFoot: Bool) -> some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            VStack(alignment: .leading, spacing: 0) {
-                if let caption = face.caption { Text(verbatim: caption).font(.caption).foregroundStyle(text.opacity(0.78)).lineLimit(1) }
-                NahjLiveHero(face: face, now: now, reduced: reduced)
-            }
-            Spacer(minLength: 6)
-            VStack(alignment: .trailing, spacing: 4) {
-                if let state = face.stateWord, !face.old {
-                    NahjLiveStatePill(text: state, symbol: face.symbol, tone: face.tone, reduced: reduced)
-                }
-                if let flag = face.flag { Text(verbatim: flag).font(.caption.weight(.semibold)).foregroundStyle(text.opacity(0.9)).lineLimit(1).minimumScaleFactor(0.7).privacySensitive() }
-                if withFoot, let foot = face.foot {
-                    HStack(spacing: 5) {
-                        Text(verbatim: foot)
-                        if let timer = face.footTimer { NahjLiveClockText(since: timer, now: now) }
-                    }
-                    .font(.caption).foregroundStyle(text.opacity(0.78)).lineLimit(1).minimumScaleFactor(0.7)
-                }
-            }
-        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
     }
 
     private func small(_ reduced: Bool) -> some View {
@@ -172,7 +171,18 @@ struct NahjLiveFaceView<Accessory: View>: View {
             }
             NahjLiveHero(face: face, now: now, size: 120)
             if let caption = face.caption { Text(verbatim: caption).font(.system(size: 28)).foregroundStyle(.white.opacity(0.8)) }
-            if let chip = face.chip { NahjLiveChipView(text: chip, color: NahjLiveTheme.color(face.tone)) }
+            HStack(spacing: 12) {
+                if let state = face.stateWord, !face.old { NahjLiveStatePill(text: state, symbol: face.symbol, tone: face.tone) }
+                if let flag = face.flag { Text(verbatim: flag).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white.opacity(0.9)) }
+                if let chip = face.chip { NahjLiveChipView(text: chip, color: NahjLiveTheme.color(face.tone)) }
+            }
+            if let foot = face.foot {
+                HStack(spacing: 8) {
+                    Text(verbatim: foot)
+                    if let timer = face.footTimer { NahjLiveClockText(since: timer, now: now) }
+                }
+                .font(.system(size: 24)).foregroundStyle(.white.opacity(0.75))
+            }
             accessory()
         }
         .padding(24)

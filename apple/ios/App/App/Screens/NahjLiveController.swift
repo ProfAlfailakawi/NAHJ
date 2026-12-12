@@ -192,6 +192,7 @@ enum NahjLive {
     }
 
     /// While a card is up the app looks again every ten minutes it stays open (a clock is the system's; a count is the server's).
+    @available(iOS 16.2, *)
     private static func scheduleRefresh(active: Bool) {
         refreshTask?.cancel()
         guard active else { return }

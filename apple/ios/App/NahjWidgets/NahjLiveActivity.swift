@@ -23,7 +23,7 @@ private struct ReviewButton: View {
             Label(review ? NahjLiveWords.review(arabic: face.arabic) : NahjLiveFace.Words.open(face.arabic), systemImage: review ? "faceid" : "arrow.up.forward.app")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(dim ? NahjPalette.tint : NahjPalette.deep)
-                .padding(.horizontal, 14).padding(.vertical, 7)
+                .padding(.horizontal, 14).padding(.vertical, 5)
                 .background(Capsule().fill(dim ? NahjPalette.tint.opacity(0.2) : NahjPalette.tint))
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
@@ -37,7 +37,7 @@ private struct HideButton: View {
     var body: some View {
         Button(intent: HideNahjLiveIntent()) {
             Text(NahjLiveFace.Words.hide(arabic)).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 10).padding(.vertical, 7)
+                .padding(.horizontal, 10).padding(.vertical, 5)
         }
         .buttonStyle(.plain)
     }
@@ -79,7 +79,7 @@ private struct SmallFace: View {
 struct NahjApprovalsLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NahjLiveAttributes.self) { context in
-            let face = NahjLiveFace.make(state: context.state, now: Date(), staleDate: context.staleDate, stale: context.isStale)
+            let face = NahjLiveFace.make(state: context.state, now: Date(), stale: context.isStale)
             LiveFamily {
                 SmallFace(face: face)
             } full: {
@@ -89,7 +89,7 @@ struct NahjApprovalsLiveActivity: Widget {
             .activitySystemActionForegroundColor(NahjPalette.tint)
             .widgetURL(face.destination == "review" ? NahjLink.url("today") : NahjLink.url(face.destination))
         } dynamicIsland: { context in
-            let face = NahjLiveFace.make(state: context.state, now: Date(), staleDate: context.staleDate, stale: context.isStale)
+            let face = NahjLiveFace.make(state: context.state, now: Date(), stale: context.isStale)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
