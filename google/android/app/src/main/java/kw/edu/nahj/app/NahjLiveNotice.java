@@ -164,8 +164,7 @@ final class NahjLiveNotice {
             .setOngoing(true)
             .setTimeoutAfter(STALE_MS)
             .setDeleteIntent(hide)
-            // Android 16 Live Updates where the system grants it; an ordinary ongoing notification elsewhere.
-            .setRequestPromotedOngoing(true)
+            // Third-party approval requests remain ordinary ongoing notifications.
             .addAction(0, arabic ? "راجِع الآن" : "Review now", PendingIntent.getActivity(context, 2, open, flags))
             .addAction(0, arabic ? "إخفاء" : "Hide", hide);
         // The oldest request's age, counting up.
