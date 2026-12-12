@@ -83,17 +83,18 @@ enum NahjLiveBuild {
         return s.isEmpty ? nil : (withFraction.date(from: s) ?? plain.date(from: s))
     }
 
-    /// The requests that really wait for this person: a readable ISO time (never the seed's display text) and, when the
-    /// role is known, only what that role may decide.
-    static func waiting(bundle: NTodayBundle, role: String?) -> [NApproval] {
+    /// The requests that really wait for this person: a readable ISO time (never the seed's display text), when the
+    /// role is known only what that role may decide, and never what this person raised themselves (as the server counts).
+    static func waiting(bundle: NTodayBundle, role: String?, account: String? = nil) -> [NApproval] {
         bundle.pendingApprovals.filter {
             parse($0.requestedAt) != nil && (role == nil || NahjLiveRules.canDecide(role: role, requiredRole: $0.requiredRole))
+                && !(account != nil && $0.requestedBy == account)
         }
     }
 
     /// The Live Activity to show now, or nil when nothing waits (then any running one ends).
-    static func state(bundle: NTodayBundle, arabic: Bool, now: Date = Date(), role: String? = nil) -> NahjLiveState? {
-        let waiting = waiting(bundle: bundle, role: role)
+    static func state(bundle: NTodayBundle, arabic: Bool, now: Date = Date(), role: String? = nil, account: String? = nil) -> NahjLiveState? {
+        let waiting = waiting(bundle: bundle, role: role, account: account)
         let at: (NApproval) -> Date = { parse($0.requestedAt) ?? .distantFuture }
         // The highest risk, and the oldest among equals: as the server picks it.
         guard let top = waiting.min(by: { a, b in
@@ -107,8 +108,8 @@ enum NahjLiveBuild {
     }
 
     /// When the latest of them was asked (a card swiped away comes back only for a newer one).
-    static func newest(bundle: NTodayBundle, role: String?) -> Date? {
-        waiting(bundle: bundle, role: role).compactMap { parse($0.requestedAt) }.max()
+    static func newest(bundle: NTodayBundle, role: String?, account: String? = nil) -> Date? {
+        waiting(bundle: bundle, role: role, account: account).compactMap { parse($0.requestedAt) }.max()
     }
 }
 

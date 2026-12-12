@@ -88,6 +88,56 @@ test("each account counts what it may decide, with a general kind and no names",
   assert.ok(!JSON.stringify(live.liveStateFor(list, true, NOW)).includes("سارة"));
 });
 
+test("what a person raised themselves is not «waiting on you»: not counted, not started, not pushed", async () => {
+  clearTokens();
+  const sent = fakeApns();
+  saveDevice(admin.id, hex("9"));
+  const mine = approval("mine", { requestedBy: manager.id, riskLevel: "critical" });
+  const theirs = approval("theirs", { requestedBy: operator.id, riskLevel: "medium" });
+  const both = [mine, theirs];
+  assert.equal(live.liveStateFor(both, true, NOW, "manager")!.pending, 2, "without an account nothing is excluded");
+  const forManager = live.liveStateFor(both, true, NOW, "manager", manager.id)!;
+  assert.deepEqual([forManager.pending, forManager.risk, forManager.top], [1, 1, "theirs"]);
+  assert.equal(live.liveStateFor([mine], true, NOW, "manager", manager.id), null, "only their own: no card");
+  assert.equal(live.liveStateFor(both, true, NOW, "admin", admin.id)!.pending, 2, "another approver still counts both");
+
+  /* the card of the one who raised it ends or stays away; the other approver's card counts both */
+  live.saveLiveToken(manager.id, hex("c"), true, { activityId: "M1" }, NOW);
+  live.saveLiveToken(admin.id, hex("d"), true, { activityId: "A1" }, NOW);
+  await live.publishLive(both, NOW);
+  const byToken = Object.fromEntries(sent.map(s => [s.token, s.aps["content-state"].pending]));
+  assert.deepEqual(byToken, { [hex("c")]: 1, [hex("d")]: 2 });
+
+  /* a remote start never goes to the person who raised the only high-risk request */
+  clearTokens();
+  sent.length = 0;
+  live.saveStartToken(manager.id, hex("e"), true, "phone-1", NOW);
+  live.saveStartToken(admin.id, hex("f"), true, "phone-2", NOW);
+  await live.publishLive([mine], NOW, { opened: ["mine"] });
+  assert.deepEqual(sent.map(s => s.token), [hex("f")], "the requester's phone is left alone");
+  clearTokens();
+});
+
+test("a remote start asks the system for the new card's update token", () => {
+  const state = live.liveStateFor([approval("a")], true, NOW)!;
+  assert.equal(live.startPayload(state, false, NOW).aps["input-push-token"], 1);
+  assert.equal((live.livePayload(state, true, NOW).aps as Record<string, unknown>)["input-push-token"], undefined, "updates do not carry it");
+});
+
+test("a missing heartbeat configuration is said once in the log, not silently", async () => {
+  const warnings: string[] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => { warnings.push(args.join(" ")); };
+  try {
+    live.resetHeartbeatWarning();
+    assert.equal(await live.bookHeartbeat(false, NOW, {}), false);
+    assert.equal(await live.bookHeartbeat(true, NOW, {}), false);
+  } finally { console.warn = original; }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /LIVE_HEARTBEAT_QUEUE/);
+  assert.match(warnings[0], /setup-live-activity-events\.sh/);
+});
+
 /* العقد بين اللغتين: هذا الملف يفكّه اختبار Swift (NahjLiveContractTests). تغيير حقلٍ هنا يكسره هناك. */
 test("the content-state contract matches the file the Swift test decodes", () => {
   const file = path.join(process.cwd(), "apple/NativeTests/Tests/NativeCoreTests/nahj-live-contract.json");

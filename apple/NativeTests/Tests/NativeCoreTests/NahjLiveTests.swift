@@ -50,6 +50,21 @@ final class NahjLiveTests: XCTestCase {
         XCTAssertNil(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "operator"))
     }
 
+    /// What a person raised themselves is not «waiting on you»: the server leaves it out of the count, and so does the app.
+    func testWhatThePersonRaisedThemselvesIsNotCounted() throws {
+        func raised(_ id: String, by: String, risk: String) -> String {
+            #"{"id":"\#(id)","status":"pending","riskLevel":"\#(risk)","requestedAt":"2026-12-07T10:00:00Z","requiredRole":"manager","requestedBy":"\#(by)"}"#
+        }
+        let b = try bundle([raised("mine", by: "acc_me", risk: "critical"), raised("theirs", by: "acc_other", risk: "medium")])
+        XCTAssertEqual(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "manager")?.pending, 2, "no account: nothing is left out")
+        let mine = try XCTUnwrap(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "manager", account: "acc_me"))
+        XCTAssertEqual([mine.pending, mine.risk], [1, 1])
+        XCTAssertEqual(mine.top, "theirs")
+        XCTAssertNil(NahjLiveBuild.state(bundle: try bundle([raised("mine", by: "acc_me", risk: "high")]), arabic: true, now: now, role: "manager", account: "acc_me"))
+        XCTAssertEqual(NahjLiveBuild.state(bundle: b, arabic: true, now: now, role: "admin", account: "acc_third")?.pending, 2)
+        XCTAssertNil(NahjLiveBuild.newest(bundle: try bundle([raised("mine", by: "acc_me", risk: "high")]), role: "manager", account: "acc_me"))
+    }
+
     func testASwipedCardReturnsOnlyForANewerRequest() {
         let swiped = now
         XCTAssertFalse(NahjLiveRules.staysHidden(newest: now, dismissedAt: nil))
@@ -85,7 +100,8 @@ final class NahjLiveContractTests: XCTestCase {
             var event: String
             var contentState: NahjLiveState
             var attributesType: String?
-            enum CodingKeys: String, CodingKey { case event, contentState = "content-state", attributesType = "attributes-type" }
+            var inputPushToken: Int?
+            enum CodingKeys: String, CodingKey { case event, contentState = "content-state", attributesType = "attributes-type", inputPushToken = "input-push-token" }
         }
         struct Kind: Decodable { var action: String; var reason: String; var kind: String }
         var staleAfter: Double
@@ -105,6 +121,8 @@ final class NahjLiveContractTests: XCTestCase {
         XCTAssertEqual(c.update.contentState.kind, "money")
         XCTAssertEqual(c.update.contentState.top, "a")
         XCTAssertEqual(c.start.attributesType, "NahjLiveAttributes")
+        XCTAssertEqual(c.start.inputPushToken, 1, "a remotely started card must be given an update token")
+        XCTAssertNil(c.update.inputPushToken)
         XCTAssertEqual(c.end.event, "end")
         XCTAssertEqual(c.end.contentState.pending, 0)
         for k in c.kinds { XCTAssertEqual(NahjLiveRules.kind(action: k.action, reason: k.reason), k.kind, k.action) }

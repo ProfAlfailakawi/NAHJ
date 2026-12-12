@@ -36,8 +36,12 @@ final class NahjTodayModel: ObservableObject {
             // What leaves the app: the widget's reading and the Spotlight entries (the same lists the screen shows).
             NahjCompanion.shared.update(NahjBriefingBuild.make(bundle: b, account: native.account, role: native.role, arabic: native.arabic))
             NahjCompanion.shared.index(NahjSpot.items(from: b, arabic: native.arabic))
-            NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic, role: native.role),
-                                            newest: NahjLiveBuild.newest(bundle: b, role: native.role))
+            // The card follows only a reading the server has just answered. An offline copy (the refresh failed) must not
+            // update or end a card the server's pushes made newer.
+            if case .loaded(_, false, _) = resource.state {
+                NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic, role: native.role, account: native.account),
+                                                newest: NahjLiveBuild.newest(bundle: b, role: native.role, account: native.account))
+            }
             if b.isFresh { await loadFirstSteps() }
         }
     }

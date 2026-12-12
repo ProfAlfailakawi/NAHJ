@@ -125,6 +125,8 @@ struct NApproval: Codable, Hashable, Identifiable {
     var requiredRole: String
     var requestedAt: String
     var status: String
+    /// Who raised it (an account id). What a person raised themselves is not «waiting on you» on the Lock Screen.
+    var requestedBy: String?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -138,8 +140,9 @@ struct NApproval: Codable, Hashable, Identifiable {
         requiredRole = c.text(.requiredRole) ?? ""
         requestedAt = c.text(.requestedAt) ?? ""
         status = c.text(.status) ?? "pending"
+        requestedBy = c.text(.requestedBy)
     }
-    enum Keys: String, CodingKey { case id, workItemId, workTitle, actionName, reasonCode, reasonDescription, riskLevel, requiredRole, requestedAt, status }
+    enum Keys: String, CodingKey { case id, workItemId, workTitle, actionName, reasonCode, reasonDescription, riskLevel, requiredRole, requestedAt, status, requestedBy }
 
     var isPending: Bool { status == "pending" }
     /// Same rule as the page and the server (`reasonRequiredFor`): high and critical need a written reason.

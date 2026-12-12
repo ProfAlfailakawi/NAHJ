@@ -29,7 +29,7 @@ const START_FRESH_MS = 90 * 24 * 3600 * 1000;
 const SEND_BUDGET_MS = 8_000;
 
 export interface LiveApproval {
-  id?: string; status: string; riskLevel?: string; requestedAt?: string; requiredRole?: string;
+  id?: string; status: string; riskLevel?: string; requestedAt?: string; requiredRole?: string; requestedBy?: string;
   actionName?: string; reasonCode?: string; payload?: Record<string, unknown>;
 }
 export type LiveKind = "refund" | "money" | "records" | "external" | "other";
@@ -63,9 +63,12 @@ export function liveKind(actionName?: string, reasonCode?: string): LiveKind {
   return "other";
 }
 
-/** ما تعرضه بطاقة حسابٍ بدوره، أو null حين لا ينتظره شيء (فتُنهى). since بثواني 2001. */
-export function liveStateFor(approvals: LiveApproval[], arabic: boolean, nowMs = Date.now(), role = "admin"): LiveState | null {
-  const waiting = approvals.filter(a => isLiveApproval(a) && canDecide(role, a.requiredRole));
+/**
+ * ما تعرضه بطاقة حسابٍ بدوره، أو null حين لا ينتظره شيء (فتُنهى). since بثواني 2001.
+ * accountId: صاحب البطاقة. ما رفعه هو بنفسه لا «ينتظره» (يعرفه، ومسار القرار يمنع اعتماده لنفسه)، فلا يُعدّ.
+ */
+export function liveStateFor(approvals: LiveApproval[], arabic: boolean, nowMs = Date.now(), role = "admin", accountId?: string): LiveState | null {
+  const waiting = approvals.filter(a => isLiveApproval(a) && canDecide(role, a.requiredRole) && !(accountId && a.requestedBy === accountId));
   if (!waiting.length) return null;
   const at = (a: LiveApproval) => Date.parse(String(a.requestedAt));
   const times = waiting.map(at).filter(t => t <= nowMs);
@@ -94,6 +97,8 @@ export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.
     aps: {
       timestamp: now, event: "start", "content-state": state, "attributes-type": "NahjLiveAttributes", attributes: {},
       "stale-date": now + LIVE_STALE_SECONDS, "relevance-score": relevance(state),
+      /* بلا هذا لا تُسلَّم للبطاقة المبدوءة عن بُعد توكنُ تحديثٍ، فلا يصلها شيءٌ بعد البدء. */
+      "input-push-token": 1,
       alert: {
         title: state.arabic ? "طلب عالي الخطورة بانتظارك" : "A high-risk request is waiting",
         body: state.arabic ? "افتح نهج لمراجعته." : "Open NAHJ to review it.",
@@ -200,7 +205,7 @@ async function publishNow(approvals: LiveApproval[], nowMs: number, options: Pub
     const role = roles.get(row.account_id);
     if (!role || !APPROVER_ROLES.has(role) || !(nowMs - Date.parse(row.created_at) < LIVE_MAX_AGE_MS)) { removeLiveToken(row.token); return; }
     const arabic = row.arabic === 1;
-    const state = liveStateFor(approvals, arabic, nowMs, role);
+    const state = liveStateFor(approvals, arabic, nowMs, role, row.account_id);
     const signature = state ? JSON.stringify(state) : "end";
     const changed = row.last !== signature;
     if (state && !changed && nowMs - row.pushed_at < LIVE_BEAT_MS) { result.live += 1; return; }
@@ -227,11 +232,11 @@ async function startNow(approvals: LiveApproval[], nowMs: number, opened: string
     .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number }>;
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
-    if (!role || !urgent.some(a => canDecide(role, a.requiredRole)) || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
+    if (!role || !urgent.some(a => canDecide(role, a.requiredRole) && a.requestedBy !== row.account_id) || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
     const running = database.prepare("SELECT 1 FROM live_activity_tokens WHERE account_id = ? AND device_id = ? AND created_at > ?")
       .get(row.account_id, row.device_id, new Date(nowMs - LIVE_ACTIVE_MS).toISOString());
     if (running) return;
-    const state = liveStateFor(approvals, row.arabic === 1, nowMs, role);
+    const state = liveStateFor(approvals, row.arabic === 1, nowMs, role, row.account_id);
     if (!state) return;
     const alerted = database.prepare("SELECT 1 FROM push_devices WHERE account_id = ?").get(row.account_id);
     /* يُحجز قبل الإرسال فلا يتكرّر مع طلبٍ متزامن؛ ويُفكّ إن لم يخرج. */
@@ -247,7 +252,7 @@ async function startNow(approvals: LiveApproval[], nowMs: number, opened: string
 let queue: Promise<unknown> = Promise.resolve();
 export function publishLive(approvals: LiveApproval[], nowMs = Date.now(), options: PublishOptions = {}): Promise<PublishResult> {
   const copy = approvals.map(a => ({
-    id: a.id, status: a.status, riskLevel: a.riskLevel, requestedAt: a.requestedAt, requiredRole: a.requiredRole,
+    id: a.id, status: a.status, riskLevel: a.riskLevel, requestedAt: a.requestedAt, requiredRole: a.requiredRole, requestedBy: a.requestedBy,
     actionName: a.actionName, reasonCode: a.reasonCode, payload: a.payload ? { channel: a.payload.channel } : undefined,
   }));
   const run = queue.then(() => publishNow(copy, nowMs, options));
@@ -279,13 +284,23 @@ type Fetch = typeof fetch;
 const BUCKET_MS = 15 * 60 * 1000;
 const RETRY_BUCKET_MS = 5 * 60 * 1000;
 
+let warnedMissing = false;
+/** التحديث الدوري يقوم على إعدادٍ في السحابة لا يظهر في الشيفرة: غيابه لا يُسقط شيئاً لكن البطاقة تشيخ بعد ثلاث ساعات، فيُقال مرةً في السجل. */
+function warnHeartbeatMissing(): void {
+  if (warnedMissing) return;
+  warnedMissing = true;
+  console.warn("[NAHJ] live heartbeat is not configured (LIVE_HEARTBEAT_QUEUE / LIVE_HEARTBEAT_URL / LIVE_TRIGGER_SA): cards refresh only when a request changes them and go stale after 3 hours. Run scripts/setup-live-activity-events.sh.");
+}
+/** للاختبار. */
+export function resetHeartbeatWarning(): void { warnedMissing = false; }
+
 /**
  * مهمةٌ واحدة لكل ربع ساعة (اسمها هو الربع نفسه، فالحجز المكرّر يُرفض 409). بلا Scheduler ولا معالجٍ دائم،
  * ومليون عمليةٍ شهرياً مجاناً. بلا الإعدادات (قبل setup-live-activity-events.sh) لا يُحجز شيء.
  */
 export async function bookHeartbeat(retry = false, nowMs = Date.now(), env = process.env, request: Fetch = fetch): Promise<boolean> {
   const queueName = env.LIVE_HEARTBEAT_QUEUE, url = env.LIVE_HEARTBEAT_URL, serviceAccountEmail = env.LIVE_TRIGGER_SA;
-  if (!queueName || !url || !serviceAccountEmail) return false;
+  if (!queueName || !url || !serviceAccountEmail) { warnHeartbeatMissing(); return false; }
   const bucket = retry ? RETRY_BUCKET_MS : BUCKET_MS;
   const at = Math.ceil((nowMs + (retry ? 0 : LIVE_BEAT_MS) + 60_000) / bucket) * bucket;
   try {
@@ -400,7 +415,7 @@ export function registerLiveRoutes(router: Router): void {
   /* قراءة Android (لا نشاط حيّ هناك): ما ينتظر صاحب الجلسة، بالأعداد وحدها. since بالمللي ثانية. */
   router.get("/live-state", (req: AuthenticatedRequest, res: Response) => {
     if (!req.account) return res.status(401).json({ success: false });
-    const state = db.isDemo ? null : liveStateFor(db.approvalRequests, true, Date.now(), req.account.role);
+    const state = db.isDemo ? null : liveStateFor(db.approvalRequests, true, Date.now(), req.account.role, req.account.id);
     res.json({
       account: req.account.id,
       state: state && { pending: state.pending, risk: state.risk, kind: state.kind, ...(state.since === undefined ? {} : { since: Math.round((state.since + APPLE_EPOCH) * 1000) }) },
