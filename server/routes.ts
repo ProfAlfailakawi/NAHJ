@@ -36,6 +36,9 @@ import { flushNotifications, listNotifications, notifyEmergencyPause, notifyStat
 import { incrementUsage, maxAutonomyLevel } from "./billing.ts";
 import { pushRouter } from "./nativePush.ts";
 import { liveChanged } from "./liveApprovals.ts";
+
+/* بطاقة شاشة القفل تتبع ما يغيّره هذا المسار (إيقافٌ طارئ، تصعيد، جلسة تعليم). لا شيء في صندوق العرض، ولا تُسقط الطلب أبداً (liveChanged بمهلةٍ ولا يرمي). */
+const liveTouch = (options: Parameters<typeof liveChanged>[1] = {}): Promise<void> => (db.isDemo ? Promise.resolve() : liveChanged(db.approvalRequests, options));
 import { openInvoiceApproval } from "./invoiceApproval.ts";
 import { blockIfOverLimit, countMonthly, evaluate, noteUsage, recordBlock } from "./entitlements.ts";
 import {
@@ -810,7 +813,7 @@ function mySession(req: Request, sessionId: unknown) {
   return sessionId ? visible.find((candidate) => candidate.id === sessionId) : visible[0];
 }
 
-apiRouter.post("/teach/start", (req: Request, res: Response) => {
+apiRouter.post("/teach/start", async (req: Request, res: Response) => {
   const { title } = req.body;
   const session: LearningSession = {
     /* UUID لا الوقت وحده: ضغطتان في الملّي ثانية نفسها كانتا تُنتجان جلستين بمعرّف واحد. */
@@ -838,6 +841,8 @@ apiRouter.post("/teach/start", (req: Request, res: Response) => {
     status: "success",
   });
 
+  /* لا تُؤخّر سجلّ التدقيق ولا الردّ حتى ثماني ثوانٍ: التحديث الهادئ يجري بعدها. */
+  void liveTouch({ quiet: true }).catch(() => {});
   res.json({ success: true, session });
 });
 
@@ -928,6 +933,8 @@ apiRouter.post("/teach/synthesize", async (req: Request, res: Response) => {
   session.discoveredRules = synthesis.rules;
   session.clarificationQuestions = synthesis.questions.map(({ id, question, answered }) => ({ id, question, answered }));
   session.status = "synthesized";
+  /* لا تُؤخّر سجلّ التدقيق ولا الردّ حتى ثماني ثوانٍ: التحديث الهادئ يجري بعدها. */
+  void liveTouch({ quiet: true }).catch(() => {});
 
   db.logAudit({
     actorType: "ai",
@@ -1153,7 +1160,7 @@ apiRouter.get("/autopilot/status", (_req: Request, res: Response) => {
   });
 });
 
-apiRouter.post("/autopilot/emergency-pause", requireRole("admin", "manager"), (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/autopilot/emergency-pause", requireRole("admin", "manager"), async (req: AuthenticatedRequest, res: Response) => {
   const actor = req.account?.name || db.getCurrentUser().name;
   const result = SkillEngine.emergencyPause(req.body?.reason, actor);
   if (!result.success) return res.status(400).json(result);
@@ -1164,10 +1171,11 @@ apiRouter.post("/autopilot/emergency-pause", requireRole("admin", "manager"), (r
       skillNames: result.pausedSkills.map((skill) => skill.name),
     });
   }
+  await liveTouch({ emergency: true });
   res.json({ ...result, pause: db.emergencyPause, notified });
 });
 
-apiRouter.post("/autopilot/resume", requireRole("admin", "manager"), (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/autopilot/resume", requireRole("admin", "manager"), async (req: AuthenticatedRequest, res: Response) => {
   const actor = req.account?.name || db.getCurrentUser().name;
   const result = SkillEngine.emergencyResume(req.body?.reason, actor);
   if (!result.success) return res.status(400).json(result);
@@ -1178,6 +1186,7 @@ apiRouter.post("/autopilot/resume", requireRole("admin", "manager"), (req: Authe
       skillNames: result.resumedSkills.map((skill) => skill.name), resumed: true,
     });
   }
+  await liveTouch();
   res.json({ ...result, pause: db.emergencyPause, notified });
 });
 
@@ -1604,6 +1613,8 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
     record: appr.decisionRecord,
   });
 
+  /* الرفض يُصعّد المهمة بعد أن غادرت البطاقةُ أول مرة: مرةٌ ثانية بالحالة الأخيرة. */
+  if (decision !== "approved") await liveTouch();
   res.json({ success: true, approval: appr, executionResult });
 });
 

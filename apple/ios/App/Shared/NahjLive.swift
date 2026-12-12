@@ -23,11 +23,56 @@ struct NahjLiveState: Codable, Hashable, Sendable {
     var kind: String? = nil
     /// That request's opaque id: «راجِع الآن» opens its sheet. It says nothing about the request.
     var top: String? = nil
+    // Phase 9, all optional and additive: an older app ignores them and an older server never sends them (`moment == nil` is the
+    // approvals card of Phase 1, drawn exactly as before).
+    /// Which moment this card is (`NahjMoment.rawValue`). nil: approvals waiting.
+    var moment: String? = nil
+    /// The moment's own count (skills stopped, tasks escalated, skills ready, requests of mine). Not drawn for «approvals» and «teaching».
+    var n: Int? = nil
+    /// How many other moments wait behind this one: the chip «و2 غيرها».
+    var others: Int? = nil
+    /// `waiting`, or a final word: `resumed`, `approved`, `rejected`.
+    var stage: String? = nil
+}
+
+/// The moments of NAHJ's one card (section 6.9) and their written order. The server holds the same table
+/// (server/liveMoments.ts) and the contract file `nahj-live-moments-contract.json` is compared by both.
+enum NahjMoment: String, CaseIterable, Sendable {
+    case emergency, approvals, escalated, connector, training, request, teaching
+
+    /// 0 ends soonest, 1 needs you, 2 you only follow (the kit's `LivePriorityClass`).
+    var cls: Int {
+        switch self {
+        case .emergency, .approvals, .escalated, .connector: return 1
+        case .training, .request, .teaching: return 2
+        }
+    }
+    /// The role's written order inside a class (lower first).
+    var rank: Int {
+        switch self {
+        case .emergency: return 0
+        case .approvals: return 1
+        case .escalated: return 2
+        case .connector: return 3
+        case .training: return 0
+        case .request: return 1
+        case .teaching: return 2
+        }
+    }
+    /// The only moments that may make a sound or an urgent push: a new emergency stop, a request that needs the person, a decision on theirs.
+    var decisive: Bool { self == .emergency || self == .approvals || self == .request }
+    /// The metrics label (a static word, never an id): the kit refuses anything else.
+    var metricKind: String { "nahj." + rawValue }
+    /// The emergency stop can be muted but never switched off: a card about a stop that is on must not be silently and permanently stoppable.
+    var offable: Bool { self != .emergency }
 }
 
 enum NahjLiveRules {
     /// The system marks the activity stale after this long without a refresh from the app.
     static let staleAfter: TimeInterval = 3 * 3600
+    /// How long a final card («resumed», a decision on my request) stays after it happened. The server uses the same numbers.
+    static let emergencyLinger: TimeInterval = 5 * 60
+    static let resultLinger: TimeInterval = 10 * 60
     static func riskRank(_ level: String) -> Int {
         switch level.lowercased() { case "critical": return 3; case "high": return 2; case "medium": return 1; default: return 0 }
     }
@@ -113,6 +158,26 @@ import AppIntents
 /// Set by the app at launch: the intents below run in the app (foreground) and hand the destination over.
 enum NahjIntentRouter {
     @MainActor static var reviewNext: (() -> Void)?
+    /// «إخفاء» on the card: the app hides the moment on screen. Set at launch; the widget extension never sets it (its copy does nothing).
+    @MainActor static var hideCard: (@MainActor () async -> Void)?
+}
+
+/// «إخفاء» on the Lock Screen card and the island. A LiveActivityIntent runs in the app's process (the system starts it in the
+/// background if needed), so it can end the card, remember this moment as hidden and tell the server. It changes nothing about
+/// any request, task, skill or emergency stop.
+@available(iOS 17.0, *)
+struct HideNahjLiveIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "إخفاء البطاقة"
+    static var description = IntentDescription("تخفي بطاقة نهج الحالية من شاشة القفل والجزيرة التفاعلية. لا تغيّر أي طلب ولا مهمة.")
+    static var isDiscoverable = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        let hide = await MainActor.run { NahjIntentRouter.hideCard }
+        await hide?()
+        return .result()
+    }
 }
 
 /// Control Center / Lock Screen / Action button: open the most urgent approval request (its sheet only; the decision

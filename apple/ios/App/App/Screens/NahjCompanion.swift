@@ -60,6 +60,7 @@ final class NahjCompanion {
     func forget() {
         lastBriefing = nil
         NahjLive.stop()
+        NahjLive.forget()
         NahjShared.clear()
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
