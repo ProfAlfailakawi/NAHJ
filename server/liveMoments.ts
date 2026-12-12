@@ -8,6 +8,7 @@
  * لا بطاقة تُبنى على بيانات بذرة: كل لحظةٍ لا تُعدّ قبل أن تُعِدّ المؤسسةُ نفسها (organizationConfigured)،
  * وكل وقتٍ يلزم أن يُقرأ ISO حقيقياً.
  */
+import { createHash } from "node:crypto";
 import { APPLE_EPOCH, canDecide, isLiveApproval, liveKind, liveRiskRank, selfBarred, type LiveApproval, type LiveKind } from "./liveApprovals.ts";
 
 export type MomentKind = "emergency" | "approvals" | "escalated" | "connector" | "training" | "request" | "teaching";
@@ -68,8 +69,6 @@ export interface Moment {
   top?: string;
   /** متى حدثت الحالة النهائية (مللي ثانية) — للبقاء ثم الزوال. */
   finalAt?: number;
-  /** متى يلزم أن تُعاد كتابة الرقم أو تُنهى البطاقة (مللي ثانية). */
-  rewriteBy?: number;
 }
 
 const iso = (value: unknown): number | null => {
@@ -79,6 +78,11 @@ const iso = (value: unknown): number | null => {
   return Number.isFinite(t) ? t : null;
 };
 const apple = (ms: number) => ms / 1000 - APPLE_EPOCH;
+/** مفتاح «طلبي»: المعرّفات مرتّبة؛ وإن طال (ثلاثة طلبات فأكثر) صار بصمةً قصيرة، فيبقى ضمن حدّ `follows` (120) ويُحترم الإخفاء. */
+export const requestKey = (ids: string[]): string => {
+  const joined = [...ids].sort().join("+");
+  return joined.length <= 90 ? `request:${joined}` : `request:h${createHash("sha1").update(joined).digest("hex").slice(0, 16)}`;
+};
 const safeId = (id: unknown) => String(id ?? "").replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 40);
 
 const order = (kind: MomentKind) => MOMENT_ORDER[kind];
@@ -130,7 +134,7 @@ export function momentsFor(world: LiveWorld, accountId: string, role: string, no
       const times = pending.map(a => Date.parse(String(a.requestedAt))).filter(t => t <= nowMs);
       add("request", {
         n: pending.length, since: times.length ? apple(Math.min(...times)) : undefined,
-        eventKey: `request:${[...pending.map(a => safeId(a.id))].sort().join("+")}`,
+        eventKey: requestKey(pending.map(a => safeId(a.id))),
       });
     } else {
       const decided = mine
@@ -148,7 +152,7 @@ export function momentsFor(world: LiveWorld, accountId: string, role: string, no
     if (session) {
       const startedAt = Number(/^sess_(\d{12,14})_/.exec(session.id)?.[1]);
       /* عدّادٌ يعدّه النظام نفسه من بداية الجلسة، لا عددُ خطواتٍ يتجمّد بين دفعتين. */
-      add("teaching", { n: 0, since: apple(Math.min(startedAt, nowMs)), rewriteBy: startedAt + TEACH_MAX_MS, eventKey: `teaching:${safeId(session.id)}` });
+      add("teaching", { n: 0, since: apple(Math.min(startedAt, nowMs)), eventKey: `teaching:${safeId(session.id)}` });
     }
   }
   return out;
@@ -157,10 +161,10 @@ export function momentsFor(world: LiveWorld, accountId: string, role: string, no
 export interface Pick { primary: Moment | null; others: Moment[] }
 
 /** الأولوية: الصنف ثم الترتيب المكتوب ثم المفتاح. مطلقٌ (لا يتأثر بترتيب المدخل). `handled` ما أخفاه الشخص على جهازه. */
-export function pickMoment(moments: Moment[], handled: ReadonlySet<string> = new Set()): Pick {
+export function pickMoment(moments: Moment[], handled: ReadonlySet<string> = new Set(), off: ReadonlySet<string> = new Set()): Pick {
   const best = new Map<string, Moment>();
   for (const m of moments) {
-    if (handled.has(m.eventKey)) continue;
+    if (handled.has(m.eventKey) || (off.has(m.kind) && m.kind !== "emergency")) continue;
     const have = best.get(m.kind);
     if (!have || before(m, have)) best.set(m.kind, m);
   }
@@ -180,6 +184,9 @@ export const isFinalMoment = (m: Moment) => m.stage !== "waiting";
 /* ------------------------------------------------------------ الصوت (ميثاق الهدوء 3 و9): يطابق LiveAlertPolicy.verdict */
 
 export interface CalmSettings { tz: number; quiet: string; mute: string[] }
+
+/** أنواعٌ يستطيع الشخص إطفاء بطاقاتها (بسؤال «إيقاف؟» أو من شاشة البطاقات). الإيقاف الطارئ لا يُطفأ أبداً: يُكتم صوته فقط. */
+export const OFFABLE: readonly MomentKind[] = ["approvals", "escalated", "connector", "training", "request", "teaching"];
 
 /** «بدء-نهاية» دقائق منذ منتصف الليل بتوقيت الهاتف، أو null. قد تلتفّ على منتصف الليل. */
 export function parseQuiet(text: string | undefined): { start: number; end: number } | null {
@@ -206,15 +213,17 @@ export function soundVerdict(kind: MomentKind, calm: CalmSettings, nowMs: number
 }
 
 /** ما يقبله الخادم من تسجيل الجهاز (كله اختياري، وما لا يُفهم يُهمل): لا نصٌّ حرٌّ يُخزَّن. */
-export function readCalm(body: Record<string, unknown> | undefined): { cap: 1 | 2; handled: string; calm: CalmSettings } {
+export function readCalm(body: Record<string, unknown> | undefined): { cap: 1 | 2; handled: string; off: string; calm: CalmSettings } {
   const b = body || {};
   const tz = Number(b.tz);
   const quiet = String(b.quiet ?? "");
   const mute = String(b.mute ?? "").split(",").map(s => s.trim()).filter((s): s is MomentKind => (MOMENT_KINDS as readonly string[]).includes(s));
   const handled = String(b.follows ?? "").split(",").map(s => s.trim()).filter(s => /^[a-z]+:[A-Za-z0-9_.+:-]{1,120}$/.test(s)).slice(0, 8);
+  const off = [...new Set(String(b.off ?? "").split(",").map(s => s.trim()).filter((s): s is MomentKind => (OFFABLE as readonly string[]).includes(s)))].sort();
   return {
     cap: String(b.cap) === "2" ? 2 : 1,
     handled: handled.join(","),
+    off: off.join(","),
     calm: { tz: Number.isFinite(tz) && Math.abs(tz) <= 14 * 3600 ? Math.trunc(tz) : 0, quiet: parseQuiet(quiet) ? quiet : "", mute: [...new Set(mute)] },
   };
 }

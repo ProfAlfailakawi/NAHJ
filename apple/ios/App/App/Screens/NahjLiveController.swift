@@ -52,8 +52,8 @@ enum NahjLive {
     /// yes it gave by using the feature: it keeps its cards and is never asked. Only a fresh install is asked, at the first
     /// decisive moment, once. Nothing here mints an id.
     static var permissionStatus: LivePermissionStatus {
-        let first = defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("nahj.live.") }
-        return NahjLiveCalm.permissionStatus(answeredYes: permission.answeredYes, hadFirstRelease: first)
+        // Only the keys a registration, a card or a swipe wrote count: the system's start token is stored at every launch, even before sign-in.
+        NahjLiveCalm.permissionStatus(answeredYes: permission.answeredYes, hadFirstRelease: NahjLiveCalm.hadFirstRelease(keys: defaults.dictionaryRepresentation().keys))
     }
     static var mayStartCards: Bool { permissionStatus == .allowed }
 
@@ -62,6 +62,9 @@ enum NahjLive {
     private static var localMoment: NahjLiveMoment?
     private static var serverMoments: [NahjLiveMoment]?
     private static var fetchedAt: Date?
+    /// When the screen last gave its reading and when the server last answered: the newer one wins for the approvals moment.
+    private static var localAt = Date.distantPast
+    private static var serverAt = Date.distantPast
     private static var fetching = false
     private static var refreshTask: Task<Void, Never>?
 
@@ -73,8 +76,12 @@ enum NahjLive {
         #if canImport(ActivityKit)
         guard #available(iOS 16.2, *) else { return }
         guard !NahjNative.shared.demo else { localMoment = nil; serverMoments = nil; NahjLiveHost.shared.endCards(); return }
+        let before = localMoment?.state.pending
         localMoment = NahjLiveCalm.approvalsMoment(state, newest: newest)
+        localAt = Date()
         newestAsked = newest
+        // A changed count (a request just decided here) is news the server's answer, up to a minute old, does not have: ask again now.
+        if localMoment?.state.pending != before { fetchedAt = nil }
         fetchMoments()
         apply()
         #endif
@@ -134,14 +141,14 @@ enum NahjLive {
             fetchedAt = Date()
             guard let data, let moments = NahjLiveCalm.decode(data) else { return }
             serverMoments = moments
+            serverAt = Date()
             apply()
         }
     }
 
     /// The current set of moments: the server's when it could be read, else the approvals the screen holds.
     private static var moments: [NahjLiveMoment] {
-        if let serverMoments { return serverMoments }
-        return localMoment.map { [$0] } ?? []
+        NahjLiveCalm.merge(server: serverMoments, local: localMoment, localIsNewer: localAt > serverAt)
     }
 
     @available(iOS 16.2, *)
@@ -239,13 +246,14 @@ enum NahjLive {
     private static func askToStopIfPending() {
         guard let raw = defaults.string(forKey: Key.pendingStop), let moment = NahjMoment.allCases.first(where: { $0.metricKind == raw }) else { return }
         defaults.removeObject(forKey: Key.pendingStop)
+        guard moment.offable else { return }
         let word = NahjLiveFace.Words.title(moment, arabic: arabic)
         let title = arabic ? "إيقاف بطاقات «\(word)»؟" : "Stop showing “\(word)” cards?"
         present(title: title, yes: arabic ? "إيقاف" : "Stop", no: arabic ? "إبقاء" : "Keep") { stop in
-            var h = hideMemory
-            h.answerStop(kind: raw, stop: stop)
+            let (s, h) = NahjLiveCalm.applyStop(moment, stop: stop, settings: calmSettings, hide: hideMemory)
+            calmSettings = s
             hideMemory = h
-            if stop { var s = calmSettings; s.setCard(raw, on: false); calmSettings = s }
+            if stop { settingsChanged() }
         }
     }
 
@@ -290,11 +298,24 @@ enum NahjLive {
         let outcome = h.hide(eventKey: event.key, kind: event.kind.metricKind, now: Date())
         hideMemory = h
         if outcome != .alreadyHidden { count(.hidden, kind: event.kind.metricKind) }
-        if case .askToStop = outcome { defaults.set(event.kind.metricKind, forKey: Key.pendingStop) }
+        if case .askToStop = outcome, event.kind.offable { defaults.set(event.kind.metricKind, forKey: Key.pendingStop) }
     }
 
     /// The moments this phone has dealt with (up to eight, newest first): the server does not start them again.
     static var calmFields: [String: String] { NahjLiveCalm.serverFields(settings: calmSettings, hide: hideMemory) }
+
+    /// The cards page (or the «stop» answer) changed what the person wants: the server hears it with the next registration (sent now),
+    /// and the card follows it.
+    static func settingsChanged() {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else { return }
+        let kit = NahjLiveHost.shared.coordinator
+        apply()
+        // A card that stays keeps its state, but its registration body now carries the new fields.
+        for card in kit.activities where card.activityState == .active || card.activityState == .stale { kit.update(card, content: card.content) }
+        kit.refreshStartRegistration()
+        #endif
+    }
 
     /// Signed out or another account: what the last person hid, asked and counted belongs to them.
     static func forget() {

@@ -21,6 +21,8 @@
 		AA9E0001A1B2C3D4E5F60003 /* NahjLiveFaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9E0001A1B2C3D4E5F60012 /* NahjLiveFaceView.swift */; };
 		AA9E0001A1B2C3D4E5F60004 /* NahjLiveFaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9E0001A1B2C3D4E5F60012 /* NahjLiveFaceView.swift */; };
 		AA9E0001A1B2C3D4E5F60005 /* NahjLiveCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9E0001A1B2C3D4E5F60013 /* NahjLiveCalm.swift */; };
+		11FE1A4D000000000000006B /* LiveKitControlCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000007 /* LiveKitControlCenter.swift */; };
+		AA9E0001A1B2C3D4E5F60006 /* NahjCardsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9E0001A1B2C3D4E5F60014 /* NahjCardsScreen.swift */; };
 		8B159092BEFE6325A8484C0B /* NahjLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61752C7ADA9AE9D11AB8657 /* NahjLive.swift */; };
 		8063ED3CD7D21D731CACC9D3 /* NahjLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61752C7ADA9AE9D11AB8657 /* NahjLive.swift */; };
 		E1E1EC506FF88A14250DD8B5 /* NahjLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B8FC7399CB87BBC5BF56FD /* NahjLiveActivity.swift */; };
@@ -104,6 +106,8 @@
 		11FE1A4D0000000000000002 /* LiveKitOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitOutbox.swift; path = ../../LiveActivityKit/Sources/LiveKitOutbox.swift; sourceTree = SOURCE_ROOT; };
 		11FE1A4D0000000000000003 /* LiveKitCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitCoordinator.swift; path = ../../LiveActivityKit/Sources/LiveKitCoordinator.swift; sourceTree = SOURCE_ROOT; };
 		11FE1A4D0000000000000005 /* LiveKitCalm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitCalm.swift; path = ../../LiveActivityKit/Sources/LiveKitCalm.swift; sourceTree = SOURCE_ROOT; };
+		11FE1A4D0000000000000007 /* LiveKitControlCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitControlCenter.swift; path = ../../LiveActivityKit/Sources/LiveKitControlCenter.swift; sourceTree = SOURCE_ROOT; };
+		AA9E0001A1B2C3D4E5F60014 /* NahjCardsScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjCardsScreen.swift; sourceTree = "<group>"; };
 		11FE1A4D0000000000000006 /* LiveKitCalmState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitCalmState.swift; path = ../../LiveActivityKit/Sources/LiveKitCalmState.swift; sourceTree = SOURCE_ROOT; };
 		AA9E0001A1B2C3D4E5F60011 /* NahjLiveFace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjLiveFace.swift; sourceTree = "<group>"; };
 		AA9E0001A1B2C3D4E5F60012 /* NahjLiveFaceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjLiveFaceView.swift; sourceTree = "<group>"; };
@@ -252,6 +256,7 @@
 				DBAB557A5F94760949F09FAB /* NahjIntents.swift */,
 				3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */,
 				E2494714C4CB12C401B7879B /* NahjLiveController.swift */,
+				AA9E0001A1B2C3D4E5F60014 /* NahjCardsScreen.swift */,
 				F6D5DF4EB3797A05CF43120C /* NahjNative.swift */,
 				78C58BD6B916DC4A58996DD4 /* NahjComponents.swift */,
 				A7E26462A082A1799C9FE762 /* NahjApprovalSheet.swift */,
@@ -288,6 +293,7 @@
 				11FE1A4D0000000000000004 /* LiveKitViews.swift */,
 				11FE1A4D0000000000000005 /* LiveKitCalm.swift */,
 				11FE1A4D0000000000000006 /* LiveKitCalmState.swift */,
+				11FE1A4D0000000000000007 /* LiveKitControlCenter.swift */,
 				AA9E0001A1B2C3D4E5F60011 /* NahjLiveFace.swift */,
 				AA9E0001A1B2C3D4E5F60012 /* NahjLiveFaceView.swift */,
 				5A866B197C430F39138F7932 /* NahjShared.swift */,
@@ -432,6 +438,8 @@
 				11FE1A4D0000000000000068 /* LiveKitViews.swift in Sources */,
 				11FE1A4D0000000000000069 /* LiveKitCalm.swift in Sources */,
 				11FE1A4D000000000000006A /* LiveKitCalmState.swift in Sources */,
+				11FE1A4D000000000000006B /* LiveKitControlCenter.swift in Sources */,
+				AA9E0001A1B2C3D4E5F60006 /* NahjCardsScreen.swift in Sources */,
 				AA9E0001A1B2C3D4E5F60001 /* NahjLiveFace.swift in Sources */,
 				AA9E0001A1B2C3D4E5F60003 /* NahjLiveFaceView.swift in Sources */,
 				AA9E0001A1B2C3D4E5F60005 /* NahjLiveCalm.swift in Sources */,

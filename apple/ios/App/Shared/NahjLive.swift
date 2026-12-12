@@ -63,6 +63,8 @@ enum NahjMoment: String, CaseIterable, Sendable {
     var decisive: Bool { self == .emergency || self == .approvals || self == .request }
     /// The metrics label (a static word, never an id): the kit refuses anything else.
     var metricKind: String { "nahj." + rawValue }
+    /// The emergency stop can be muted but never switched off: a card about a stop that is on must not be silently and permanently stoppable.
+    var offable: Bool { self != .emergency }
 }
 
 enum NahjLiveRules {

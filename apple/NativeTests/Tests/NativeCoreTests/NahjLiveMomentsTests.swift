@@ -306,4 +306,78 @@ final class NahjLiveMomentsTests: XCTestCase {
         XCTAssertEqual(visible, .liveCard)
         XCTAssertNotEqual(NahjLiveCalm.fallback(kind: .escalated, cardVisible: false, alreadyNotified: true, settings: settings, now: now), .liveCard)
     }
+
+    // MARK: Review fixes
+
+    /// The kit writes `nahj.live.startToken` at every launch (the system's token), before sign-in: that alone is not a Phase-1 footprint.
+    func testFreshInstallWithOnlyTheSystemStartTokenIsAskedOnce() {
+        let d = UserDefaults(suiteName: "nahj.test.footprint.fresh")!
+        d.removePersistentDomain(forName: "nahj.test.footprint.fresh")
+        d.set("abcdef", forKey: "nahj.live.startToken")
+        d.set(Data(), forKey: "nahj.live.outbox")
+        let fresh = NahjLiveCalm.hadFirstRelease(keys: d.dictionaryRepresentation().keys)
+        XCTAssertFalse(fresh)
+        let status = NahjLiveCalm.permissionStatus(answeredYes: nil, hadFirstRelease: fresh)
+        XCTAssertEqual(status, .notDetermined)
+        XCTAssertEqual(LivePermissionState().decide(worthyEvent: true, status: status), .ask)
+    }
+
+    /// The first release wrote the device id (when it built a registration), the token registry (after a registration) and the swipe time.
+    func testPhaseOneFootprintIsNeverAsked() {
+        for key in ["nahj.live.device", "nahj.live.tokens", "nahj.live.dismissedAt"] {
+            let d = UserDefaults(suiteName: "nahj.test.footprint.old")!
+            d.removePersistentDomain(forName: "nahj.test.footprint.old")
+            d.set("x", forKey: "nahj.live.startToken")
+            d.set("x", forKey: key)
+            let had = NahjLiveCalm.hadFirstRelease(keys: d.dictionaryRepresentation().keys)
+            XCTAssertTrue(had, key)
+            XCTAssertEqual(NahjLiveCalm.permissionStatus(answeredYes: nil, hadFirstRelease: had), .allowed, key)
+        }
+        XCTAssertFalse(NahjLiveCalm.hadFirstRelease(keys: ["nahj.liveCalm.calm.hide", "nahj.live.outbox", "nahj.live.startToken"]), "our own memory is not a footprint")
+    }
+
+    /// A «stop» answer and a switched-off card reach the server as `off`, the emergency stop never does, and turning a kind back on restores it.
+    func testStoppedKindsAreSentToTheServerAndCanComeBack() {
+        var (s, h) = NahjLiveCalm.applyStop(.training, stop: true, settings: LiveCalmSettings(), hide: LiveHideMemory())
+        XCTAssertEqual(NahjLiveCalm.serverFields(settings: s, hide: h)["off"], "training")
+        XCTAssertNil(NahjLiveCalm.pick([moment(.training)], hide: h, settings: s).primary, "off for the app too")
+        s.setCard(NahjMoment.connector.metricKind, on: false)
+        XCTAssertEqual(NahjLiveCalm.serverFields(settings: s, hide: h)["off"], "connector,training")
+        // The emergency stop cannot be stopped: not by the answer, not by an old memory, not by a switch.
+        let e = NahjLiveCalm.applyStop(.emergency, stop: true, settings: LiveCalmSettings(), hide: LiveHideMemory())
+        XCTAssertNil(NahjLiveCalm.serverFields(settings: e.0, hide: e.1)["off"])
+        var forced = LiveCalmSettings(); forced.setCard(NahjMoment.emergency.metricKind, on: false)
+        var stopped = LiveHideMemory(); stopped.answerStop(kind: NahjMoment.emergency.metricKind, stop: true)
+        XCTAssertNil(NahjLiveCalm.serverFields(settings: forced, hide: stopped)["off"])
+        XCTAssertEqual(NahjLiveCalm.pick([moment(.emergency)], hide: stopped, settings: forced).primary?.kind, .emergency)
+        // Re-enable on the cards page.
+        (s, h) = NahjLiveCalm.resume(.training, settings: s, hide: h)
+        (s, h) = NahjLiveCalm.resume(.connector, settings: s, hide: h)
+        XCTAssertNil(NahjLiveCalm.serverFields(settings: s, hide: h)["off"])
+        XCTAssertEqual(NahjLiveCalm.pick([moment(.training)], hide: h, settings: s).primary?.kind, .training)
+        // The stop question is never asked for the emergency stop.
+        XCTAssertFalse(NahjMoment.emergency.offable)
+        XCTAssertTrue(NahjMoment.allCases.filter(\.offable).count == 6)
+    }
+
+    /// A stale server list must not overwrite a fresher count from the screen.
+    func testNewerLocalApprovalsOverrideTheServersOlderList() {
+        let old = moment(.approvals, key: "approvals:1")
+        var fresh = moment(.approvals, key: "approvals:1"); fresh.state.pending = 1; fresh.state.n = 1
+        let other = moment(.escalated)
+        let merged = NahjLiveCalm.merge(server: [old, other], local: fresh, localIsNewer: true)
+        XCTAssertEqual(merged.first { $0.kind == .approvals }?.state.pending, 1)
+        XCTAssertEqual(merged.count, 2)
+        // The last approval decided here: the screen has none, the older server list still has one: it is removed.
+        XCTAssertNil(NahjLiveCalm.merge(server: [old, other], local: nil, localIsNewer: true).first { $0.kind == .approvals })
+        // The server's newer answer wins again, and without a server list the screen's reading stands.
+        XCTAssertNotNil(NahjLiveCalm.merge(server: [old, other], local: nil, localIsNewer: false).first { $0.kind == .approvals })
+        XCTAssertEqual(NahjLiveCalm.merge(server: nil, local: fresh, localIsNewer: false).count, 1)
+        XCTAssertEqual(NahjLiveCalm.merge(server: nil, local: nil, localIsNewer: true).count, 0)
+    }
+
+    func testNoStoppedZeroSkillsLine() {
+        XCTAssertNil(NahjLiveFace.make(state: state(.emergency, n: 0, since: now.addingTimeInterval(-60)), now: now).foot)
+        XCTAssertNotNil(NahjLiveFace.make(state: state(.emergency, n: 2, since: now.addingTimeInterval(-60)), now: now).foot)
+    }
 }

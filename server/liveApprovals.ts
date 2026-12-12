@@ -191,7 +191,7 @@ function store() {
   const have = new Set((database.prepare("PRAGMA table_info(live_activity_tokens)").all() as Array<{ name: string }>).map(c => c.name));
   /* المرحلة 9: cap=2 تطبيقٌ يفهم لحظات البطاقة كلها (القديم يبقى 1 فلا يصله إلا «طلبات الاعتماد»)، وما أخفاه الشخص، وهدوءه. */
   const calmColumns: Array<[string, string]> = [["cap", "INTEGER NOT NULL DEFAULT 1"], ["handled", "TEXT NOT NULL DEFAULT ''"], ["tz", "INTEGER NOT NULL DEFAULT 0"],
-    ["quiet", "TEXT NOT NULL DEFAULT ''"], ["mute", "TEXT NOT NULL DEFAULT ''"]];
+    ["quiet", "TEXT NOT NULL DEFAULT ''"], ["mute", "TEXT NOT NULL DEFAULT ''"], ["off", "TEXT NOT NULL DEFAULT ''"]];
   for (const [column, type] of [["activity_id", "TEXT"], ["device_id", "TEXT NOT NULL DEFAULT ''"], ["pushed_at", "INTEGER NOT NULL DEFAULT 0"], ["pending", "INTEGER"], ["risk", "INTEGER"], ["event", "TEXT NOT NULL DEFAULT ''"], ...calmColumns]) {
     if (!have.has(column)) database.exec(`ALTER TABLE live_activity_tokens ADD COLUMN ${column} ${type}`);
   }
@@ -203,18 +203,18 @@ function store() {
   return database;
 }
 
-export type CalmFields = { cap?: 1 | 2; handled?: string; calm?: CalmSettings };
-const calmOf = (c: CalmFields) => [c.cap ?? 1, c.handled ?? "", c.calm?.tz ?? 0, c.calm?.quiet ?? "", (c.calm?.mute ?? []).join(",")] as const;
+export type CalmFields = { cap?: 1 | 2; handled?: string; off?: string; calm?: CalmSettings };
+const calmOf = (c: CalmFields) => [c.cap ?? 1, c.handled ?? "", c.calm?.tz ?? 0, c.calm?.quiet ?? "", (c.calm?.mute ?? []).join(","), c.off ?? ""] as const;
 
 export function saveLiveToken(accountId: string, token: string, arabic: boolean, extra: { activityId?: string; deviceId?: string } & CalmFields = {}, nowMs = Date.now()): void {
   const database = store();
   /* توكنٌ جديد للبطاقة نفسها يحلّ محلّ القديم. */
   if (extra.activityId) database.prepare("DELETE FROM live_activity_tokens WHERE activity_id = ? AND account_id = ? AND token <> ?").run(extra.activityId, accountId, token.toLowerCase());
   database.prepare(
-    `INSERT INTO live_activity_tokens(token, account_id, arabic, created_at, activity_id, device_id, pushed_at, cap, handled, tz, quiet, mute) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+    `INSERT INTO live_activity_tokens(token, account_id, arabic, created_at, activity_id, device_id, pushed_at, cap, handled, tz, quiet, mute, off) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(token) DO UPDATE SET account_id = excluded.account_id, arabic = excluded.arabic,
        activity_id = excluded.activity_id, device_id = excluded.device_id,
-       cap = excluded.cap, handled = excluded.handled, tz = excluded.tz, quiet = excluded.quiet, mute = excluded.mute,
+       cap = excluded.cap, handled = excluded.handled, tz = excluded.tz, quiet = excluded.quiet, mute = excluded.mute, off = excluded.off,
        last = CASE WHEN live_activity_tokens.arabic = excluded.arabic AND live_activity_tokens.cap = excluded.cap THEN live_activity_tokens.last ELSE NULL END`,
   ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, new Date(nowMs).toISOString(), extra.activityId || null, extra.deviceId || "", nowMs, ...calmOf(extra));
 }
@@ -233,11 +233,11 @@ export function saveStartToken(accountId: string, token: string, arabic: boolean
   /* جهازٌ واحد، توكنُ بدءٍ واحد: القديم (ولو لحسابٍ سابق على الجهاز) يزول. */
   if (deviceId) database.prepare("DELETE FROM live_start_tokens WHERE device_id = ? AND token <> ?").run(deviceId, token.toLowerCase());
   database.prepare(
-    `INSERT INTO live_start_tokens(token, account_id, arabic, device_id, updated_at, cap, handled, tz, quiet, mute) VALUES(?,?,?,?,?,?,?,?,?,?)
+    `INSERT INTO live_start_tokens(token, account_id, arabic, device_id, updated_at, cap, handled, tz, quiet, mute, off) VALUES(?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(token) DO UPDATE SET started_at = CASE WHEN live_start_tokens.account_id = excluded.account_id THEN live_start_tokens.started_at ELSE 0 END,
        started_event = CASE WHEN live_start_tokens.account_id = excluded.account_id THEN live_start_tokens.started_event ELSE '' END,
        account_id = excluded.account_id, arabic = excluded.arabic, device_id = excluded.device_id, updated_at = excluded.updated_at,
-       cap = excluded.cap, handled = excluded.handled, tz = excluded.tz, quiet = excluded.quiet, mute = excluded.mute`,
+       cap = excluded.cap, handled = excluded.handled, tz = excluded.tz, quiet = excluded.quiet, mute = excluded.mute, off = excluded.off`,
   ).run(token.toLowerCase(), accountId, arabic ? 1 : 0, deviceId, nowMs, ...calmOf(calm));
 }
 
@@ -260,7 +260,7 @@ export interface PublishOptions {
 }
 
 type Row = { token: string; account_id: string; arabic: number; last: string | null; created_at: string; device_id: string; pushed_at: number; pending: number | null; risk: number | null;
-  cap: number; handled: string; tz: number; quiet: string; mute: string; event: string };
+  cap: number; handled: string; off: string; tz: number; quiet: string; mute: string; event: string };
 
 const activeRoles = () => new Map((openDatabase().prepare("SELECT id, role FROM accounts WHERE status = 'ACTIVE'").all() as Array<{ id: string; role: string }>)
   .map(row => [String(row.id), String(row.role)] as const));
@@ -268,6 +268,7 @@ const APPROVER_ROLES = new Set(["admin", "owner", "manager"]);
 /* تطبيقٌ يفهم اللحظات (cap=2) يخدم الموظف أيضاً: طلبه عند المدير وجلسة تعليمه. */
 const MOMENT_ROLES = new Set(["admin", "owner", "manager", "operator"]);
 const handledSet = (text: string) => new Set(String(text || "").split(",").filter(Boolean));
+const offSet = handledSet;
 const calmOfRow = (row: { tz: number; quiet: string; mute: string }): CalmSettings => ({ tz: row.tz, quiet: row.quiet, mute: row.mute.split(",").filter(Boolean) as MomentKind[] });
 const prefixOf = (event: string) => event.split(":")[0];
 
@@ -277,7 +278,7 @@ async function publishNow(approvals: MomentApproval[], nowMs: number, options: P
   const database = store();
   const roles = activeRoles();
   const world = options.world ?? liveWorldFrom(approvals);
-  const rows = database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk, cap, handled, tz, quiet, mute, event FROM live_activity_tokens").all() as Row[];
+  const rows = database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk, cap, handled, off, tz, quiet, mute, event FROM live_activity_tokens").all() as Row[];
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
     const rolesAllowed = row.cap === 2 ? MOMENT_ROLES : APPROVER_ROLES;
@@ -287,7 +288,7 @@ async function publishNow(approvals: MomentApproval[], nowMs: number, options: P
     let primary: Moment | null = null;
     if (row.cap === 2) {
       /* تطبيقٌ يفهم اللحظات: بطاقتُه الواحدة هي الأعلى أولويةً مما لم يُخفِه صاحبها (نفس البطاقة على جهازه، فلا «مبادلة» لبطاقةٍ لا يملكها). */
-      const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), handledSet(row.handled));
+      const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), handledSet(row.handled), offSet(row.off));
       primary = pick.primary;
       state = primary ? momentState(primary, arabic, pick.others.length) : null;
     } else {
@@ -334,8 +335,8 @@ async function startNow(approvals: MomentApproval[], world: LiveWorld, nowMs: nu
   if (!urgent.length && !options.emergency) return;
   const database = store();
   database.prepare("DELETE FROM live_start_tokens WHERE updated_at < ?").run(nowMs - START_FRESH_MS);
-  const rows = database.prepare("SELECT token, account_id, arabic, device_id, started_at, started_event, cap, handled, tz, quiet, mute FROM live_start_tokens")
-    .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number; started_event: string; cap: number; handled: string; tz: number; quiet: string; mute: string }>;
+  const rows = database.prepare("SELECT token, account_id, arabic, device_id, started_at, started_event, cap, handled, off, tz, quiet, mute FROM live_start_tokens")
+    .all() as Array<{ token: string; account_id: string; arabic: number; device_id: string; started_at: number; started_event: string; cap: number; handled: string; off: string; tz: number; quiet: string; mute: string }>;
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
     if (!role || nowMs - row.started_at < LIVE_ACTIVE_MS) return;
@@ -346,7 +347,7 @@ async function startNow(approvals: MomentApproval[], world: LiveWorld, nowMs: nu
     if (row.cap === 2) {
       /* بطاقةٌ تُبدأ عن بُعد حين تكون لحظتها الأولى حاسمةً (إيقافٌ طارئ جديد أو طلبٌ عالي الخطورة جديد) وهي الأعلى لهذا الشخص. */
       if (!MOMENT_ROLES.has(role)) return;
-      const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), handledSet(row.handled));
+      const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), handledSet(row.handled), offSet(row.off));
       const m = pick.primary;
       if (!m || isFinalMoment(m)) return;
       const startable = (m.kind === "emergency" && !!options.emergency)
@@ -523,7 +524,7 @@ export function registerLiveRoutes(router: Router): void {
     if (db.isDemo) return res.json({ success: true, demo: true });
     if (req.body?.end === true) return res.json({ success: true, removed: removeLiveToken(token, req.account.id) });
     const calm = readCalm(req.body);
-    saveLiveToken(req.account.id, token, arabicFrom(req.body?.arabic), { activityId: text(req.body?.activityId), deviceId: text(req.body?.deviceId), cap: calm.cap, handled: calm.handled, calm: calm.calm });
+    saveLiveToken(req.account.id, token, arabicFrom(req.body?.arabic), { activityId: text(req.body?.activityId), deviceId: text(req.body?.deviceId), cap: calm.cap, handled: calm.handled, off: calm.off, calm: calm.calm });
     /* بطاقةٌ بدأها الخادم أو سُجّلت بعد تغيّرٍ فاتها: تُزامَن الآن. */
     await liveChanged(db.approvalRequests, { quiet: true });
     res.json({ success: true });
@@ -535,13 +536,14 @@ export function registerLiveRoutes(router: Router): void {
     if (!req.account) return res.status(401).json({ success: false });
     if (db.isDemo) return res.json({ success: true, demo: true });
     const calm = readCalm(req.body);
-    saveStartToken(req.account.id, token, arabicFrom(req.body?.arabic), text(req.body?.deviceId), Date.now(), { cap: calm.cap, handled: calm.handled, calm: calm.calm });
+    saveStartToken(req.account.id, token, arabicFrom(req.body?.arabic), text(req.body?.deviceId), Date.now(), { cap: calm.cap, handled: calm.handled, off: calm.off, calm: calm.calm });
     res.json({ success: true });
   });
 
   /* لحظات هذا الحساب كما يراها الخادم (أعدادٌ وكلماتٌ مغلقة، بلا نصّ): التطبيق يختار منها بطاقته مع ما أخفاه وما أسكته. */
   router.get("/live-moments", (req: AuthenticatedRequest, res: Response) => {
     if (!req.account) return res.status(401).json({ success: false });
+    if (limited(`moments:${req.account.id}`, 30)) return res.status(429).json({ success: false });
     const now = Date.now();
     if (db.isDemo || !MOMENT_ROLES.has(req.account.role)) return res.json({ account: req.account.id, now, moments: [] });
     const arabic = arabicFrom(req.query?.ar);

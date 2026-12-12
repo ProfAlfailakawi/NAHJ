@@ -171,9 +171,9 @@ test("sound: only a decisive moment, not muted, not in quiet hours (the same cas
 
 test("the registration keeps only what it understands", () => {
   const ok = M.readCalm({ cap: "2", follows: "emergency:1781,approvals:9,<script>,xx", tz: "10800", quiet: "1320-420", mute: "emergency,bogus,emergency" });
-  assert.deepEqual(ok, { cap: 2, handled: "emergency:1781,approvals:9", calm: { tz: 10800, quiet: "1320-420", mute: ["emergency"] } });
+  assert.deepEqual(ok, { cap: 2, handled: "emergency:1781,approvals:9", off: "", calm: { tz: 10800, quiet: "1320-420", mute: ["emergency"] } });
   const empty = M.readCalm({ tz: "999999", quiet: "x", cap: 7 });
-  assert.deepEqual(empty, { cap: 1, handled: "", calm: { tz: 0, quiet: "", mute: [] } });
+  assert.deepEqual(empty, { cap: 1, handled: "", off: "", calm: { tz: 0, quiet: "", mute: [] } });
   assert.equal(M.readCalm(undefined).cap, 1);
   assert.equal(M.readCalm({ follows: Array.from({ length: 30 }, (_, i) => `approvals:${i}`).join(",") }).handled.split(",").length, 8);
 });
@@ -361,4 +361,36 @@ test("the calm contract matches the file the Swift tests read", () => {
   };
   if (process.env.NAHJ_WRITE_CONTRACT) fs.writeFileSync(file, JSON.stringify(produced, null, 2) + "\n");
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), JSON.parse(JSON.stringify(produced)));
+});
+
+test("a kind the person stopped is never picked or started by the server; the emergency stop can only be muted", async () => {
+  assert.equal(M.readCalm({ off: "training,emergency,bogus,training,request" }).off, "request,training", "closed set, no duplicates, never the emergency stop");
+  const ms = M.momentsFor(world({ escalated: 2, connectorsStuck: 1 }), admin.id, "admin", NOW);
+  assert.equal(M.pickMoment(ms, new Set(), new Set(["escalated"])).primary?.kind, "connector");
+  assert.equal(M.pickMoment(ms, new Set(), new Set(["escalated", "connector"])).primary, null);
+  const stop = M.momentsFor(world({ pause: { active: true, at: pausedAt, skills: 2 } }), admin.id, "admin", NOW);
+  assert.equal(M.pickMoment(stop, new Set(), new Set(["emergency"])).primary?.kind, "emergency", "never silently stoppable");
+  clear();
+  const sent = fakeApns();
+  const w = world({ escalated: 2 });
+  live.saveLiveToken(admin.id, hex("c"), true, { activityId: "A", cap: 2, off: "escalated" }, NOW);
+  await live.publishLive([], NOW, { world: w });
+  assert.ok(sent.every(p => p.aps["content-state"]?.moment !== "escalated"), "a stopped kind shows no card (the held one just ends)");
+  sent.length = 0;
+  live.saveLiveToken(admin.id, hex("c"), true, { activityId: "A", cap: 2, off: "" }, NOW);
+  await live.publishLive([], NOW, { world: w });
+  assert.equal(sent[0].aps["content-state"].moment, "escalated", "re-enabled: it comes back");
+  clear();
+  const started = fakeApns();
+  live.saveStartToken(admin.id, hex("e"), true, "phone", NOW, { cap: 2, off: "approvals" });
+  await live.publishLive([approval("z", { riskLevel: "critical" })], NOW, { world: world({ approvals: [approval("z", { riskLevel: "critical" })] }) });
+  assert.equal(started.length, 0, "a stopped kind is not started remotely");
+  clear();
+});
+
+test("a long «my request» key stays inside the limit so a hide is honoured", () => {
+  const k = M.requestKey(["a".repeat(40), "b".repeat(40), "c".repeat(40)]);
+  assert.ok(k.length <= 60 && /^request:h[0-9a-f]+$/.test(k));
+  assert.equal(M.readCalm({ follows: k }).handled, k);
+  assert.equal(M.requestKey(["b", "a"]), "request:a+b");
 });

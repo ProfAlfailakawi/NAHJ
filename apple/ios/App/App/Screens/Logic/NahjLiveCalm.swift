@@ -34,6 +34,10 @@ enum NahjLiveCalm {
     /// extra filter (a card swiped away before this release stays away until a newer request).
     static func pick(_ moments: [NahjLiveMoment], hide: LiveHideMemory, settings: LiveCalmSettings, allowing: (NahjLiveMoment) -> Bool = { _ in true }) -> Picked {
         let usable = moments.filter(allowing)
+        // The emergency stop is never filtered out by a «stop» or a switch (it can only be muted), whatever an old memory says.
+        var hide = hide, settings = settings
+        hide.stopped.remove(NahjMoment.emergency.metricKind)
+        settings.disabledCards.remove(NahjMoment.emergency.metricKind)
         let pick = LivePriorityEngine.pick(usable.map(candidate), hide: hide, settings: settings)
         guard let key = pick.primary else { return Picked(primary: nil, others: 0) }
         let primary = usable.first { $0.kind.rawValue == key.key && $0.eventKey == key.eventKey }
@@ -60,6 +64,8 @@ enum NahjLiveCalm {
     /// what the person hid (up to eight event keys, newest first), so the server does not show or start them again.
     static func serverFields(settings: LiveCalmSettings, hide: LiveHideMemory, tz: TimeZone = .current, now: Date = Date()) -> [String: String] {
         var out = ["cap": "2", "tz": String(tz.secondsFromGMT(for: now))]
+        let off = offKinds(settings: settings, hide: hide)
+        if !off.isEmpty { out["off"] = off.joined(separator: ",") }
         let muted = NahjMoment.allCases.filter { $0.decisive && settings.mutedAlerts.contains($0.metricKind) }.map(\.rawValue).sorted()
         if !muted.isEmpty { out["mute"] = muted.joined(separator: ",") }
         if settings.quiet.enabled { out["quiet"] = "\(settings.quiet.startMinute)-\(settings.quiet.endMinute)" }
@@ -74,6 +80,41 @@ enum NahjLiveCalm {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2, parts.allSatisfy({ (0...1439).contains($0) }) else { return nil }
         return LiveQuietHours(enabled: true, startMinute: parts[0], endMinute: parts[1])
+    }
+
+    /// The kinds the person stopped (the third-hide question) or switched off on the cards page: the server neither shows nor starts
+    /// them. The emergency stop is never in the list.
+    static func offKinds(settings: LiveCalmSettings, hide: LiveHideMemory) -> [String] {
+        NahjMoment.allCases.filter { $0.offable && (settings.disabledCards.contains($0.metricKind) || hide.stopped.contains($0.metricKind)) }.map(\.rawValue).sorted()
+    }
+
+    /// The «stop» answer: the card switch goes off (one place the person can turn it back on), and the question counts as asked.
+    static func applyStop(_ kind: NahjMoment, stop: Bool, settings: LiveCalmSettings, hide: LiveHideMemory) -> (LiveCalmSettings, LiveHideMemory) {
+        var s = settings, h = hide
+        h.answerStop(kind: kind.metricKind, stop: false)
+        if stop, kind.offable { s.setCard(kind.metricKind, on: false) }
+        return (s, h)
+    }
+
+    /// The cards page turning a kind back on also clears an old «stopped» mark, so nothing stays off behind the person's back.
+    static func resume(_ kind: NahjMoment, settings: LiveCalmSettings, hide: LiveHideMemory) -> (LiveCalmSettings, LiveHideMemory) {
+        var s = settings, h = hide
+        s.setCard(kind.metricKind, on: true)
+        h.resume(kind: kind.metricKind)
+        return (s, h)
+    }
+
+    /// The only `UserDefaults` keys that prove a phone ran the first release: written after a registration, a card or a swipe.
+    /// NOT `nahj.live.startToken` (the system's token, stored at every launch before sign-in) and not the outbox.
+    static let firstReleaseKeys: Set<String> = ["nahj.live.device", "nahj.live.tokens", "nahj.live.dismissedAt"]
+    static func hadFirstRelease(keys: some Collection<String>) -> Bool { keys.contains { firstReleaseKeys.contains($0) } }
+
+    /// The moments the screen holds beat the server's list only while the screen's reading is newer than the list: a decided
+    /// request must not come back from a minute-old answer. The approvals moment is replaced (or removed) by the screen's.
+    static func merge(server: [NahjLiveMoment]?, local: NahjLiveMoment?, localIsNewer: Bool) -> [NahjLiveMoment] {
+        guard let server else { return local.map { [$0] } ?? [] }
+        guard localIsNewer else { return server }
+        return server.filter { $0.kind != .approvals } + (local.map { [$0] } ?? [])
     }
 
     // MARK: Permission (rule 8)

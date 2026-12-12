@@ -841,7 +841,8 @@ apiRouter.post("/teach/start", async (req: Request, res: Response) => {
     status: "success",
   });
 
-  await liveTouch({ quiet: true });
+  /* لا تُؤخّر سجلّ التدقيق ولا الردّ حتى ثماني ثوانٍ: التحديث الهادئ يجري بعدها. */
+  void liveTouch({ quiet: true }).catch(() => {});
   res.json({ success: true, session });
 });
 
@@ -932,7 +933,8 @@ apiRouter.post("/teach/synthesize", async (req: Request, res: Response) => {
   session.discoveredRules = synthesis.rules;
   session.clarificationQuestions = synthesis.questions.map(({ id, question, answered }) => ({ id, question, answered }));
   session.status = "synthesized";
-  await liveTouch({ quiet: true });
+  /* لا تُؤخّر سجلّ التدقيق ولا الردّ حتى ثماني ثوانٍ: التحديث الهادئ يجري بعدها. */
+  void liveTouch({ quiet: true }).catch(() => {});
 
   db.logAudit({
     actorType: "ai",

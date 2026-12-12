@@ -171,7 +171,7 @@ struct NahjLiveFace: Equatable {
             }
             let since = s.since.flatMap { $0 <= now ? $0 : nil }
             return face(caption: since != nil ? w(ar, "منذ", "For") : nil, hero: since.map { .timer($0) } ?? .word(w(ar, "فعّال", "On")),
-                        foot: s.n.map { Words.skillsStopped($0, arabic: ar) }, state: w(ar, "عاجل", "Urgent"), tone: .urgent, compact: .glyph("exclamationmark.octagon.fill"),
+                        foot: s.n.flatMap { $0 > 0 ? Words.skillsStopped($0, arabic: ar) : nil }, state: w(ar, "عاجل", "Urgent"), tone: .urgent, compact: .glyph("exclamationmark.octagon.fill"),
                         title: w(ar, "الإيقاف الطارئ فعّال", "Emergency stop is on"))
         case .escalated:
             return face(caption: w(ar, "بانتظار متابعتك", "Waiting for your follow-up"), hero: .number(count(n)), tone: .attention, compact: .text(count(n)))
