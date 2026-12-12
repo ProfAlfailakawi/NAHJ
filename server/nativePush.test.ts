@@ -105,7 +105,7 @@ test("every personal notification in the queue also pushes to its owner", async 
   await settle();
   assert.equal(fake.sent.length, 1);
   const payload = JSON.parse(fake.sent[0].body);
-  assert.equal(payload.aps.alert.title, "فاتورة INV-1");
+  assert.equal(payload.aps.alert.title, "وصلت فاتورة جديدة");
   assert.equal(payload.url, "/#billing");
   /* شاشة القفل: فئةٌ يسجّلها التطبيق بسطرٍ عام، فلا يظهر رقم الفاتورة والجهاز مقفل. */
   assert.equal(payload.aps.category, "NAHJ_GENERAL");
@@ -163,4 +163,58 @@ test("the subscribe route needs a session, validates the token and is open to vi
   } finally {
     server.close();
   }
+});
+
+test("push text carries words and counts only: no amount, number, name, reason or skill", async () => {
+  const account = await createAccount({ email: "priv@nahj.test", name: "خصوصية", password: pw(), role: "admin" });
+  saveDevice(account.id, TOKEN_A);
+  const fake = fakeApns();
+  setApnsSender(createApnsSender({ env: () => apnsEnv, connect: fake.connect as never }));
+  /* قيمٌ حسّاسة تُغذّى في العنوان والنص معاً. */
+  const secrets = ["1,250.500 د.ك", "INV-2026-0042", "شركة الأمل للمقاولات", "فاطمة العنزي", "سبب خاص جداً", "مهارة الرواتب", "99887766", "a@secret.example"];
+  const dirty = secrets.join(" | ");
+  const cases: Array<{ kind: string; subject: string; tag: string; url: string }> = [
+    { kind: "invoice.issued", subject: `فاتورة ${secrets[1]} — ${secrets[0]}`, tag: "invoice.issued", url: "/#billing" },
+    { kind: "payment.received", subject: `وصل سداد ${secrets[0]}`, tag: "payment.received", url: "/#billing" },
+    { kind: "renewal.due", subject: "اشتراك نهج ينتهي خلال 7 يوماً", tag: "renewal.due", url: "/#billing" },
+    { kind: "subscription.suspended", subject: dirty, tag: "subscription.suspended", url: "/#billing" },
+    { kind: "autopilot.emergency_pause", subject: dirty, tag: "autopilot.emergency_pause", url: "/#control" },
+    { kind: "autopilot.resumed", subject: dirty, tag: "autopilot.resumed", url: "/#control" },
+    { kind: "lead_received", subject: `طلب عرض جديد — ${secrets[2]}`, tag: "lead_received", url: "/#today" },
+    { kind: "future.unknown_kind", subject: dirty, tag: "future.unknown_kind", url: "/#today" },
+  ];
+  for (const [index, item] of cases.entries()) {
+    enqueue({ kind: item.kind, dedupeKey: `${item.kind}:priv:${index}`, recipient: "priv@nahj.test", subject: item.subject, body: `${dirty}\n${dirty}` });
+  }
+  await settle();
+  assert.equal(fake.sent.length, cases.length);
+  const bodies = fake.sent.map(item => JSON.parse(item.body));
+  for (const [index, payload] of bodies.entries()) {
+    const visible = `${payload.aps.alert.title}\n${payload.aps.alert.body}`;
+    const everything = JSON.stringify(payload);
+    for (const secret of secrets) {
+      assert.ok(!everything.includes(secret), `${cases[index].kind} leaked ${secret}`);
+      assert.ok(!visible.includes(secret));
+    }
+    assert.ok(!/\d[\d,.]*\s*د\.ك|INV-/.test(everything), "no amount or invoice number");
+    /* المعرّفات والمسار ثابتة: thread-id = kind، والفئة والرابط كما كانا. */
+    assert.equal(payload.aps["thread-id"], cases[index].tag);
+    assert.equal(payload.aps.category, "NAHJ_GENERAL");
+    assert.equal(payload.url, cases[index].url);
+    assert.ok(payload.aps.alert.title && payload.aps.alert.body);
+  }
+  /* العدّاد (أرقام الأيام) مسموح. */
+  assert.equal(bodies[2].aps.alert.title, "اشتراكك ينتهي خلال 7 يوماً");
+  /* صيغة الحمولة القديمة كما هي: المستهلك القديم يقرأ aps.alert.title/body وurl وcategory وthread-id. */
+  assert.deepEqual(Object.keys(bodies[0].aps).sort(), ["alert", "category", "sound", "thread-id"]);
+  /* الصندوق يحتفظ بالنص الكامل خلف الدخول. */
+  const stored = (await import("./notify.ts")).listNotifications(50).find(n => n.dedupeKey === "invoice.issued:priv:0" || n.subject.includes(secrets[1]));
+  assert.ok(stored && stored.subject.includes(secrets[0]));
+});
+
+test("renewal push title uses only the day count; tomorrow and missing count fall back to words", async () => {
+  const { pushTextFor } = await import("./nativePush.ts");
+  assert.equal(pushTextFor("renewal.due", "اشتراك نهج ينتهي غداً").title, "اشتراكك ينتهي غداً");
+  assert.equal(pushTextFor("renewal.due", "x").title, "اشتراكك يقترب من الانتهاء");
+  assert.equal(pushTextFor("renewal.due", "اشتراك نهج ينتهي خلال 3 يوماً").title, "اشتراكك ينتهي خلال 3 يوماً");
 });
