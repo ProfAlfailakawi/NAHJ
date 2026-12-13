@@ -25,7 +25,9 @@ export async function syncNahjAndroidLive(userId: string | null, role: string | 
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
   if (!userId || !role || !allowed.has(role)) {
     const state = await native.registration().catch(() => ({} as Registration));
-    const removed = await revoke(state.registeredToken || "", state.deviceId || "", state.registrationId || "");
+    const tokens = new Set([state.registeredToken || "", state.token || ""].filter(Boolean));
+    const removals = await Promise.all([...tokens].map(token => revoke(token, state.deviceId || "", state.registrationId || "")));
+    const removed = removals.every(Boolean);
     await native.clear({ preserveBinding: !removed }).catch(() => undefined);
     return;
   }
