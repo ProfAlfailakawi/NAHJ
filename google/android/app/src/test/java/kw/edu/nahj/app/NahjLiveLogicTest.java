@@ -24,4 +24,13 @@ public class NahjLiveLogicTest {
         assertFalse(NahjLiveLogic.staysHidden(3, 1, 2, 1));
         assertFalse(NahjLiveLogic.staysHidden(2, 3, 2, 1));
     }
+
+    @Test
+    public void momentCopyUsesFixedArabicAndEnglishLabels() {
+        assertEquals("إيقاف طارئ", NahjLiveLogic.momentTitle("emergency", 1, "waiting", true));
+        assertEquals("Training session · 3", NahjLiveLogic.momentTitle("training", 3, "waiting", false));
+        assertEquals("Decision complete", NahjLiveLogic.momentTitle("request", 1, "approved", false));
+        assertEquals("اعتمادات · جارٍ · و2 غيرها", NahjLiveLogic.momentLine("approvals", "waiting", 3, 2, true));
+        assertEquals("Waiting for you: 1", NahjLiveLogic.momentTitle("private text", 1, "waiting", false));
+    }
 }

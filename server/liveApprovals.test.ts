@@ -302,6 +302,7 @@ test("a gated MCP invoice opens one real request, notifies who decides, and is s
   live.saveStartToken(manager.id, hex("e"), true, "phone-1");
   const app = express();
   app.use(express.json());
+  app.use("/api/live", live.registerPublicLiveRoutes(express.Router()));
   app.use("/api/auth", authRouter);
   app.use("/api", apiRouter);
   const server = app.listen(0);
@@ -342,8 +343,17 @@ test("a gated MCP invoice opens one real request, notifies who decides, and is s
     const card = sent.at(-1)!;
     assert.deepEqual([card.token, card.headers["apns-priority"], card.aps["content-state"].pending, card.aps["content-state"].arabic], [hex("c"), "5", 1, false]);
     assert.equal((await asManager("/push/live-start-token", { token: hex("e"), deviceId: "phone-1", arabic: "true" })).status, 200);
-    assert.deepEqual((await asManager("/push/live-state")).json.state, { pending: 1, risk: 2, kind: "money", since: Math.round(Date.parse(stored.requestedAt)) });
+    assert.deepEqual((await asManager("/push/live-state")).json.state, { pending: 1, risk: 2, kind: "money", count: 1, others: 0, since: Math.round(Date.parse(stored.requestedAt)) });
     assert.equal((await asOperator("/push/live-state")).json.state, null);
+
+    const androidToken = "F".repeat(120), androidDevice = "a1".repeat(16), androidGeneration = "b2".repeat(16);
+    const android = await asManager("/push/android-token", { fcmToken: androidToken, deviceId: androidDevice, registrationId: androidGeneration });
+    assert.equal(android.status, 200);
+    assert.match(android.json.deviceKey, /^[a-f0-9]{48}$/);
+    assert.equal((await asManager("/push/android-token", { fcmToken: androidToken, deviceId: androidDevice, registrationId: androidGeneration, deviceKey: android.json.deviceKey })).status, 200);
+    const removed = await fetch(`${base}/live/android-token/remove`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fcmToken: androidToken, deviceId: androidDevice, registrationId: androidGeneration }) });
+    assert.equal(removed.status, 200, "the public endpoint only revokes the matching device generation");
+    assert.equal((await asManager("/push/android-token", { fcmToken: androidToken, deviceId: androidDevice, registrationId: androidGeneration, deviceKey: android.json.deviceKey })).status, 409, "a revoked generation cannot re-register");
 
     const decided = await asManager(`/approvals/${id}/decide`, { decision: "approved", comments: "موافق بعد المراجعة" });
     assert.equal(decided.status, 200);

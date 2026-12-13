@@ -15,6 +15,7 @@
     "test:duo-widget": "node tests/duo-widget/guard.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^8.6.0",
     "@google/genai": "^2.4.0",
     "compression": "^1.7.5",
     "express": "^4.21.2",

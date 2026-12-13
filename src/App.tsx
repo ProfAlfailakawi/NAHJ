@@ -37,6 +37,7 @@ import { OrgSetupView } from "./components/OrgSetupView";
 import { PageHeader } from "./components/Primitives";
 import { APPLE_PLANS_NOTICE, isAppleNativeShell } from "./lib/platform";
 import { onNativePushOpened } from "./lib/nativePush";
+import { syncNahjAndroidLive } from "./lib/nahjLiveFcm";
 import { buildNativeData, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from "./native/nativeData";
 import { sectionFromHash, withViewTransition, writeSectionHash } from "./lib/sectionHash";
 import type { ApprovalRequest,AuditEvent,AutonomyLevel,Connector,LearningProposal,Organization,ShadowComparison,Skill,TestCase,User,WorkItem } from "./types";
@@ -313,6 +314,14 @@ export default function App(){
   useEffect(()=>{
     publishNativeData(buildNativeData({accountId:account?.id,role:account?.role,authenticated:authState==="authenticated",locale:lang,approval:activeApproval,demo:demoActive,demoSector}));
   },[account,authState,lang,activeApproval,demoActive,demoSector]);
+  useEffect(()=>{
+    if(authState==="checking")return;
+    const sync=()=>void syncNahjAndroidLive(authState==="authenticated"&&!demoActive?account?.id||null:null,
+      authState==="authenticated"&&!demoActive?account?.role||null:null).catch(()=>undefined);
+    sync();
+    window.addEventListener("nahj:notification-permission",sync);
+    return()=>window.removeEventListener("nahj:notification-permission",sync);
+  },[account?.id,account?.role,authState,demoActive]);
   useEffect(()=>{ registerNativeAuth(()=>nativeRequestHeaders(csrfToken(),lang)); },[lang]);
   useEffect(()=>{ registerNativeActions({closeApproval:()=>setActiveApproval(null),refresh:()=>{void loadAll()},openApproval:(id:string)=>{if(typeof id==="string"&&/^[\w.:-]{1,128}$/.test(id))setActiveApproval(id)}}); },[loadAll]);
 

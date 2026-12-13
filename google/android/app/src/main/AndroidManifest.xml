@@ -43,6 +43,9 @@
             android:name=".NahjLiveJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name=".NahjLiveFcmService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <receiver
             android:name=".NahjLiveHideReceiver"
             android:exported="false" />
