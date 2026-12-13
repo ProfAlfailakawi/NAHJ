@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
+import androidx.appcompat.app.AlertDialog;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -17,6 +18,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NahjLiveFcmPlugin.class);
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
     }
@@ -46,8 +48,16 @@ public class MainActivity extends BridgeActivity {
             // Android 13+: asked only once something is really waiting for this person, and only while on screen.
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT < 33 || !resumed || getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) return;
-                getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
-                ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_REQUEST);
+                boolean arabic = java.util.Locale.getDefault().getLanguage().equals("ar");
+                new AlertDialog.Builder(this)
+                    .setTitle(arabic ? "تنبيه للطلبات التي تحتاج قرارك" : "Alerts for requests needing your decision")
+                    .setMessage(arabic ? "عند وصول طلب اعتماد حقيقي، يعرض نهج بطاقة مختصرة لمتابعته. لا تعرض البطاقة أسماء أو مبالغ، ولا يمكن اتخاذ القرار منها." : "When a real approval request arrives, Nahj can show a compact status card. It contains no names or amounts, and decisions stay in the app.")
+                    .setPositiveButton(arabic ? "متابعة" : "Continue", (dialog, which) -> {
+                        getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
+                        ActivityCompat.requestPermissions(this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, NOTIFICATIONS_REQUEST);
+                    })
+                    .setNegativeButton(arabic ? "ليس الآن" : "Not now", (dialog, which) -> getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply())
+                    .show();
             });
         }).start();
     }
@@ -55,7 +65,11 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == NOTIFICATIONS_REQUEST) refreshApprovalsNotice();
+        if (requestCode == NOTIFICATIONS_REQUEST) {
+            refreshApprovalsNotice();
+            WebView webView = getBridge() == null ? null : getBridge().getWebView();
+            if (webView != null) webView.post(() -> webView.evaluateJavascript("window.dispatchEvent(new Event('nahj:notification-permission'))", null));
+        }
     }
 
     @Override

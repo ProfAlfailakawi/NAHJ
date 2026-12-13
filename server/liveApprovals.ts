@@ -8,6 +8,7 @@
  * - لا قرار من البطاقة: «راجِع الآن» يفتح التطبيق، والقرار في ورقة الطلب.
  */
 import type { Response, Router, Request } from "express";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { openDatabase } from "./persistence.ts";
 import type { AuthenticatedRequest } from "./auth.ts";
@@ -18,6 +19,7 @@ import {
   momentsFor, pickMoment, isFinalMoment, soundVerdict, readCalm, FINAL_LINGER_MS, RESULT_LINGER_MS,
   type CalmSettings, type LiveWorld, type Moment, type MomentApproval, type MomentKind,
 } from "./liveMoments.ts";
+import { createNahjFcmSender, hashedNahjEventKey, nahjLiveFcmData, validNahjFcmToken, type NahjFcmSender } from "./liveFcm.ts";
 
 /** ثوانٍ بين 1970 و2001: Swift يرمّز التاريخ بالثواني منذ 2001. */
 export const APPLE_EPOCH = 978_307_200;
@@ -30,6 +32,15 @@ export const LIVE_MAX_AGE_MS = 12 * 3600 * 1000;
 /** والبطاقة النشطة 8 ساعات: لا يُبدأ غيرها عن بُعد خلالها ما لم تنتهِ. */
 export const LIVE_ACTIVE_MS = 8 * 3600 * 1000;
 const START_FRESH_MS = 90 * 24 * 3600 * 1000;
+const ANDROID_LIVE_ROLES = new Set(["admin", "owner", "manager", "operator"]);
+const ANDROID_DEVICE_CAP = 6;
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+const safeHexEqual = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+function withImmediateTransaction<T>(database: ReturnType<typeof openDatabase>, work: () => T): T {
+  database.exec("BEGIN IMMEDIATE");
+  try { const result = work(); database.exec("COMMIT"); return result; }
+  catch (error) { database.exec("ROLLBACK"); throw error; }
+}
 /** أقصى ما ينتظره الطلبُ للإرسال. */
 const SEND_BUDGET_MS = 8_000;
 
@@ -165,6 +176,8 @@ export function liveWorldFrom(approvals: MomentApproval[]): LiveWorld {
 
 let sender: ApnsSender = createApnsSender();
 export function setLiveSender(next: ApnsSender): void { sender = next; }
+let androidSender: NahjFcmSender = createNahjFcmSender();
+export function setAndroidLiveSender(next: NahjFcmSender): void { androidSender = next; }
 
 let schemaFor: unknown = null;
 function store() {
@@ -185,6 +198,28 @@ function store() {
       device_id TEXT NOT NULL DEFAULT '',
       updated_at INTEGER NOT NULL,
       started_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS live_android_tokens (
+      token TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      device_id TEXT NOT NULL,
+      registration_id TEXT NOT NULL,
+      device_hash TEXT NOT NULL,
+      last_key TEXT,
+      last_hash TEXT,
+      last_push_at INTEGER NOT NULL DEFAULT 0,
+      revision INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(device_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_live_android_account ON live_android_tokens(account_id);
+    CREATE TABLE IF NOT EXISTS live_android_revocations (
+      device_id TEXT NOT NULL,
+      registration_id TEXT NOT NULL,
+      token_hash TEXT NOT NULL,
+      revoked_at TEXT NOT NULL,
+      PRIMARY KEY(device_id, registration_id)
     );
   `);
   /* الجدول القائم يكتسب أعمدته (قاعدةٌ أُنشئت قبل هذا التغيير). */
@@ -261,6 +296,7 @@ export interface PublishOptions {
 
 type Row = { token: string; account_id: string; arabic: number; last: string | null; created_at: string; device_id: string; pushed_at: number; pending: number | null; risk: number | null;
   cap: number; handled: string; off: string; tz: number; quiet: string; mute: string; event: string };
+type AndroidRow = { token: string; account_id: string; device_id: string; registration_id: string; device_hash: string; last_key: string | null; last_hash: string | null; last_push_at: number; revision: number };
 
 const activeRoles = () => new Map((openDatabase().prepare("SELECT id, role FROM accounts WHERE status = 'ACTIVE'").all() as Array<{ id: string; role: string }>)
   .map(row => [String(row.id), String(row.role)] as const));
@@ -274,11 +310,12 @@ const prefixOf = (event: string) => event.split(":")[0];
 
 async function publishNow(approvals: MomentApproval[], nowMs: number, options: PublishOptions): Promise<PublishResult> {
   const result: PublishResult = { updated: 0, ended: 0, started: 0, failed: 0, live: 0 };
-  if (!sender.configured()) return result;
+  const apnsReady = sender.configured(), androidReady = androidSender.configured();
+  if (!apnsReady && !androidReady) return result;
   const database = store();
   const roles = activeRoles();
   const world = options.world ?? liveWorldFrom(approvals);
-  const rows = database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk, cap, handled, off, tz, quiet, mute, event FROM live_activity_tokens").all() as Row[];
+  const rows = apnsReady ? database.prepare("SELECT token, account_id, arabic, last, created_at, device_id, pushed_at, pending, risk, cap, handled, off, tz, quiet, mute, event FROM live_activity_tokens").all() as Row[] : [];
   await Promise.allSettled(rows.map(async row => {
     const role = roles.get(row.account_id);
     const rolesAllowed = row.cap === 2 ? MOMENT_ROLES : APPROVER_ROLES;
@@ -323,8 +360,64 @@ async function publishNow(approvals: MomentApproval[], nowMs: number, options: P
     database.prepare("UPDATE live_activity_tokens SET last = ?, pushed_at = ?, pending = ?, risk = ?, event = ? WHERE token = ?")
       .run(signature, nowMs, state!.pending, state!.risk, primary?.eventKey ?? row.event, row.token);
   }));
-  if (options.opened?.length || options.emergency) await startNow(approvals, world, nowMs, options, roles, result);
+  if (apnsReady && (options.opened?.length || options.emergency)) await startNow(approvals, world, nowMs, options, roles, result);
+  if (androidReady) await publishAndroidLive(database, world, nowMs, options, roles, result);
   return result;
+}
+
+async function publishAndroidLive(database: ReturnType<typeof openDatabase>, world: LiveWorld, nowMs: number, options: PublishOptions,
+  roles: Map<string, string>, result: PublishResult) {
+  const rows = database.prepare(`SELECT token, account_id, device_id, registration_id, device_hash, last_key, last_hash, last_push_at, revision
+    FROM live_android_tokens ORDER BY COALESCE(last_push_at, 0) LIMIT 300`).all() as AndroidRow[];
+  await Promise.allSettled(rows.map(async row => {
+    const role = roles.get(row.account_id);
+    if (!role || !ANDROID_LIVE_ROLES.has(role) || !/^[a-f0-9]{64}$/.test(row.device_hash)) {
+      database.prepare("DELETE FROM live_android_tokens WHERE token = ?").run(row.token); return;
+    }
+    const pick = pickMoment(momentsFor(world, row.account_id, role, nowMs), new Set(), new Set());
+    const primary = pick.primary;
+    const state = primary ? momentState(primary, false, pick.others.length) : null;
+    const final = !!primary && isFinalMoment(primary);
+    const key = primary ? hashedNahjEventKey(primary.eventKey) : "";
+    const signature = state ? JSON.stringify(state) : "end";
+    const changed = signature !== (row.last_hash || "");
+    if (state && !final && !changed && nowMs - row.last_push_at < LIVE_BEAT_MS) { result.live++; return; }
+    const action = !state ? (row.last_key ? "end" : null) : final ? "end" : row.last_key === key ? "update" : "start";
+    if (!action) return;
+    const decisive = !!primary && (primary.kind === "emergency" || primary.kind === "approvals" || primary.kind === "request");
+    const urgent = !options.quiet && changed && decisive && (primary!.kind === "emergency" || (state!.risk >= 2 && (row.last_key !== key || row.last_hash === null)));
+    const revision = row.revision + 1;
+    const sinceMs = state?.since === undefined ? undefined : (state.since + APPLE_EPOCH) * 1000;
+    const finalAt = primary?.finalAt;
+    const expiresAt = action === "end" ? 0 : finalAt !== undefined
+      ? Math.min(finalAt, nowMs) + (primary?.kind === "emergency" ? FINAL_LINGER_MS : RESULT_LINGER_MS)
+      : sinceMs !== undefined ? sinceMs + LIVE_STALE_SECONDS * 1000 : nowMs + LIVE_STALE_SECONDS * 1000;
+    const safeState: LiveState = state || { pending: 0, risk: 0, arabic: false, moment: "approvals", stage: "waiting" };
+    const eventKey = action === "end" ? (row.last_key || key) : key;
+    const data = nahjLiveFcmData(action, safeState, eventKey, row.device_hash, expiresAt, revision);
+    if (!data) return;
+    const claim = database.prepare(`UPDATE live_android_tokens SET last_key = ?, last_hash = ?, last_push_at = ?, revision = ?, updated_at = ?
+      WHERE token = ? AND revision = ?`).run(action === "end" ? null : key, action === "end" ? null : signature, nowMs, revision,
+        new Date(nowMs).toISOString(), row.token, row.revision);
+    if (!claim.changes) return;
+    let sent: { ok: boolean; gone?: boolean; reason?: string };
+    try { sent = await androidSender.send(row.token, data, urgent); } catch { sent = { ok: false, reason: "FCM_SEND_FAILED" }; }
+    if (sent.ok) {
+      if (action === "start") result.started++;
+      else if (action === "end") result.ended++;
+      else result.updated++;
+      result.live++;
+      return;
+    }
+    if (sent.gone) database.prepare("DELETE FROM live_android_tokens WHERE token = ?").run(row.token);
+    else {
+      database.prepare(`UPDATE live_android_tokens SET last_key = ?, last_hash = ?, last_push_at = ? WHERE token = ? AND revision = ?`)
+        .run(row.last_key, row.last_hash, row.last_push_at, row.token, revision);
+      result.failed++;
+      result.live++;
+      console.warn("[NAHJ] Android live send failed:", sent.reason || "unknown");
+    }
+  }));
 }
 
 const DECISIVE_KINDS: ReadonlySet<MomentKind> = new Set<MomentKind>(["emergency", "approvals", "request"]);
@@ -390,7 +483,7 @@ export function publishLive(approvals: Array<LiveApproval | MomentApproval>, now
  * يُنتظر داخل الطلب الذي غيّر الأمر، بمهلة، ولا يُسقطه أبداً. وبعده تُحجز نبضةٌ إن بقيت بطاقةٌ قائمة.
  */
 export async function liveChanged(approvals: Array<LiveApproval | MomentApproval>, options: PublishOptions = {}): Promise<void> {
-  if (!sender.configured()) return;
+  if (!sender.configured() && !androidSender.configured()) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
@@ -493,6 +586,22 @@ export function registerPublicLiveRoutes(router: Router): Router {
   };
   router.post("/unregister", remove(token => removeLiveToken(token)));
   router.post("/start-token/remove", remove(removeStartToken));
+  router.post("/android-token/remove", (req: Request, res: Response) => {
+    if (limited(`android-remove:${req.ip}`, 60)) return void res.status(429).json({ success: false });
+    const token = typeof req.body?.fcmToken === "string" ? req.body.fcmToken.trim() : "";
+    const deviceId = typeof req.body?.deviceId === "string" ? req.body.deviceId.trim() : "";
+    const registrationId = typeof req.body?.registrationId === "string" ? req.body.registrationId.trim() : "";
+    if (!validNahjFcmToken(token) || !/^[a-f0-9]{32}$/.test(deviceId) || !/^[a-f0-9]{32}$/.test(registrationId)) return void res.json({ success: true });
+    const database = store();
+    withImmediateTransaction(database, () => {
+      const row = database.prepare("SELECT token FROM live_android_tokens WHERE device_id = ? AND registration_id = ?").get(deviceId, registrationId) as { token: string } | undefined;
+      if (row && row.token !== token) return;
+      database.prepare(`INSERT INTO live_android_revocations(device_id, registration_id, token_hash, revoked_at) VALUES(?,?,?,?)
+        ON CONFLICT(device_id, registration_id) DO NOTHING`).run(deviceId, registrationId, sha256(token), new Date().toISOString());
+      database.prepare("DELETE FROM live_android_tokens WHERE device_id = ? AND registration_id = ? AND token = ?").run(deviceId, registrationId, token);
+    });
+    res.json({ success: true });
+  });
   router.post("/heartbeat", async (req: Request, res: Response) => {
     const refuse = (status: 401 | 403) => void res.status(limited(`beat:${req.ip}`, 10) ? 429 : status).end();
     const token = /^Bearer (\S+)$/.exec(req.headers.authorization || "")?.[1];
@@ -540,6 +649,42 @@ export function registerLiveRoutes(router: Router): void {
     res.json({ success: true });
   });
 
+  router.post("/android-token", async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.account) return res.status(401).json({ success: false });
+    if (db.isDemo || !ANDROID_LIVE_ROLES.has(req.account.role)) return res.status(403).json({ success: false });
+    const token = text(req.body?.fcmToken, 4096), deviceId = text(req.body?.deviceId, 32), registrationId = text(req.body?.registrationId, 32);
+    const presentedKey = text(req.body?.deviceKey, 128);
+    if (!validNahjFcmToken(token) || !/^[a-f0-9]{32}$/.test(deviceId) || !/^[a-f0-9]{32}$/.test(registrationId)
+        || (presentedKey && !/^[a-f0-9]{48,128}$/.test(presentedKey))) return res.status(400).json({ success: false });
+    const database = store();
+    const blocked = database.prepare("SELECT 1 AS x FROM live_android_revocations WHERE device_id = ? AND registration_id = ?").get(deviceId, registrationId);
+    if (blocked) return res.status(409).json({ success: false, code: "REVOKED" });
+    const devices = database.prepare("SELECT COUNT(*) AS c FROM live_android_tokens WHERE account_id = ? AND device_id <> ?").get(req.account.id, deviceId) as { c: number | string };
+    if (Number(devices.c) >= ANDROID_DEVICE_CAP) return res.status(409).json({ success: false, code: "DEVICE_CAP" });
+    let deviceKey = "";
+    try {
+      withImmediateTransaction(database, () => {
+        if (database.prepare("SELECT 1 AS x FROM live_android_revocations WHERE device_id = ? AND registration_id = ?").get(deviceId, registrationId)) throw new Error("REVOKED");
+        const existing = database.prepare("SELECT account_id, device_hash FROM live_android_tokens WHERE token = ?").get(token) as { account_id: string; device_hash: string } | undefined;
+        if (existing && existing.account_id !== req.account!.id && (!presentedKey || !safeHexEqual(existing.device_hash, sha256(presentedKey)))) throw new Error("OWNER_MISMATCH");
+        const same = existing && existing.account_id === req.account!.id && presentedKey && safeHexEqual(existing.device_hash, sha256(presentedKey));
+        deviceKey = same ? presentedKey : randomBytes(24).toString("hex");
+        database.prepare("DELETE FROM live_android_tokens WHERE device_id = ? AND token <> ?").run(deviceId, token);
+        database.prepare(`INSERT INTO live_android_tokens(token, account_id, device_id, registration_id, device_hash, created_at, updated_at)
+          VALUES(?,?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET account_id = excluded.account_id, device_id = excluded.device_id,
+          registration_id = excluded.registration_id, device_hash = excluded.device_hash, last_key = NULL, last_hash = NULL,
+          revision = live_android_tokens.revision + 1, updated_at = excluded.updated_at`).run(token, req.account!.id, deviceId,
+            registrationId, sha256(deviceKey), new Date().toISOString(), new Date().toISOString());
+      });
+    } catch (error) {
+      if (String(error).includes("REVOKED")) return res.status(409).json({ success: false, code: "REVOKED" });
+      if (String(error).includes("OWNER_MISMATCH")) return res.status(403).json({ success: false });
+      throw error;
+    }
+    await liveChanged(db.approvalRequests, { quiet: true });
+    res.json({ success: true, deviceKey });
+  });
+
   /* لحظات هذا الحساب كما يراها الخادم (أعدادٌ وكلماتٌ مغلقة، بلا نصّ): التطبيق يختار منها بطاقته مع ما أخفاه وما أسكته. */
   router.get("/live-moments", (req: AuthenticatedRequest, res: Response) => {
     if (!req.account) return res.status(401).json({ success: false });
@@ -557,10 +702,20 @@ export function registerLiveRoutes(router: Router): void {
   /* قراءة Android (لا نشاط حيّ هناك): ما ينتظر صاحب الجلسة، بالأعداد وحدها. since بالمللي ثانية. */
   router.get("/live-state", (req: AuthenticatedRequest, res: Response) => {
     if (!req.account) return res.status(401).json({ success: false });
-    const state = db.isDemo ? null : liveStateFor(db.approvalRequests, true, Date.now(), req.account.role, req.account.id);
+    const now = Date.now();
+    const modern = String(req.query?.cap ?? "") === "2";
+    let state: LiveState | null = null;
+    let eventKey = "";
+    if (!db.isDemo && modern && ANDROID_LIVE_ROLES.has(req.account.role)) {
+      const approvals = db.approvalRequests.map(a => ({ ...a, decidedAtIso: (a.decisionRecord as { decidedAtIso?: string } | undefined)?.decidedAtIso }));
+      const pick = pickMoment(momentsFor(liveWorldFrom(approvals), req.account.id, req.account.role, now), new Set(), new Set());
+      if (pick.primary) { state = momentState(pick.primary, true, pick.others.length); eventKey = pick.primary.eventKey; }
+    } else if (!db.isDemo) state = liveStateFor(db.approvalRequests, true, now, req.account.role, req.account.id);
     res.json({
       account: req.account.id,
-      state: state && { pending: state.pending, risk: state.risk, kind: state.kind, ...(state.since === undefined ? {} : { since: Math.round((state.since + APPLE_EPOCH) * 1000) }) },
+      state: state && { pending: state.pending, risk: state.risk, kind: state.kind, moment: state.moment, stage: state.stage, count: state.n ?? state.pending,
+        others: state.others ?? 0, eventKeyHash: eventKey ? hashedNahjEventKey(eventKey) : undefined,
+        ...(state.since === undefined ? {} : { since: Math.round((state.since + APPLE_EPOCH) * 1000) }) },
     });
   });
 }
