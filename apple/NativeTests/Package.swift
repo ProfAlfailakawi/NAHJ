@@ -12,6 +12,8 @@ let package = Package(
         .target(name: "NahjLogic", path: "Sources/NahjLogic"),
         // The Mac app's navigation rules (apple/macos/Policy), pure Foundation.
         .target(name: "MacPolicy", path: "Sources/MacPolicy"),
-        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "NahjLogic", "MacPolicy"], path: "Tests/NativeCoreTests"),
+        // What the iPhone hands the Apple Watch and what the watch makes of it (apple/WatchKit/Sources/Core with apple/watch/Shared).
+        .target(name: "WatchLogic", path: "Sources/WatchLogic"),
+        .testTarget(name: "NativeCoreTests", dependencies: ["NativeKit", "NahjLogic", "MacPolicy", "WatchLogic"], path: "Tests/NativeCoreTests"),
     ]
 )

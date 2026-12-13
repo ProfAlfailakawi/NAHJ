@@ -66,6 +66,7 @@ final class NahjCompanion {
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
         activity?.invalidate(); activity = nil
         NahjIntentsSupport.refreshShortcutParameters()
+        NahjWatchLink.shared.signedOut()
     }
 
     // MARK: Spotlight (what the person's own screens already hold; the previous list goes first)

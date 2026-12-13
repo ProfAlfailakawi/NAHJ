@@ -16,6 +16,7 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>com.dralfailakawi.nahj.section</string>
+		<string>com.dralfailakawi.nahj.watch.open</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>

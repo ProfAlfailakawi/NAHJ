@@ -41,6 +41,10 @@ final class NahjTodayModel: ObservableObject {
             if case .loaded(_, false, _) = resource.state {
                 NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic, role: native.role, account: native.account),
                                                 newest: NahjLiveBuild.newest(bundle: b, role: native.role, account: native.account))
+                // The Apple Watch follows the same fresh answer (kinds, levels, times and counts only). Not in the Mac app.
+                #if os(iOS)
+                NahjWatchLink.shared.today(b)
+                #endif
             }
             if b.isFresh { await loadFirstSteps() }
         }
