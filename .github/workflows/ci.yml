@@ -32,8 +32,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # 22 لا أقدم: التخزين يستعمل `node:sqlite` المدمج.
-          node-version: 22
+          # Firebase Firestore الآمن يتطلب Node.js 24.12 أو أحدث.
+          node-version: 24
           cache: 'npm'
 
       - name: تثبيت الحزم

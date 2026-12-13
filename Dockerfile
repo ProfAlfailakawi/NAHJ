@@ -1,21 +1,21 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # نهج — صورة الإنتاج.
 #
-# node:22 مطلوب لا اختياري: التخزين يستعمل `node:sqlite` المدمج، وهو غير موجود
-# في الإصدارات الأقدم.
+# node:24 مطلوب لأن Firebase Firestore الآمن يتطلب Node.js 24.12 أو أحدث؛ كما
+# يتضمن `node:sqlite` الذي يستخدمه التخزين.
 #
 # القاعدة **لا** تُخزَّن داخل الصورة. NAHJ_DATABASE_PATH يجب أن يشير إلى قرص
 # دائم مركّب من الخارج (انظر scripts/deploy-vm.sh). بدونه تُكتب الحالة داخل
 # الحاوية وتضيع مع أول إعادة نشر.
 # ─────────────────────────────────────────────────────────────────────────────
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:22-slim AS runner
+FROM node:24-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
