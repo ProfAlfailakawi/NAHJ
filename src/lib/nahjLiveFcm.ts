@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { api } from "./api";
+import { ApiError, api } from "./api";
 
 type Registration = { token?: string; deviceId?: string; registrationId?: string; deviceKey?: string; registeredToken?: string; registeredUserId?: string };
 type NativeLiveFcm = {
@@ -7,6 +7,7 @@ type NativeLiveFcm = {
   markRegistered(options: { token: string; deviceKey: string; userId: string }): Promise<{ stored: boolean }>;
   setActiveUser(options: { userId: string }): Promise<void>;
   clear(options?: { preserveUser?: boolean; preserveBinding?: boolean }): Promise<void>;
+  rotateRegistration(): Promise<void>;
 };
 const native = registerPlugin<NativeLiveFcm>("NahjLiveFcm");
 const allowed = new Set(["admin", "owner", "manager", "operator"]);
@@ -32,14 +33,27 @@ export async function syncNahjAndroidLive(userId: string | null, role: string | 
     return;
   }
   await native.setActiveUser({ userId });
-  const state = await native.registration().catch(() => ({} as Registration));
+  let state = await native.registration().catch(() => ({} as Registration));
   if (!state.token || !state.deviceId || !state.registrationId) return;
   if (state.registeredToken && state.registeredToken !== state.token) {
     const removed = await revoke(state.registeredToken, state.deviceId, state.registrationId);
     if (!removed) return;
   }
-  const result = await api<{ success: boolean; deviceKey?: string }>("/push/android-token", { method: "POST", body: JSON.stringify({
-    fcmToken: state.token, deviceId: state.deviceId, registrationId: state.registrationId, deviceKey: state.deviceKey || "",
-  }) });
+  let result: { success: boolean; deviceKey?: string };
+  try {
+    result = await api<{ success: boolean; deviceKey?: string }>("/push/android-token", { method: "POST", body: JSON.stringify({
+      fcmToken: state.token, deviceId: state.deviceId, registrationId: state.registrationId, deviceKey: state.deviceKey || "",
+    }) });
+  } catch (error) {
+    const payload = error instanceof ApiError && error.payload && typeof error.payload === "object" ? error.payload as { code?: unknown } : null;
+    if (!(error instanceof ApiError) || error.status !== 409 || payload?.code !== "REVOKED") throw error;
+    await native.rotateRegistration();
+    const fresh = await native.registration();
+    if (!fresh.token || !fresh.deviceId || !fresh.registrationId) return;
+    result = await api<{ success: boolean; deviceKey?: string }>("/push/android-token", { method: "POST", body: JSON.stringify({
+      fcmToken: fresh.token, deviceId: fresh.deviceId, registrationId: fresh.registrationId, deviceKey: "",
+    }) });
+    state = fresh;
+  }
   if (result.success && result.deviceKey) await native.markRegistered({ token: state.token, deviceKey: result.deviceKey, userId });
 }

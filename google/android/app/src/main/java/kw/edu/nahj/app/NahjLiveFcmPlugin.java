@@ -67,4 +67,11 @@ public final class NahjLiveFcmPlugin extends Plugin {
         if (preserve) edit.putString("targetUser", user);
         edit.apply(); call.resolve();
     }
+
+    @PluginMethod public void rotateRegistration(PluginCall call) {
+        SharedPreferences p = prefs();
+        p.edit().putString("registrationId", java.util.UUID.randomUUID().toString().replace("-", ""))
+            .remove("deviceKey").remove("registeredToken").remove("registeredUserId").apply();
+        call.resolve();
+    }
 }
