@@ -57,8 +57,13 @@ public final class NahjLiveFcmPlugin extends Plugin {
     }
 
     @PluginMethod public void clear(PluginCall call) {
-        SharedPreferences p = prefs(); boolean preserve = call.getBoolean("preserveUser", false); String user = p.getString("targetUser", "");
+        SharedPreferences p = prefs(); boolean preserve = call.getBoolean("preserveUser", false); boolean preserveBinding = call.getBoolean("preserveBinding", false); String user = p.getString("targetUser", "");
         NahjLiveNotice.clear(getContext()); SharedPreferences.Editor edit = p.edit().clear();
+        if (preserveBinding) {
+            for (String key : new String[] { "deviceId", "registrationId", "pendingToken", "registeredToken", "deviceKey" }) {
+                String value = p.getString(key, null); if (value != null) edit.putString(key, value);
+            }
+        }
         if (preserve) edit.putString("targetUser", user);
         edit.apply(); call.resolve();
     }

@@ -6,17 +6,18 @@ type NativeLiveFcm = {
   registration(): Promise<Registration>;
   markRegistered(options: { token: string; deviceKey: string; userId: string }): Promise<{ stored: boolean }>;
   setActiveUser(options: { userId: string }): Promise<void>;
-  clear(options?: { preserveUser?: boolean }): Promise<void>;
+  clear(options?: { preserveUser?: boolean; preserveBinding?: boolean }): Promise<void>;
 };
 const native = registerPlugin<NativeLiveFcm>("NahjLiveFcm");
 const allowed = new Set(["admin", "owner", "manager", "operator"]);
 
-async function revoke(token: string, deviceId: string, registrationId: string) {
-  if (token.length < 80 || !/^[a-f0-9]{32}$/.test(deviceId) || !/^[a-f0-9]{32}$/.test(registrationId)) return;
+async function revoke(token: string, deviceId: string, registrationId: string): Promise<boolean> {
+  if (token.length < 80 || !/^[a-f0-9]{32}$/.test(deviceId) || !/^[a-f0-9]{32}$/.test(registrationId)) return true;
   try {
-    await fetch("/api/live/android-token/remove", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+    const response = await fetch("/api/live/android-token/remove", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fcmToken: token, deviceId, registrationId }) });
-  } catch { /* Local binding is cleared regardless; stale events fail native account/key checks. */ }
+    return response.ok;
+  } catch { return false; }
 }
 
 /** Keep the FCM token bound to the authenticated NAHJ account, and register only after Android grants notifications. */
@@ -24,13 +25,17 @@ export async function syncNahjAndroidLive(userId: string | null, role: string | 
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
   if (!userId || !role || !allowed.has(role)) {
     const state = await native.registration().catch(() => ({} as Registration));
-    await revoke(state.registeredToken || "", state.deviceId || "", state.registrationId || "");
-    await native.clear().catch(() => undefined);
+    const removed = await revoke(state.registeredToken || "", state.deviceId || "", state.registrationId || "");
+    await native.clear({ preserveBinding: !removed }).catch(() => undefined);
     return;
   }
   await native.setActiveUser({ userId });
   const state = await native.registration().catch(() => ({} as Registration));
   if (!state.token || !state.deviceId || !state.registrationId) return;
+  if (state.registeredToken && state.registeredToken !== state.token) {
+    const removed = await revoke(state.registeredToken, state.deviceId, state.registrationId);
+    if (!removed) return;
+  }
   const result = await api<{ success: boolean; deviceKey?: string }>("/push/android-token", { method: "POST", body: JSON.stringify({
     fcmToken: state.token, deviceId: state.deviceId, registrationId: state.registrationId, deviceKey: state.deviceKey || "",
   }) });
