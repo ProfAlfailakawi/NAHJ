@@ -15,6 +15,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             else { NahjCompanion.shared.open(section: .today) }
         }
         NahjLive.observe()
+        // The Apple Watch: before anything else, the app may have been started in the background only to answer it.
+        NahjWatchLink.shared.activate()
         // Override point for customization after application launch.
         return true
     }

@@ -142,6 +142,7 @@ enum NahjLive {
             guard let data, let moments = NahjLiveCalm.decode(data) else { return }
             serverMoments = moments
             serverAt = Date()
+            NahjWatchLink.shared.moments(moments)
             apply()
         }
     }

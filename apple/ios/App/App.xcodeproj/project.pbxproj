@@ -86,6 +86,49 @@
 		A361C223171E26D22565D124 /* NahjIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBAB557A5F94760949F09FAB /* NahjIntents.swift */; };
 		A8548118294C9BDB82BA2195 /* NahjApprovalsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ED12175E1013DE5B5EAF811 /* NahjApprovalsWidget.swift */; };
 		07965CDE52E0F59161241E81 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6929A2A7996C5D34DF5899C0 /* AppShortcuts.strings */; };
+		B7A4F1000000000000000001 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000002 /* WatchKitSnapshot.swift */; };
+		B7A4F1000000000000000003 /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000004 /* WatchKitLink.swift */; };
+		B7A4F1000000000000000005 /* NahjWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000006 /* NahjWrist.swift */; };
+		B7A4F1000000000000000007 /* NahjWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000008 /* NahjWatchLink.swift */; };
+		B7A4F100000000000000000D /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000002 /* WatchKitSnapshot.swift */; };
+		B7A4F100000000000000000E /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000000F /* WatchKitStore.swift */; };
+		B7A4F1000000000000000010 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000011 /* WatchKitWords.swift */; };
+		B7A4F1000000000000000012 /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000013 /* WatchKitFreshness.swift */; };
+		B7A4F1000000000000000014 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000015 /* WatchKitHaptics.swift */; };
+		B7A4F1000000000000000016 /* WatchKitHapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000017 /* WatchKitHapticPlayer.swift */; };
+		B7A4F1000000000000000018 /* WatchKitLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000004 /* WatchKitLink.swift */; };
+		B7A4F1000000000000000019 /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000001A /* WatchKitPatterns.swift */; };
+		B7A4F100000000000000001B /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000001C /* WatchKitTheme.swift */; };
+		B7A4F100000000000000001D /* WatchKitStateCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000001E /* WatchKitStateCard.swift */; };
+		B7A4F100000000000000001F /* WatchKitPatternViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000020 /* WatchKitPatternViews.swift */; };
+		B7A4F1000000000000000021 /* NahjWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000006 /* NahjWrist.swift */; };
+		B7A4F1000000000000000022 /* NahjWristText.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000023 /* NahjWristText.swift */; };
+		B7A4F1000000000000000024 /* NahjWristCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000025 /* NahjWristCues.swift */; };
+		B7A4F1000000000000000026 /* NahjWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000027 /* NahjWristStyle.swift */; };
+		B7A4F1000000000000000028 /* NahjWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000029 /* NahjWristSample.swift */; };
+		B7A4F100000000000000002A /* NahjWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000002B /* NahjWatchApp.swift */; };
+		B7A4F100000000000000002C /* NahjWristViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000002D /* NahjWristViews.swift */; };
+		B7A4F100000000000000002E /* NahjWristEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000002F /* NahjWristEngine.swift */; };
+		B7A4F1000000000000000030 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000015 /* WatchKitHaptics.swift */; };
+		B7A4F1000000000000000031 /* WatchKitSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000002 /* WatchKitSnapshot.swift */; };
+		B7A4F1000000000000000032 /* WatchKitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000000F /* WatchKitStore.swift */; };
+		B7A4F1000000000000000033 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000011 /* WatchKitWords.swift */; };
+		B7A4F1000000000000000034 /* WatchKitFreshness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000013 /* WatchKitFreshness.swift */; };
+		B7A4F1000000000000000035 /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000001A /* WatchKitPatterns.swift */; };
+		B7A4F1000000000000000036 /* WatchKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000001C /* WatchKitTheme.swift */; };
+		B7A4F1000000000000000037 /* NahjWrist.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000006 /* NahjWrist.swift */; };
+		B7A4F1000000000000000038 /* NahjWristText.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000023 /* NahjWristText.swift */; };
+		B7A4F1000000000000000039 /* NahjWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000027 /* NahjWristStyle.swift */; };
+		B7A4F100000000000000003A /* NahjWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000029 /* NahjWristSample.swift */; };
+		B7A4F100000000000000003B /* NahjWatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000003C /* NahjWatchWidgets.swift */; };
+		B7A4F100000000000000003D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000003E /* Assets.xcassets */; };
+		B7A4F100000000000000003F /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000040 /* InfoPlist.strings */; };
+		B7A4F1000000000000000041 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000040 /* InfoPlist.strings */; };
+		B7A4F1000000000000000042 /* NahjWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000043 /* NahjWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B7A4F1000000000000000044 /* NahjWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000045 /* NahjWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B7A4F1000000000000000070 /* WatchKitPatterns.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000001A /* WatchKitPatterns.swift */; };
+		B7A4F1000000000000000071 /* WatchKitWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000011 /* WatchKitWords.swift */; };
+		B7A4F1000000000000000072 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000015 /* WatchKitHaptics.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -95,6 +138,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 3EF20D23B69F6C670B972A90;
 			remoteInfo = NahjWidgets;
+		};
+		B7A4F1000000000000000055 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B7A4F1000000000000000056;
+			remoteInfo = NahjWatch;
+		};
+		B7A4F1000000000000000057 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B7A4F1000000000000000058;
+			remoteInfo = NahjWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -106,6 +163,28 @@
 			dstSubfolderSpec = 13;
 			files = (
 				7575B993B06E7A47B22214CA /* NahjWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F1000000000000000059 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B7A4F1000000000000000042 /* NahjWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F100000000000000005A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B7A4F1000000000000000044 /* NahjWatchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -182,6 +261,37 @@
 		DBAB557A5F94760949F09FAB /* NahjIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjIntents.swift; sourceTree = "<group>"; };
 		3ED12175E1013DE5B5EAF811 /* NahjApprovalsWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjApprovalsWidget.swift; sourceTree = "<group>"; };
 		97268DE16E2C4F2C3775DD9E /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		B7A4F1000000000000000002 /* WatchKitSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitSnapshot.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000000F /* WatchKitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStore.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000011 /* WatchKitWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitWords.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000013 /* WatchKitFreshness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitFreshness.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000015 /* WatchKitHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHaptics.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000017 /* WatchKitHapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitHapticPlayer.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000004 /* WatchKitLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitLink.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000001A /* WatchKitPatterns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatterns.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000001C /* WatchKitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitTheme.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000001E /* WatchKitStateCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitStateCard.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000020 /* WatchKitPatternViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKitPatternViews.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000006 /* NahjWrist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWrist.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000023 /* NahjWristText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristText.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000025 /* NahjWristCues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristCues.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000027 /* NahjWristStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristStyle.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000029 /* NahjWristSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristSample.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000002B /* NahjWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWatchApp.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000002D /* NahjWristViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristViews.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000002F /* NahjWristEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristEngine.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000003C /* NahjWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWatchWidgets.swift; sourceTree = "<group>"; };
+		B7A4F1000000000000000008 /* NahjWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWatchLink.swift; sourceTree = "<group>"; };
+		B7A4F100000000000000003E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B7A4F1000000000000000046 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B7A4F1000000000000000047 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B7A4F1000000000000000048 /* NahjWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NahjWatch.entitlements; sourceTree = "<group>"; };
+		B7A4F1000000000000000049 /* NahjWatchWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NahjWatchWidgets.entitlements; sourceTree = "<group>"; };
+		B7A4F100000000000000004A /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		B7A4F100000000000000004B /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		B7A4F100000000000000004C /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		B7A4F1000000000000000043 /* NahjWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NahjWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7A4F1000000000000000045 /* NahjWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NahjWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -200,6 +310,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B7A4F100000000000000005B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F100000000000000005C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -211,6 +335,8 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				B7A4F1000000000000000054 /* Watch */,
+				B7A4F100000000000000004F /* WatchKit */,
 			);
 			sourceTree = "<group>";
 		};
@@ -219,6 +345,8 @@
 			children = (
 				CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */,
 				504EC3041FED79650016851F /* App.app */,
+				B7A4F1000000000000000043 /* NahjWatch.app */,
+				B7A4F1000000000000000045 /* NahjWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -248,6 +376,7 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 				EC7FF95C733CEED4F1497EF1 /* NativeKit */,
 				9D333768C58B2AFE8F3FACBB /* Screens */,
+				B7A4F1000000000000000008 /* NahjWatchLink.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -336,6 +465,99 @@
 			path = NahjWidgets;
 			sourceTree = "<group>";
 		};
+		B7A4F100000000000000004D /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F1000000000000000002 /* WatchKitSnapshot.swift */,
+				B7A4F100000000000000000F /* WatchKitStore.swift */,
+				B7A4F1000000000000000011 /* WatchKitWords.swift */,
+				B7A4F1000000000000000013 /* WatchKitFreshness.swift */,
+				B7A4F1000000000000000015 /* WatchKitHaptics.swift */,
+				B7A4F1000000000000000017 /* WatchKitHapticPlayer.swift */,
+				B7A4F1000000000000000004 /* WatchKitLink.swift */,
+				B7A4F100000000000000001A /* WatchKitPatterns.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		B7A4F100000000000000004E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F100000000000000001C /* WatchKitTheme.swift */,
+				B7A4F100000000000000001E /* WatchKitStateCard.swift */,
+				B7A4F1000000000000000020 /* WatchKitPatternViews.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		B7A4F100000000000000004F /* WatchKit */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F100000000000000004D /* Core */,
+				B7A4F100000000000000004E /* Views */,
+			);
+			name = WatchKit;
+			path = ../../WatchKit/Sources;
+			sourceTree = "<group>";
+		};
+		B7A4F1000000000000000050 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F1000000000000000006 /* NahjWrist.swift */,
+				B7A4F1000000000000000023 /* NahjWristText.swift */,
+				B7A4F1000000000000000025 /* NahjWristCues.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B7A4F1000000000000000051 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F1000000000000000027 /* NahjWristStyle.swift */,
+				B7A4F1000000000000000029 /* NahjWristSample.swift */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		B7A4F1000000000000000052 /* Watch App */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F100000000000000002B /* NahjWatchApp.swift */,
+				B7A4F100000000000000002D /* NahjWristViews.swift */,
+				B7A4F100000000000000002F /* NahjWristEngine.swift */,
+				B7A4F100000000000000003E /* Assets.xcassets */,
+				B7A4F1000000000000000040 /* InfoPlist.strings */,
+				B7A4F1000000000000000046 /* Info.plist */,
+				B7A4F1000000000000000048 /* NahjWatch.entitlements */,
+			);
+			name = "Watch App";
+			path = App;
+			sourceTree = "<group>";
+		};
+		B7A4F1000000000000000053 /* Watch Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F100000000000000003C /* NahjWatchWidgets.swift */,
+				B7A4F1000000000000000047 /* Info.plist */,
+				B7A4F1000000000000000049 /* NahjWatchWidgets.entitlements */,
+			);
+			name = "Watch Widgets";
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		B7A4F1000000000000000054 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				B7A4F100000000000000004C /* README.md */,
+				B7A4F1000000000000000050 /* Shared */,
+				B7A4F1000000000000000051 /* Common */,
+				B7A4F1000000000000000052 /* Watch App */,
+				B7A4F1000000000000000053 /* Watch Widgets */,
+			);
+			name = Watch;
+			path = ../../watch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -347,11 +569,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				DC8C9E92921AD85ABE86F4D2 /* Embed Foundation Extensions */,
+				B7A4F1000000000000000059 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				DA8826ED3F14A72403DF5B5B /* PBXTargetDependency */,
+				B7A4F1000000000000000064 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -376,6 +600,42 @@
 			name = NahjWidgets;
 			productName = NahjWidgets;
 			productReference = CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B7A4F1000000000000000056 /* NahjWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7A4F1000000000000000061 /* Build configuration list for PBXNativeTarget "NahjWatch" */;
+			buildPhases = (
+				B7A4F100000000000000005D /* Sources */,
+				B7A4F100000000000000005B /* Frameworks */,
+				B7A4F100000000000000005F /* Resources */,
+				B7A4F100000000000000005A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B7A4F1000000000000000062 /* PBXTargetDependency */,
+			);
+			name = NahjWatch;
+			productName = NahjWatch;
+			productReference = B7A4F1000000000000000043 /* NahjWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B7A4F1000000000000000058 /* NahjWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7A4F1000000000000000063 /* Build configuration list for PBXNativeTarget "NahjWatchWidgets" */;
+			buildPhases = (
+				B7A4F100000000000000005E /* Sources */,
+				B7A4F100000000000000005C /* Frameworks */,
+				B7A4F1000000000000000060 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NahjWatchWidgets;
+			productName = NahjWatchWidgets;
+			productReference = B7A4F1000000000000000045 /* NahjWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -413,6 +673,8 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				3EF20D23B69F6C670B972A90 /* NahjWidgets */,
+				B7A4F1000000000000000056 /* NahjWatch */,
+				B7A4F1000000000000000058 /* NahjWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -437,6 +699,23 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F100000000000000005F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7A4F100000000000000003D /* Assets.xcassets in Resources */,
+				B7A4F100000000000000003F /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F1000000000000000060 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7A4F1000000000000000041 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -498,6 +777,13 @@
 				F5453965E67AFC96BC561445 /* NahjModels.swift in Sources */,
 				7640E688CC01E532214B0273 /* NahjMoreScreens.swift in Sources */,
 				C56BA6CB3630C6B45D84C0B8 /* NahjMoreModels.swift in Sources */,
+				B7A4F1000000000000000001 /* WatchKitSnapshot.swift in Sources */,
+				B7A4F1000000000000000003 /* WatchKitLink.swift in Sources */,
+				B7A4F1000000000000000070 /* WatchKitPatterns.swift in Sources */,
+				B7A4F1000000000000000071 /* WatchKitWords.swift in Sources */,
+				B7A4F1000000000000000072 /* WatchKitHaptics.swift in Sources */,
+				B7A4F1000000000000000005 /* NahjWrist.swift in Sources */,
+				B7A4F1000000000000000007 /* NahjWatchLink.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -523,6 +809,51 @@
 				E1E1EC506FF88A14250DD8B5 /* NahjLiveActivity.swift in Sources */,
 				F820011B2CC2DECEA1C72C29 /* NahjBriefing.swift in Sources */,
 				DF94512E2FFEDB21F9F6E4E7 /* NahjShared.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F100000000000000005D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7A4F100000000000000000D /* WatchKitSnapshot.swift in Sources */,
+				B7A4F100000000000000000E /* WatchKitStore.swift in Sources */,
+				B7A4F1000000000000000010 /* WatchKitWords.swift in Sources */,
+				B7A4F1000000000000000012 /* WatchKitFreshness.swift in Sources */,
+				B7A4F1000000000000000014 /* WatchKitHaptics.swift in Sources */,
+				B7A4F1000000000000000016 /* WatchKitHapticPlayer.swift in Sources */,
+				B7A4F1000000000000000018 /* WatchKitLink.swift in Sources */,
+				B7A4F1000000000000000019 /* WatchKitPatterns.swift in Sources */,
+				B7A4F100000000000000001B /* WatchKitTheme.swift in Sources */,
+				B7A4F100000000000000001D /* WatchKitStateCard.swift in Sources */,
+				B7A4F100000000000000001F /* WatchKitPatternViews.swift in Sources */,
+				B7A4F1000000000000000021 /* NahjWrist.swift in Sources */,
+				B7A4F1000000000000000022 /* NahjWristText.swift in Sources */,
+				B7A4F1000000000000000024 /* NahjWristCues.swift in Sources */,
+				B7A4F1000000000000000026 /* NahjWristStyle.swift in Sources */,
+				B7A4F1000000000000000028 /* NahjWristSample.swift in Sources */,
+				B7A4F100000000000000002A /* NahjWatchApp.swift in Sources */,
+				B7A4F100000000000000002C /* NahjWristViews.swift in Sources */,
+				B7A4F100000000000000002E /* NahjWristEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7A4F100000000000000005E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7A4F1000000000000000030 /* WatchKitHaptics.swift in Sources */,
+				B7A4F1000000000000000031 /* WatchKitSnapshot.swift in Sources */,
+				B7A4F1000000000000000032 /* WatchKitStore.swift in Sources */,
+				B7A4F1000000000000000033 /* WatchKitWords.swift in Sources */,
+				B7A4F1000000000000000034 /* WatchKitFreshness.swift in Sources */,
+				B7A4F1000000000000000035 /* WatchKitPatterns.swift in Sources */,
+				B7A4F1000000000000000036 /* WatchKitTheme.swift in Sources */,
+				B7A4F1000000000000000037 /* NahjWrist.swift in Sources */,
+				B7A4F1000000000000000038 /* NahjWristText.swift in Sources */,
+				B7A4F1000000000000000039 /* NahjWristStyle.swift in Sources */,
+				B7A4F100000000000000003A /* NahjWristSample.swift in Sources */,
+				B7A4F100000000000000003B /* NahjWatchWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -553,6 +884,15 @@
 			name = LaunchScreen.storyboard;
 			sourceTree = "<group>";
 		};
+		B7A4F1000000000000000040 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B7A4F100000000000000004A /* ar */,
+				B7A4F100000000000000004B /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin PBXTargetDependency section */
@@ -561,6 +901,16 @@
 			name = NahjWidgets;
 			target = 3EF20D23B69F6C670B972A90 /* NahjWidgets */;
 			targetProxy = E1AF945AA5C1176667B5CEDA /* PBXContainerItemProxy */;
+		};
+		B7A4F1000000000000000064 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B7A4F1000000000000000056 /* NahjWatch */;
+			targetProxy = B7A4F1000000000000000055 /* PBXContainerItemProxy */;
+		};
+		B7A4F1000000000000000062 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B7A4F1000000000000000058 /* NahjWatchWidgets */;
+			targetProxy = B7A4F1000000000000000057 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -783,6 +1133,114 @@
 			};
 			name = Debug;
 		};
+		B7A4F1000000000000000065 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ../../watch/App/NahjWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		B7A4F1000000000000000066 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = ../../watch/App/NahjWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		B7A4F1000000000000000067 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/NahjWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		B7A4F1000000000000000068 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = ../../watch/Widgets/NahjWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = 55V8UB9X3H;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../../watch/Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dralfailakawi.nahj.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -809,6 +1267,24 @@
 			buildConfigurations = (
 				55B44F4F440C74F0B76A5FEB /* Release */,
 				866A935C0138401FC1D34606 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B7A4F1000000000000000061 /* Build configuration list for PBXNativeTarget "NahjWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B7A4F1000000000000000065 /* Debug */,
+				B7A4F1000000000000000066 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B7A4F1000000000000000063 /* Build configuration list for PBXNativeTarget "NahjWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B7A4F1000000000000000067 /* Debug */,
+				B7A4F1000000000000000068 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
