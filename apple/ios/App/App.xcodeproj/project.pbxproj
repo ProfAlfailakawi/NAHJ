@@ -107,6 +107,7 @@
 		B7A4F1000000000000000026 /* NahjWristStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000027 /* NahjWristStyle.swift */; };
 		B7A4F1000000000000000028 /* NahjWristSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000029 /* NahjWristSample.swift */; };
 		B7A4F100000000000000002A /* NahjWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000002B /* NahjWatchApp.swift */; };
+		FD8559F4C862577C4B716853 /* NahjActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E02E726DC7CC7B052FE123 /* NahjActionIntent.swift */; };
 		B7A4F100000000000000002C /* NahjWristViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000002D /* NahjWristViews.swift */; };
 		B7A4F100000000000000002E /* NahjWristEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F100000000000000002F /* NahjWristEngine.swift */; };
 		B7A4F1000000000000000030 /* WatchKitHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7A4F1000000000000000015 /* WatchKitHaptics.swift */; };
@@ -278,6 +279,7 @@
 		B7A4F1000000000000000027 /* NahjWristStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristStyle.swift; sourceTree = "<group>"; };
 		B7A4F1000000000000000029 /* NahjWristSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristSample.swift; sourceTree = "<group>"; };
 		B7A4F100000000000000002B /* NahjWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWatchApp.swift; sourceTree = "<group>"; };
+		C4E02E726DC7CC7B052FE123 /* NahjActionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjActionIntent.swift; sourceTree = "<group>"; };
 		B7A4F100000000000000002D /* NahjWristViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristViews.swift; sourceTree = "<group>"; };
 		B7A4F100000000000000002F /* NahjWristEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWristEngine.swift; sourceTree = "<group>"; };
 		B7A4F100000000000000003C /* NahjWatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWatchWidgets.swift; sourceTree = "<group>"; };
@@ -523,6 +525,7 @@
 			isa = PBXGroup;
 			children = (
 				B7A4F100000000000000002B /* NahjWatchApp.swift */,
+				C4E02E726DC7CC7B052FE123 /* NahjActionIntent.swift */,
 				B7A4F100000000000000002D /* NahjWristViews.swift */,
 				B7A4F100000000000000002F /* NahjWristEngine.swift */,
 				B7A4F100000000000000003E /* Assets.xcassets */,
@@ -833,6 +836,7 @@
 				B7A4F1000000000000000026 /* NahjWristStyle.swift in Sources */,
 				B7A4F1000000000000000028 /* NahjWristSample.swift in Sources */,
 				B7A4F100000000000000002A /* NahjWatchApp.swift in Sources */,
+				FD8559F4C862577C4B716853 /* NahjActionIntent.swift in Sources */,
 				B7A4F100000000000000002C /* NahjWristViews.swift in Sources */,
 				B7A4F100000000000000002E /* NahjWristEngine.swift in Sources */,
 			);
