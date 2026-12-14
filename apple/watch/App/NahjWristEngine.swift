@@ -14,7 +14,7 @@ final class NahjWristHaptics {
     private static let seenKey = "nahj.wrist.seen"
 
     /// Quiet hours: the kit's default (22:00 to 07:00 on the reading's own clock) until the owner sets NAHJ's (section 9, item 6).
-    static let quietHours = WatchQuietHours.standard
+    static var quietHours: WatchQuietHours { .chosen() }
 
     private var seen: NahjWristSeen? {
         get { UserDefaults.standard.data(forKey: Self.seenKey).flatMap { try? JSONDecoder().decode(NahjWristSeen.self, from: $0) } }
