@@ -29,7 +29,7 @@ struct NahjMacApp: App {
         .windowToolbarStyle(.unified)
         .commands { MacCommands() }
 
-        Settings { MacSettings() }
+        Settings { MacSettings(showsMenuBar: $showsMenuBar) }
 
         // «طلبات الاعتماد» in the menu bar: how many wait for this person and the highest risk, never a case or an action.
         MenuBarExtra(isInserted: $showsMenuBar) {
@@ -40,7 +40,7 @@ struct NahjMacApp: App {
         .menuBarExtraStyle(.window)
     }
 
-    @AppStorage("menuBarApprovals") private var showsMenuBar = true
+    @State private var showsMenuBar = UserDefaults.standard.object(forKey: "menuBarApprovals") as? Bool ?? true
 }
 
 struct MacApprovalsMenuLabel: View {
@@ -170,7 +170,7 @@ struct MacCommands: Commands {
 struct MacSettings: View {
     @ObservedObject private var model = ShellModel.shared
     @AppStorage(MacWebHost.restoreKey) private var restore = true
-    @AppStorage("menuBarApprovals") private var showsMenuBar = true
+    @Binding var showsMenuBar: Bool
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -216,6 +216,9 @@ struct MacSettings: View {
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
         .tint(KitTheme.accent)
+        .onChange(of: showsMenuBar) { value in
+            UserDefaults.standard.set(value, forKey: "menuBarApprovals")
+        }
         .environment(\.layoutDirection, model.english ? .leftToRight : .rightToLeft)
         .environment(\.locale, KitConfig.locale(english: model.english))
     }
