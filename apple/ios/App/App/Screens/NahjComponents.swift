@@ -241,20 +241,18 @@ struct NahjReadable: ViewModifier {
 }
 extension View { func nahjReadable(_ width: CGFloat = 820) -> some View { modifier(NahjReadable(maxWidth: width)) } }
 
-/// A native screen's menu: refresh (⌘R on a keyboard) and «open on the web».
+/// A native screen's menu: refresh (⌘R on a keyboard) when available.
 struct NahjMenu: ToolbarContent {
     var arabic: Bool
     var refresh: (() -> Void)?
-    var openWeb: (() -> Void)?
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            if refresh != nil || openWeb != nil {
+            if refresh != nil {
                 Menu {
                     if let refresh {
                         Button { refresh() } label: { Label(arabic ? "تحديث" : "Refresh", systemImage: "arrow.clockwise") }
                             .keyboardShortcut("r", modifiers: .command)
                     }
-                    if let openWeb { Button { openWeb() } label: { Label(arabic ? "افتح هذه الشاشة في الويب" : "Open this screen on the web", systemImage: "safari") } }
                 } label: { Image(systemName: "ellipsis.circle") }
                     .accessibilityLabel(arabic ? "المزيد من الخيارات" : "More options")
             }

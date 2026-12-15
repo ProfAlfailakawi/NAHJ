@@ -102,8 +102,7 @@ struct NahjReadScaffold<Content: View>: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                NahjMenu(arabic: ar, refresh: native.isSignedIn ? { Task { await model.load(force: true) } } : nil,
-                         openWeb: { actions.showPage() })
+                NahjMenu(arabic: ar, refresh: native.isSignedIn ? { Task { await model.load(force: true) } } : nil)
             }
         }
         .task(id: native.account) { await model.load() }
