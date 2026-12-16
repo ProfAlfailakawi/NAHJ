@@ -13,7 +13,7 @@ private func ago(_ s: TimeInterval) -> Date { T.addingTimeInterval(-s) }
 private struct GalButtons: View {
     let face: NahjLiveFace
     var body: some View {
-        let review = face.destination == "review"
+        let review = face.offersReview
         HStack(spacing: 8) {
             Label(review ? NahjLiveWords.review(arabic: face.arabic) : NahjLiveFace.Words.open(face.arabic), systemImage: review ? "faceid" : "arrow.up.forward.app")
                 .frame(maxWidth: .infinity).padding(.vertical, 5)
