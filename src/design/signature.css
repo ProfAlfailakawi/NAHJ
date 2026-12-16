@@ -1,7 +1,22 @@
 /* «توقيع نهج» — last layer (presentation only). */
 
-/* One calm surface: the graph-paper grid behind every screen goes; the paper colour stays. */
-.ambient-canvas{background-image:none!important}
+/* The UI face is shared by headings, labels, numbers and running text. */
+:root { --text-face: "Cairo", "Segoe UI", Tahoma, sans-serif; }
+body, button, input, select, textarea { font-family: var(--text-face); }
+:root[dir="rtl"] :is(h1,h2,h3,h4,strong,button,label) { letter-spacing: 0; }
+
+/* Glass becomes a solid surface when the system asks for less transparency. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .desktop-rail, .topbar, html:not([data-device="duo"]) .mobile-dock {
+    background: var(--white) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--line-strong) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-nav > .dm-ind { transition: none !important; }
+}
 
 /* The pause button stays where it is (same handler, same placement) but stops shouting:
    a quiet surface with a red mark, solid red only while the autopilot is actually paused. */
