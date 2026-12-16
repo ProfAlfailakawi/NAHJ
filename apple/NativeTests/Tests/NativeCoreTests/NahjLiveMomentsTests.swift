@@ -115,6 +115,9 @@ final class NahjLiveMomentsTests: XCTestCase {
         XCTAssertEqual(f.tone, .muted)
         XCTAssertEqual(f.hero, .word("قراءة قديمة"))
         XCTAssertFalse(f.spoken().contains("4"), "the old count is not read out as current")
+        var multiple = s
+        multiple.others = 3
+        XCTAssertNil(NahjLiveFace.make(state: multiple, now: now, staleDate: stale).chip, "an old reading cannot confirm other moments are still waiting")
         let system = NahjLiveFace.make(state: s, now: now, stale: true)
         XCTAssertTrue(system.old, "the system's own stale flag counts too")
         // A timer card never keeps a clock running for something that may have ended.

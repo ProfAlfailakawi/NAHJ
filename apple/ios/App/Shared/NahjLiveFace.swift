@@ -143,7 +143,7 @@ struct NahjLiveFace: Equatable {
         func face(caption: String?, hero: Hero, foot: String? = nil, footTimer: Date? = nil, flag: String? = nil, state: String? = nil,
                   tone: Tone, symbol: String? = nil, compact: Compact, title: String? = nil, final: Bool = false) -> NahjLiveFace {
             NahjLiveFace(moment: moment, title: title ?? Words.title(moment, arabic: ar), caption: caption, hero: hero, foot: foot, footTimer: footTimer,
-                         flag: flag, stateWord: state, tone: old && !final ? .muted : tone, symbol: symbol ?? Words.symbol(moment), chip: chip,
+                         flag: flag, stateWord: state, tone: old && !final ? .muted : tone, symbol: symbol ?? Words.symbol(moment), chip: old && !final ? nil : chip,
                          old: old && !final, compact: compact, isFinal: final, destination: Words.destination(moment), top: s.top, arabic: ar)
         }
 
