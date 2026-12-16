@@ -47,6 +47,9 @@ struct NahjLiveFace: Equatable {
     var top: String?
     var arabic: Bool
 
+    /// A stale approval opens the general screen to refresh before selecting a request.
+    var offersReview: Bool { destination == "review" && !old }
+
     func spoken() -> String {
         var parts: [String?] = [title, caption]
         switch hero {

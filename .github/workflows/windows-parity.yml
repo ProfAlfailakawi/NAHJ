@@ -53,7 +53,7 @@ jobs:
           section = re.search(r"(?im)^## Windows exception\s*\n([^#]+)", body)
           reason = section.group(1).strip() if section else ""
           activity_only = all(
-              p in ['apple/LiveActivityKit/Sources/LiveKitPatterns.swift', 'apple/LiveActivityKit/Tests/LiveActivityKitTests/LiveKitPatternsTests.swift', 'apple/LiveActivityKit/MANIFEST.sha256', 'apple/ios/App/Shared/NahjLiveFace.swift', 'apple/NativeTests/Tests/NativeCoreTests/NahjLiveMomentsTests.swift', '.github/workflows/windows-parity.yml']
+              p in ['apple/LiveActivityKit/Sources/LiveKitPatterns.swift', 'apple/LiveActivityKit/Tests/LiveActivityKitTests/LiveKitPatternsTests.swift', 'apple/LiveActivityKit/MANIFEST.sha256', 'apple/ios/App/Shared/NahjLiveFace.swift', 'apple/ios/App/NahjWidgets/NahjLiveActivity.swift', 'apple/NahjLiveGallery/Tests/GalTests/Catalog.swift', 'apple/NativeTests/Tests/NativeCoreTests/NahjLiveMomentsTests.swift', '.github/workflows/windows-parity.yml']
               for p in changed if PurePosixPath(p).suffix.lower() not in docs
           )
           if native and not windows and activity_only and "ActivityKit-only" in reason and len(reason) >= 60:

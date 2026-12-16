@@ -18,8 +18,8 @@ private struct ReviewButton: View {
     let face: NahjLiveFace
     @Environment(\.isLuminanceReduced) private var dim
     var body: some View {
-        let review = face.destination == "review"
-        Link(destination: review ? NahjLink.review(face.top) : NahjLink.url(face.destination)) {
+        let review = face.offersReview
+        Link(destination: review ? NahjLink.review(face.top) : NahjLink.url(face.destination == "review" ? "today" : face.destination)) {
             Label(review ? NahjLiveWords.review(arabic: face.arabic) : NahjLiveFace.Words.open(face.arabic), systemImage: review ? "faceid" : "arrow.up.forward.app")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(dim ? NahjPalette.tint : NahjPalette.deep)
