@@ -20,12 +20,14 @@ export type DockMotionOptions = {
   reducedWhen?: () => boolean;
   /** يأخذ المؤشّر لون الزرّ النشط وظلّه واستدارته كما يرسمها الموقع في كل وضعية (data-dm-sample يعيدها لحظة القياس) */
   sampleActive?: boolean;
+  /** Preview the lens on hover and keyboard focus without changing the destination. */
+  previewOnHover?: boolean;
 };
 
 type Box = { x: number; y: number; w: number; h: number };
 
-const EASE = "cubic-bezier(.32,.72,0,1)";
-const MOVE_MS = 380;
+const EASE = "cubic-bezier(.22,.78,.24,1)";
+const MOVE_MS = 260;
 const SHAPE_MS = 420;
 
 let extraReduced: (() => boolean) | undefined;
@@ -76,6 +78,8 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
   let dockBox: Box | null = visible(dock) ? dockLayout(dock) : null;
   let linkBoxes = new Map<HTMLElement, Box>();
   let moveAnim: Animation | null = null;
+  let hovered: HTMLElement | null = null;
+  let focused: HTMLElement | null = null;
 
   const links = () => Array.from(dock.querySelectorAll<HTMLElement>(o.link));
   const remember = () => {
@@ -106,7 +110,7 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
 
   /** يضع المؤشّر تحت الزرّ النشط؛ animate=false يضعه فورًا. */
   const place = (animate: boolean) => {
-    const act = dock.querySelector<HTMLElement>(o.active);
+    const act = (hovered?.isConnected ? hovered : null) || (focused?.isConnected ? focused : null) || dock.querySelector<HTMLElement>(o.active);
     if (!act || !visible(dock)) {
       ind.style.opacity = "0";
       indBox = null;
@@ -213,6 +217,21 @@ function attach(dock: HTMLElement, o: DockMotionOptions) {
   }, { passive: true });
   for (const ev of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) dock.addEventListener(ev, release, { passive: true });
   addEventListener("blur", release);
+
+  if (o.previewOnHover) {
+    const linkAt = (target: EventTarget | null) => {
+      const link = target instanceof Element ? target.closest<HTMLElement>(o.link) : null;
+      return link && dock.contains(link) ? link : null;
+    };
+    dock.addEventListener("pointerover", e => {
+      if (e.pointerType !== "mouse") return;
+      const link = linkAt(e.target);
+      if (link && dock.contains(link) && link !== hovered) { hovered = link; place(true); }
+    }, { passive: true });
+    dock.addEventListener("pointerleave", () => { hovered = null; place(true); }, { passive: true });
+    dock.addEventListener("focusin", e => { focused = linkAt(e.target); place(true); });
+    dock.addEventListener("focusout", e => { focused = linkAt(e.relatedTarget); place(true); });
+  }
 
   // ── الوجهة النشطة: المؤشّر يتبع تغيّر الصنف بعد قبول التنقّل، والنقرات المتتابعة تستقرّ على آخرها. ──
   let raf = 0;

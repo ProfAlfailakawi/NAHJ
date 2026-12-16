@@ -39,6 +39,7 @@ if (new URLSearchParams(window.location.search).get('duo-debug') === '1') {
 
 /* حركة شريط التنقّل (بصرية فقط): مؤشّرٌ منزلق وضغطةٌ فورية، على الهاتف والدوو. */
 installDockMotion({dock: '.mobile-dock', link: 'button', active: 'button.active:not([aria-expanded="true"]), button[aria-current="page"]', sampleActive: true});
+installDockMotion({dock: '.rail-nav', link: '.nav-icon', active: '.nav-icon[aria-current="page"]', previewOnHover: true});
 
 const started = performance.now();
 /* خطأٌ في الرسم يعرض رسالةً وزرّ إعادة تحميل بدل صفحةٍ فارغة (src/components/BootErrorBoundary.tsx). */

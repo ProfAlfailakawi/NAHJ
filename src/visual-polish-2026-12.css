@@ -204,14 +204,9 @@
 .pulse-card.top {
   position: relative; z-index: 1; padding: 18px 18px 16px; touch-action: pan-y; user-select: none;
   transition: transform .26s var(--ease), opacity .26s var(--ease);
-  --strip: var(--moss);
   outline: none;
 }
-.pulse-card.top::before { content: ""; position: absolute; top: 0; inset-inline: 22px; height: 4px; border-radius: 0 0 4px 4px; background: var(--strip); }
 .pulse-card.top:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 45%, transparent), 0 18px 40px -18px rgba(16, 37, 31, .28); }
-.pulse-card.top.risk-medium { --strip: var(--amber); }
-.pulse-card.top.risk-high, .pulse-card.top.risk-critical { --strip: var(--rose); }
-.pulse-card.top.signal { --strip: var(--sky); }
 .pulse-kind { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .pulse-kind svg { width: 15px; height: 15px; }
 .pulse-card h3 { margin: 8px 0 6px; font-size: 19px; line-height: 1.35; font-weight: 800; color: var(--ink); }
