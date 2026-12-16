@@ -91,6 +91,7 @@ struct NahjApprovalsWidget: Widget {
         .configurationDisplayName("اعتمادات تنتظرك")
         .description("طلبات الاعتماد التي تنتظرك، وزر «افتح» لكل طلب. القرار من داخل نهج فقط.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .accountCarPlayPolicy()
         .approvalsContentMargins()
     }
 }
