@@ -10,6 +10,8 @@ import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.appcompat.app.AlertDialog;
 import com.getcapacitor.BridgeActivity;
+import kw.edu.glancekit.GlanceKit;
+import kw.edu.glancekit.GlancePlugin;
 
 public class MainActivity extends BridgeActivity {
 
@@ -20,6 +22,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NahjLiveFcmPlugin.class);
         registerPlugin(NavShortcutsPlugin.class);
+        registerPlugin(GlancePlugin.class);
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) openAppLink(getIntent());
     }
@@ -32,6 +35,7 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         resumed = true;
+        GlanceKit.requestRefresh(this);
         refreshApprovalsNotice();
     }
 

@@ -6,7 +6,7 @@ export type NahjAndroidAction = "start" | "update" | "end";
 export type NahjLiveData = Record<string, string>;
 export interface NahjFcmSender {
   configured(): boolean;
-  send(token: string, data: NahjLiveData, highPriority?: boolean): Promise<{ ok: boolean; gone?: boolean; reason?: string }>;
+  send(token: string, data: NahjLiveData, highPriority?: boolean, collapseKey?: string): Promise<{ ok: boolean; gone?: boolean; reason?: string }>;
 }
 
 const MOMENTS = new Set(["emergency", "approvals", "escalated", "connector", "training", "request", "teaching"]);
@@ -47,7 +47,7 @@ export function createNahjFcmSender(options: { enabled?: () => boolean; projectI
   });
   return {
     configured: () => enabled() && Boolean(projectId()),
-    async send(token, data, highPriority = true) {
+    async send(token, data, highPriority = true, collapseKey = "nahj-live") {
       if (!enabled()) return { ok: false, reason: "FCM_DISABLED" };
       if (!validNahjFcmToken(token)) return { ok: false, gone: true, reason: "FCM_TOKEN_INVALID" };
       const project = projectId();
@@ -55,11 +55,24 @@ export function createNahjFcmSender(options: { enabled?: () => boolean; projectI
       try {
         const response = await fetcher(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(project)}/messages:send`, {
           method: "POST", headers: { authorization: `Bearer ${await accessToken()}`, "content-type": "application/json" },
-          body: JSON.stringify({ message: { token, data, android: { priority: highPriority ? "high" : "normal", ttl: "900s", collapse_key: "nahj-live" } } }),
+          body: JSON.stringify({ message: { token, data, android: { priority: highPriority ? "high" : "normal", ttl: "900s", collapse_key: collapseKey } } }),
           signal: AbortSignal.timeout(12000),
         });
         return response.ok ? { ok: true } : { ok: false, gone: response.status === 404 || response.status === 410, reason: `FCM_${response.status}` };
       } catch (error) { return { ok: false, reason: error instanceof Error ? error.name : "FCM_SEND_FAILED" }; }
     },
+  };
+}
+
+/**
+ * The Android Home Screen widgets' nudge: «something may have changed», with no content. Not the approvals card, so it does
+ * not wait for NAHJ_ANDROID_LIVE_FCM; NAHJ_WIDGET_PUSH_OFF stops it (server/widget.ts). FCM costs nothing.
+ */
+export function createNahjGlanceFcmSender(options: Parameters<typeof createNahjFcmSender>[0] = {}) {
+  const fcm = createNahjFcmSender({ ...options, enabled: () => true });
+  return async (token: string) => {
+    const result = await fcm.send(token, { glance: "1" }, false, "glance");
+    const reason = result.reason === "FCM_PROJECT_UNCONFIGURED" ? "FCM_NOT_CONFIGURED" : result.reason;
+    return { sent: result.ok, dead: result.gone, reason };
   };
 }

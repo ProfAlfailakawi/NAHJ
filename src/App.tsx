@@ -38,6 +38,7 @@ import { PageHeader } from "./components/Primitives";
 import { APPLE_PLANS_NOTICE, isAppleNativeShell } from "./lib/platform";
 import { onNativePushOpened } from "./lib/nativePush";
 import { syncNahjAndroidLive } from "./lib/nahjLiveFcm";
+import { syncNahjGlance, watchNahjGlance } from "./lib/nahjGlance";
 import { buildNativeData, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from "./native/nativeData";
 import { sectionFromHash, withViewTransition, writeSectionHash } from "./lib/sectionHash";
 import type { ApprovalRequest,AuditEvent,AutonomyLevel,Connector,LearningProposal,Organization,ShadowComparison,Skill,TestCase,User,WorkItem } from "./types";
@@ -322,6 +323,11 @@ export default function App(){
     window.addEventListener("nahj:notification-permission",sync);
     return()=>window.removeEventListener("nahj:notification-permission",sync);
   },[account?.id,account?.role,authState,demoActive]);
+  /* ودجت الشاشة في أندرويد: مفتاحها يُعطى للحساب الداخل وحده، ويُمحى عند الخروج أو تبديل الحساب. */
+  useEffect(()=>{
+    if(authState==="checking")return;
+    return watchNahjGlance(()=>syncNahjGlance(authState==="authenticated"&&!demoActive?account?.id||null:null,account?.role||null,lang,csrfToken()));
+  },[account?.id,account?.role,authState,demoActive,lang]);
   useEffect(()=>{ registerNativeAuth(()=>nativeRequestHeaders(csrfToken(),lang)); },[lang]);
   useEffect(()=>{ registerNativeActions({closeApproval:()=>setActiveApproval(null),refresh:()=>{void loadAll()},openApproval:(id:string)=>{if(typeof id==="string"&&/^[\w.:-]{1,128}$/.test(id))setActiveApproval(id)}}); },[loadAll]);
 

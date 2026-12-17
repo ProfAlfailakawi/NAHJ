@@ -1,0 +1,10 @@
+{
+  "english": false,
+  "approvals": { "n": 3, "risk": 2, "since": 1797490800, "items": [
+    { "id": "a1", "kind": "refund", "risk": 2, "since": 1797490800 },
+    { "id": "a2", "kind": "external", "risk": 1, "since": 1797494400 },
+    { "id": "a3", "kind": "other", "risk": 0, "since": 1797496200 }
+  ] },
+  "work": { "open": 4, "escalated": 1, "next": { "code": "WK-104", "label": "إصدار عرض سعر", "state": "escalated" } },
+  "health": { "running": 6, "stopped": 1, "paused": true, "pausedAt": 1797494400 }
+}

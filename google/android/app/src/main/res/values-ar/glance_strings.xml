@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gw_approvals_name">الاعتمادات</string>
+    <string name="gw_approvals_description">ما ينتظر قرارك.</string>
+    <string name="gw_now_name">عملي اليوم</string>
+    <string name="gw_now_description">الحالة التالية وكم بقي.</string>
+    <string name="gw_health_name">حال الأتمتة</string>
+    <string name="gw_health_description">المهارات العاملة والموقوفة والإيقاف الطارئ.</string>
+</resources>

@@ -13,6 +13,7 @@ import { db } from "./db.ts";
 import { DemoSandbox } from "./db.ts";
 import { createApnsSender, type ApnsSender } from "./apnsPush.ts";
 import { canDecide, isLiveApproval, liveKind, liveRiskRank, selfBarred } from "./liveApprovals.ts";
+import { createNahjGlanceFcmSender } from "./liveFcm.ts";
 import { createGlance, glanceBearer, glanceSha, type GlanceRecord } from "./widgetGlance.ts";
 import { widgetKeyOwners, widgetKeyStore } from "./widgetKeys.ts";
 import type { ApprovalRequest, Skill, WorkItem } from "../src/types";
@@ -105,6 +106,9 @@ function stillAllowed(record: GlanceRecord, nowMs: number): AccountRow | null {
 let sender: ApnsSender = createApnsSender();
 export function setWidgetSender(next: ApnsSender): void { sender = next; }
 
+let fcmSender = createNahjGlanceFcmSender();
+export function setWidgetFcmSender(next: typeof fcmSender): void { fcmSender = next; }
+
 export const widgetGlance = createGlance({
   store: widgetKeyStore,
   read: async record => {
@@ -115,6 +119,7 @@ export const widgetGlance = createGlance({
     const result = await sender.sendWidget(token, kind);
     return { sent: result.ok, dead: result.gone, reason: result.skipped ? "APNS_NOT_CONFIGURED" : result.error };
   },
+  sendFcm: token => fcmSender(token),
   readingOn: () => process.env.NAHJ_WIDGET_READING_OFF !== "1",
   pushOn: () => process.env.NAHJ_WIDGET_PUSH_OFF !== "1",
 });
@@ -127,7 +132,8 @@ let queue: Promise<unknown> = Promise.resolve();
  * العاجل (طلبٌ جديد أو محسوم، مهارةٌ أُوقفت أو شُغّلت، إيقافٌ طارئ أو رفعه) لا ينتظر ربع الساعة. والمؤجَّل لا يُسجَّل مُرسلاً.
  */
 export async function widgetsChanged(urgent = false): Promise<void> {
-  if (db.isDemo || !sender.configured()) return;
+  /* بلا APNs تبقى ودجت أندرويد تُنبَّه: كل قناةٍ تقول وحدها إنها غير مهيأة. */
+  if (db.isDemo) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const paused = !!db.emergencyPause?.active;
@@ -176,7 +182,7 @@ export function registerWidgetKeyRoutes(router: Router): Router {
       /* مفتاحٌ مجهول: حدٌّ صغير لكل عنوان، ولا كتابة. */
       if (!(await widgetKeyStore.get(id))) return { status: limited(`unknown:${req.ip}`, 10) ? 429 : 401 };
       if (limited(`key:${id}`, 30)) return { status: 429 };
-      return widgetGlance.snapshot(key, { known: req.body?.known, push: req.body?.push });
+      return widgetGlance.snapshot(key, { known: req.body?.known, push: req.body?.push, fcm: req.body?.fcm });
     });
   });
   router.post("/revoke", (req: Request, res: Response) => {
