@@ -5,6 +5,7 @@ import { openDatabase } from "./persistence.ts";
 import { DemoSandbox } from "./db.ts";
 import { checkLimit } from "./billing.ts";
 import { revokeIdentityLinksForAccount } from "./identityStore.ts";
+import { revokeWidgetKeys, revokeWidgetKeysForSession } from "./widgetKeys.ts";
 
 /*
  * المصادقة.
@@ -310,6 +311,7 @@ export async function login(email: unknown, password: unknown): Promise<LoginRes
 export function logout(sessionToken: string | undefined) {
   if (!sessionToken) return;
   openDatabase().prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha256(sessionToken));
+  revokeWidgetKeysForSession(sessionToken);
 }
 
 export function purgeExpiredSessions() {
@@ -626,6 +628,7 @@ export function updateAccount(accountId: string, changes: { role?: AccountRole; 
   // تعطيل الحساب أو خفض دوره يطرد جلساته فوراً؛ وإلّا بقي الدور القديم سارياً حتى تنتهي.
   if (status !== 'ACTIVE' || role !== current.role) {
     db.prepare('DELETE FROM sessions WHERE account_id = ?').run(accountId);
+    revokeWidgetKeys(accountId);
   }
   return listAccounts().find(account => account.id === accountId)!;
 }
@@ -664,6 +667,7 @@ export async function adminSetPassword(accountId: string, newPassword: unknown, 
   db.prepare('UPDATE accounts SET password_hash = ?, password_salt = ?, failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?')
     .run(hash, salt, now(), accountId);
   db.prepare('DELETE FROM sessions WHERE account_id = ?').run(accountId);
+  revokeWidgetKeys(accountId);
 }
 
 /**
@@ -698,6 +702,7 @@ export async function changeOwnPassword(accountId: string, currentPassword: unkn
    * كانت الجلسة المسروقة تبقى صالحة حتى ثماني ساعات بعد «إصلاح» الحساب. جلسة
    * صاحب الطلب نفسها تبقى كي لا يُرمى خارج الشاشة التي ضغط فيها «حفظ».
    */
+  revokeWidgetKeys(accountId);
   if (keepSessionToken) {
     db.prepare('DELETE FROM sessions WHERE account_id = ? AND token_hash <> ?').run(accountId, sha256(keepSessionToken));
   } else {
@@ -714,6 +719,7 @@ export async function changeOwnPassword(accountId: string, currentPassword: unkn
 export function revokeSessions(accountId: string, requesterId?: string): number {
   assertNotSeizingOwner(accountId, requesterId, 'تُنهى جلساته');
   const result = openDatabase().prepare('DELETE FROM sessions WHERE account_id = ?').run(accountId);
+  revokeWidgetKeys(accountId);
   return Number(result.changes ?? 0);
 }
 

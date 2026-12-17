@@ -15,6 +15,7 @@ import fs from "fs";
 import { apiRouter, authRouter } from "./server/routes.ts";
 import { demoEntryGuard } from "./server/demoEntryGuard.ts";
 import { registerPublicLiveRoutes } from "./server/liveApprovals.ts";
+import { registerWidgetKeyRoutes } from "./server/widget.ts";
 import { paymentPublicRouter } from "./server/paymentRoutes.ts";
 import { publicRouter, spaFallbackAllowed } from "./server/publicPages.ts";
 import { bootstrapFirstAccount, ensureOwnerAccount, isSecureRequest, purgeExpiredSessions, readCookie } from "./server/auth.ts";
@@ -179,6 +180,8 @@ async function startServer() {
 
   /* البطاقة الحيّة بلا جلسة: إلغاء التسجيل من الخلفية، ونبضة Cloud Tasks (بتوكنها). */
   app.use("/api/live", registerPublicLiveRoutes(express.Router()));
+  /* ودجت الشاشة الرئيسية: القراءة والسحب بمفتاحها وحده (server/widget.ts). */
+  app.use("/api/widget", registerWidgetKeyRoutes(express.Router()));
 
   // Health check endpoints for cloud deployment and probes.
   // Point monitors at /api/health (or /_health). On Cloud Run the front end

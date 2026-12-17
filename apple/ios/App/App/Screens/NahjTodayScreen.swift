@@ -34,11 +34,13 @@ final class NahjTodayModel: ObservableObject {
         }
         if let b = resource.value {
             // What leaves the app: the widget's reading and the Spotlight entries (the same lists the screen shows).
-            NahjCompanion.shared.update(NahjBriefingBuild.make(bundle: b, account: native.account, role: native.role, arabic: native.arabic))
+            // The demo's lists are never written outside the app: they would read as real there.
+            NahjCompanion.shared.update(native.demo ? nil : NahjBriefingBuild.make(bundle: b, account: native.account, role: native.role, arabic: native.arabic))
             NahjCompanion.shared.index(NahjSpot.items(from: b, arabic: native.arabic))
             // The card follows only a reading the server has just answered. An offline copy (the refresh failed) must not
             // update or end a card the server's pushes made newer.
             if case .loaded(_, false, _) = resource.state {
+                NahjWidgetLink.shared.update(account: native.account, role: native.role, arabic: native.arabic, demo: native.demo, force: true)
                 NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic, role: native.role, account: native.account),
                                                 newest: NahjLiveBuild.newest(bundle: b, role: native.role, account: native.account))
                 // The Apple Watch follows the same fresh answer (kinds, levels, times and counts only). Not in the Mac app.

@@ -8,10 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		11FE1A4D0000000000000065 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000001 /* LiveKitCore.swift */; };
+		EBFF3C86B388B12FA9E05D80 /* GlanceKitVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 217E50EE19B12D9E52AC15E6 /* GlanceKitVault.swift */; };
+		4E3F8197C0B84CB02271375B /* GlanceKitClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D7A63773C99433CEC1CACA /* GlanceKitClient.swift */; };
+		4CBFB7BB36460E7360244C2A /* GlanceKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E425AC910B6FD68A06C34DA /* GlanceKitCore.swift */; };
 		11FE1A4D0000000000000066 /* LiveKitOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000002 /* LiveKitOutbox.swift */; };
 		11FE1A4D0000000000000067 /* LiveKitCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000003 /* LiveKitCoordinator.swift */; };
 		11FE1A4D0000000000000068 /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000004 /* LiveKitViews.swift */; };
 		11FE1A4D00000000000000C9 /* LiveKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000001 /* LiveKitCore.swift */; };
+		8E0CC340B0A8FB2197E422F8 /* GlanceKitVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 217E50EE19B12D9E52AC15E6 /* GlanceKitVault.swift */; };
+		3993DF7381D2DD168C801269 /* GlanceKitClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D7A63773C99433CEC1CACA /* GlanceKitClient.swift */; };
+		9257C1E6B2D98E463570FA7A /* GlanceKitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E425AC910B6FD68A06C34DA /* GlanceKitCore.swift */; };
 		11FE1A4D00000000000000CA /* LiveKitViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000004 /* LiveKitViews.swift */; };
 		11FE1A4D0000000000000069 /* LiveKitCalm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000005 /* LiveKitCalm.swift */; };
 		11FE1A4D000000000000006A /* LiveKitCalmState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FE1A4D0000000000000006 /* LiveKitCalmState.swift */; };
@@ -74,9 +80,18 @@
 		9CCF23A07D89DB01FAC807CB /* NahjWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62B6873EEA3A6EBBF0CC022 /* NahjWidgets.swift */; };
 		F820011B2CC2DECEA1C72C29 /* NahjBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C476326E9E6945C45887D607 /* NahjBriefing.swift */; };
 		DF94512E2FFEDB21F9F6E4E7 /* NahjShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A866B197C430F39138F7932 /* NahjShared.swift */; };
+		69654615E37F3B0C138CD767 /* NahjGlanceFaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30944B121624EC39FB3293E4 /* NahjGlanceFaces.swift */; };
+		CA434DF9BA10BFAF994D1195 /* NahjGlanceArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE2CFBB0BC92AB7D50D3110 /* NahjGlanceArt.swift */; };
+		1B6D057D5E6628A6CC92DC60 /* NahjGlanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B6F912D517E3F69DBF8B4 /* NahjGlanceSource.swift */; };
+		5FE19A3531375A2058818E57 /* NahjGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C26338BD52B4F0FB6CB508F3 /* NahjGlance.swift */; };
 		F2EF863110A861E4924BDEE5 /* NahjBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C476326E9E6945C45887D607 /* NahjBriefing.swift */; };
 		ADFFD7994899C5EAFC7D8C3F /* NahjShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A866B197C430F39138F7932 /* NahjShared.swift */; };
+		B26D80680DEDABAB3F91F446 /* NahjGlanceFaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30944B121624EC39FB3293E4 /* NahjGlanceFaces.swift */; };
+		2AF3CBBD7FDD1CC22EB01D49 /* NahjGlanceArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE2CFBB0BC92AB7D50D3110 /* NahjGlanceArt.swift */; };
+		DBC583E951C4C33A63ABE2C0 /* NahjGlanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 791B6F912D517E3F69DBF8B4 /* NahjGlanceSource.swift */; };
+		4EF5AD63A2CEBDEEAD70E588 /* NahjGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C26338BD52B4F0FB6CB508F3 /* NahjGlance.swift */; };
 		3D88BE058156F2BB322823BD /* NahjCompanion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */; };
+		80EE142AC0D3726E9986E665 /* NahjWidgetLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70402208E1C309579AC375EC /* NahjWidgetLink.swift */; };
 		EBF2701ABEBA48054872193A /* NahjBriefingBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */; };
 		7575B993B06E7A47B22214CA /* NahjWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7640E688CC01E532214B0273 /* NahjMoreScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7068DEC30DB9F88AB77FB9B2 /* NahjMoreScreens.swift */; };
@@ -194,6 +209,9 @@
 
 /* Begin PBXFileReference section */
 		11FE1A4D0000000000000001 /* LiveKitCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitCore.swift; path = ../../LiveActivityKit/Sources/LiveKitCore.swift; sourceTree = SOURCE_ROOT; };
+		217E50EE19B12D9E52AC15E6 /* GlanceKitVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GlanceKitVault.swift; path = ../../GlanceKit/Sources/GlanceKitVault.swift; sourceTree = SOURCE_ROOT; };
+		94D7A63773C99433CEC1CACA /* GlanceKitClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GlanceKitClient.swift; path = ../../GlanceKit/Sources/GlanceKitClient.swift; sourceTree = SOURCE_ROOT; };
+		5E425AC910B6FD68A06C34DA /* GlanceKitCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GlanceKitCore.swift; path = ../../GlanceKit/Sources/GlanceKitCore.swift; sourceTree = SOURCE_ROOT; };
 		11FE1A4D0000000000000002 /* LiveKitOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitOutbox.swift; path = ../../LiveActivityKit/Sources/LiveKitOutbox.swift; sourceTree = SOURCE_ROOT; };
 		11FE1A4D0000000000000003 /* LiveKitCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitCoordinator.swift; path = ../../LiveActivityKit/Sources/LiveKitCoordinator.swift; sourceTree = SOURCE_ROOT; };
 		11FE1A4D0000000000000005 /* LiveKitCalm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveKitCalm.swift; path = ../../LiveActivityKit/Sources/LiveKitCalm.swift; sourceTree = SOURCE_ROOT; };
@@ -253,7 +271,12 @@
 		53613C5072F7D28104E049F8 /* NahjWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = NahjWidgets.entitlements; sourceTree = "<group>"; };
 		C476326E9E6945C45887D607 /* NahjBriefing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjBriefing.swift; sourceTree = "<group>"; };
 		5A866B197C430F39138F7932 /* NahjShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjShared.swift; sourceTree = "<group>"; };
+		30944B121624EC39FB3293E4 /* NahjGlanceFaces.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjGlanceFaces.swift; sourceTree = "<group>"; };
+		8DE2CFBB0BC92AB7D50D3110 /* NahjGlanceArt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjGlanceArt.swift; sourceTree = "<group>"; };
+		791B6F912D517E3F69DBF8B4 /* NahjGlanceSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjGlanceSource.swift; sourceTree = "<group>"; };
+		C26338BD52B4F0FB6CB508F3 /* NahjGlance.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NahjGlance.swift; sourceTree = "<group>"; };
 		3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjCompanion.swift; sourceTree = "<group>"; };
+		70402208E1C309579AC375EC /* NahjWidgetLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjWidgetLink.swift; sourceTree = "<group>"; };
 		6F945716BD186C585CF1ED6B /* NahjBriefingBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjBriefingBuild.swift; sourceTree = "<group>"; };
 		CE7D60F327F01A40D730BBAB /* NahjWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NahjWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7068DEC30DB9F88AB77FB9B2 /* NahjMoreScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NahjMoreScreens.swift; sourceTree = "<group>"; };
@@ -402,6 +425,7 @@
 			children = (
 				DBAB557A5F94760949F09FAB /* NahjIntents.swift */,
 				3D25D5C1FF423B6518D1DAD4 /* NahjCompanion.swift */,
+				70402208E1C309579AC375EC /* NahjWidgetLink.swift */,
 				E2494714C4CB12C401B7879B /* NahjLiveController.swift */,
 				AA9E0001A1B2C3D4E5F60014 /* NahjCardsScreen.swift */,
 				F6D5DF4EB3797A05CF43120C /* NahjNative.swift */,
@@ -435,6 +459,9 @@
 				C476326E9E6945C45887D607 /* NahjBriefing.swift */,
 				B61752C7ADA9AE9D11AB8657 /* NahjLive.swift */,
 				11FE1A4D0000000000000001 /* LiveKitCore.swift */,
+				217E50EE19B12D9E52AC15E6 /* GlanceKitVault.swift */,
+				94D7A63773C99433CEC1CACA /* GlanceKitClient.swift */,
+				5E425AC910B6FD68A06C34DA /* GlanceKitCore.swift */,
 				11FE1A4D0000000000000002 /* LiveKitOutbox.swift */,
 				11FE1A4D0000000000000003 /* LiveKitCoordinator.swift */,
 				11FE1A4D0000000000000004 /* LiveKitViews.swift */,
@@ -449,6 +476,10 @@
 				AA9E0001A1B2C3D4E5F60011 /* NahjLiveFace.swift */,
 				AA9E0001A1B2C3D4E5F60012 /* NahjLiveFaceView.swift */,
 				5A866B197C430F39138F7932 /* NahjShared.swift */,
+				30944B121624EC39FB3293E4 /* NahjGlanceFaces.swift */,
+				8DE2CFBB0BC92AB7D50D3110 /* NahjGlanceArt.swift */,
+				791B6F912D517E3F69DBF8B4 /* NahjGlanceSource.swift */,
+				C26338BD52B4F0FB6CB508F3 /* NahjGlance.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -733,9 +764,17 @@
 				4F87D917F3EF723E30208EEC /* NahjShortcuts.swift in Sources */,
 				F2EF863110A861E4924BDEE5 /* NahjBriefing.swift in Sources */,
 				ADFFD7994899C5EAFC7D8C3F /* NahjShared.swift in Sources */,
+				B26D80680DEDABAB3F91F446 /* NahjGlanceFaces.swift in Sources */,
+				2AF3CBBD7FDD1CC22EB01D49 /* NahjGlanceArt.swift in Sources */,
+				DBC583E951C4C33A63ABE2C0 /* NahjGlanceSource.swift in Sources */,
+				4EF5AD63A2CEBDEEAD70E588 /* NahjGlance.swift in Sources */,
 				3D88BE058156F2BB322823BD /* NahjCompanion.swift in Sources */,
+				80EE142AC0D3726E9986E665 /* NahjWidgetLink.swift in Sources */,
 				8B159092BEFE6325A8484C0B /* NahjLive.swift in Sources */,
 				11FE1A4D0000000000000065 /* LiveKitCore.swift in Sources */,
+				EBFF3C86B388B12FA9E05D80 /* GlanceKitVault.swift in Sources */,
+				4E3F8197C0B84CB02271375B /* GlanceKitClient.swift in Sources */,
+				4CBFB7BB36460E7360244C2A /* GlanceKitCore.swift in Sources */,
 				11FE1A4D0000000000000066 /* LiveKitOutbox.swift in Sources */,
 				11FE1A4D0000000000000067 /* LiveKitCoordinator.swift in Sources */,
 				11FE1A4D0000000000000068 /* LiveKitViews.swift in Sources */,
@@ -799,6 +838,9 @@
 				9CCF23A07D89DB01FAC807CB /* NahjWidgets.swift in Sources */,
 				8063ED3CD7D21D731CACC9D3 /* NahjLive.swift in Sources */,
 				11FE1A4D00000000000000C9 /* LiveKitCore.swift in Sources */,
+				8E0CC340B0A8FB2197E422F8 /* GlanceKitVault.swift in Sources */,
+				3993DF7381D2DD168C801269 /* GlanceKitClient.swift in Sources */,
+				9257C1E6B2D98E463570FA7A /* GlanceKitCore.swift in Sources */,
 				11FE1A4D00000000000000CA /* LiveKitViews.swift in Sources */,
 				11FE1A4D00000000000000CB /* LiveKitCalm.swift in Sources */,
 				11FE1A4D00000000000000D1 /* LiveKitCalmState.swift in Sources */,
@@ -812,6 +854,10 @@
 				E1E1EC506FF88A14250DD8B5 /* NahjLiveActivity.swift in Sources */,
 				F820011B2CC2DECEA1C72C29 /* NahjBriefing.swift in Sources */,
 				DF94512E2FFEDB21F9F6E4E7 /* NahjShared.swift in Sources */,
+				69654615E37F3B0C138CD767 /* NahjGlanceFaces.swift in Sources */,
+				CA434DF9BA10BFAF994D1195 /* NahjGlanceArt.swift in Sources */,
+				1B6D057D5E6628A6CC92DC60 /* NahjGlanceSource.swift in Sources */,
+				5FE19A3531375A2058818E57 /* NahjGlance.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

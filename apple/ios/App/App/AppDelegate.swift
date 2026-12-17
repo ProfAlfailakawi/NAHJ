@@ -25,6 +25,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // PushNotifications، فتصل إلى الصفحة عبر حدث "registration".
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        GlanceSilent.received(deviceToken: deviceToken)
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications,
                                         object: deviceToken)
     }
@@ -33,6 +34,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications,
                                         object: error)
+    }
+
+    // iOS 17 to 25: the server's silent widget refresh (no data in it). iOS 26 widgets have their own push.
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard GlanceSilent.isRefresh(userInfo) else { completionHandler(.noData); return }
+        Task { @MainActor in completionHandler(await NahjWidgetLink.shared.refresh(force: true) ? .newData : .noData) }
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

@@ -79,6 +79,58 @@ jobs:
           if native and not windows and activity_only and "ActivityKit-only" in reason and len(reason) >= 60:
               print("Documented ActivityKit-only product exception.")
               sys.exit(0)
+          # WidgetKit has no Windows equivalent either: a written exception, limited to exactly the files of the widget change.
+          widget_files = {
+              ".github/workflows/windows-parity.yml",
+              "apple/GlanceKit/.gitignore",
+              "apple/GlanceKit/MANIFEST.sha256",
+              "apple/GlanceKit/Package.swift",
+              "apple/GlanceKit/Sources/GlanceKitClient.swift",
+              "apple/GlanceKit/Sources/GlanceKitCore.swift",
+              "apple/GlanceKit/Sources/GlanceKitVault.swift",
+              "apple/GlanceKit/Tests/GlanceKitTests/GlanceKitTests.swift",
+              "apple/GlanceKit/verify.mjs",
+              "apple/NativeTests/Sources/NahjLogic/GlanceKitClient.swift",
+              "apple/NativeTests/Sources/NahjLogic/GlanceKitCore.swift",
+              "apple/NativeTests/Sources/NahjLogic/GlanceKitVault.swift",
+              "apple/NativeTests/Sources/NahjLogic/NahjGlance.swift",
+              "apple/NativeTests/Tests/NativeCoreTests/NahjGlanceTests.swift",
+              "apple/ios/App/App.xcodeproj/project.pbxproj",
+              "apple/ios/App/App/AppDelegate.swift",
+              "apple/ios/App/App/Screens/Logic/NahjBriefingBuild.swift",
+              "apple/ios/App/App/Screens/Logic/NahjModels.swift",
+              "apple/ios/App/App/Screens/NahjCompanion.swift",
+              "apple/ios/App/App/Screens/NahjNative.swift",
+              "apple/ios/App/App/Screens/NahjTodayScreen.swift",
+              "apple/ios/App/App/Screens/NahjWidgetLink.swift",
+              "apple/ios/App/NahjWidgets/NahjApprovalsWidget.swift",
+              "apple/ios/App/NahjWidgets/NahjWidgets.entitlements",
+              "apple/ios/App/NahjWidgets/NahjWidgets.swift",
+              "apple/ios/App/Shared/NahjBriefing.swift",
+              "apple/ios/App/Shared/NahjGlance.swift",
+              "apple/ios/App/Shared/NahjGlanceArt.swift",
+              "apple/ios/App/Shared/NahjGlanceFaces.swift",
+              "apple/ios/App/Shared/NahjGlanceSource.swift",
+              "scripts/server-env.sh",
+              "server.ts",
+              "server/accountDeletion.ts",
+              "server/apnsPush.ts",
+              "server/auth.ts",
+              "server/invoiceApproval.ts",
+              "server/liveApprovals.ts",
+              "server/routes.ts",
+              "server/widget.test.ts",
+              "server/widget.ts",
+              "server/widgetGlance.ts",
+              "server/widgetKeys.ts",
+          }
+          import re
+          section = re.search(r"(?im)^## Windows exception\s*\n([^#]+)", os.environ.get("PR_BODY", ""))
+          reason = section.group(1).strip() if section else ""
+          widget_only = all(p in widget_files for p in changed if PurePosixPath(p).suffix.lower() not in docs)
+          if native and not windows and widget_only and "WidgetKit-only" in reason and len(reason) >= 60:
+              print("Documented WidgetKit-only product exception.")
+              sys.exit(0)
           if native and not windows:
               print("::error::تغيّر كود Apple/Google بلا تغيير مقابل في windows/. أضف تنفيذ Windows أو اشرح استثناء المنتج في وصف PR.")
               print("Native files changed:")

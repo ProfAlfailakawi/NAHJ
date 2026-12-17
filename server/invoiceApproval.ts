@@ -46,7 +46,7 @@ export const openInvoiceApproval: NonNullable<typeof McpEngineHash.approvalGate>
     state: "waiting_approval" as const,
     riskLevel: "high" as const,
     assignedMode: "ai" as const,
-    createdAt: "الآن",
+    createdAt: now,
     updatedAt: "الآن",
     progressPercent: 75,
     currentStepTitle: "بانتظار القرار",
