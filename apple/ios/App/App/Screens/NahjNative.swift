@@ -201,7 +201,9 @@ final class NahjNative: ObservableObject {
         if pageApproval != data.approval { pageApproval = data.approval }
         adopt(account: data.authenticated ? data.account : nil)
         // The Home Screen widgets' key follows the person and their role (asked only when that changes).
+        #if os(iOS)
         if data.authenticated { NahjWidgetLink.shared.update(account: data.account, role: data.role, arabic: data.arabic, demo: data.demo) }
+        #endif
         // The push-to-start registration follows who is signed in (the kit sends it only when it changed).
         #if os(iOS)
         if data.authenticated { NahjLive.refresh() }
