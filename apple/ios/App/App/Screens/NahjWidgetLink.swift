@@ -54,7 +54,8 @@ final class NahjWidgetLink {
         guard force || Date().timeIntervalSince(refreshedAt) > 60 else { return false }
         refreshedAt = Date()
         switch await GlanceSource<NahjGlance>.nahj.renew() {
-        case .reading?, .empty?: WidgetCenter.shared.reloadAllTimelines(); return true
+        // `.same` too: the widgets' copy of the reading just became current again.
+        case .reading?, .same?, .empty?: WidgetCenter.shared.reloadAllTimelines(); return true
         case .refused?: asked = nil; WidgetCenter.shared.reloadAllTimelines(); return false
         default: return false
         }

@@ -14,20 +14,21 @@ const world = (over: Partial<WidgetWorld> = {}): WidgetWorld => ({
   configured: true, pause: null,
   approvals: [{ id: "a1", status: "pending", riskLevel: "high", requestedAt: iso, requiredRole: "manager", requestedBy: "x", actionName: "فاتورة سالم 500", reasonCode: "", workTitle: "سالم الخاص", payload: {} } as never],
   work: [{ id: "w1", code: "WK-1", title: "سالم الخاص", skillName: "إصدار عرض سعر", contactName: "سالم", contactPhone: "99999999", state: "escalated", riskLevel: "low", createdAt: iso } as never,
-    { id: "w0", code: "WK-0", title: "بذرة", skillName: "بذرة", state: "queued", riskLevel: "low", createdAt: "اليوم، 10:28 ص" } as never],
+    { id: "w0", code: "WK-0", title: "بذرة", skillName: "بذرة", state: "queued", riskLevel: "low", createdAt: "الآن" } as never,
+    { id: "w2", code: "SIM", title: "", skillName: "محاكي", state: "queued", riskLevel: "low", createdAt: iso, details: { channel: "simulator" } } as never],
   skills: [{ status: "active", killSwitchActive: false } as never, { status: "active", killSwitchActive: true } as never],
   ...over,
 });
 
 test("the reading carries counts and closed words, never a person, a case title or an amount", () => {
   const text = JSON.stringify(widgetReading(world(), "me", "admin", false));
-  for (const secret of ["سالم", "99999999", "500", "الخاص", "بذرة"]) assert.ok(!text.includes(secret), secret);
+  for (const secret of ["سالم", "99999999", "500", "الخاص", "محاكي"]) assert.ok(!text.includes(secret), secret);
   const r = widgetReading(world(), "me", "admin", false)!;
   assert.equal((r.approvals as { n: number }).n, 1);
-  assert.deepEqual([r.work.open, r.work.escalated, r.health.running, r.health.stopped], [1, 1, 1, 1]);
+  assert.deepEqual([r.work.open, r.work.escalated, r.health.running, r.health.stopped], [2, 1, 1, 1]);
 });
 
-test("each role reads its own, and seed data is never read", () => {
+test("each role reads its own, and an unconfigured (seed) store is never read", () => {
   assert.equal(widgetReading(world(), "me", "operator", false)!.approvals, undefined);
   assert.equal(widgetReading(world(), "me", "viewer", false)!.approvals, undefined);
   assert.equal(widgetReading(world(), "me", "partner", false), null);
@@ -99,4 +100,18 @@ test("a widget push carries no data and goes to the widgets topic", async () => 
   assert.equal(seen[0].headers["apns-push-type"], "widgets");
   assert.equal(seen[0].headers["apns-topic"], "com.example.app.push-type.widgets");
   assert.equal(seen[0].body, '{"aps":{"content-changed":true}}');
+});
+
+test("widget traffic writes nothing to the database file", async () => {
+  const id = sha("traffic");
+  await widgetKeyStore.set(id, { owner: "o", language: "ar", deviceId: "d", updatedAt: Date.now() });
+  const writes = () => Number((openDatabase().prepare("SELECT total_changes() AS n").get() as { n: number }).n);
+  const before = writes();
+  await widgetKeyStore.patch(id, { seen: "h1", updatedAt: Date.now() });
+  await widgetKeyStore.patch(id, { told: "h2", toldAt: Date.now() });
+  assert.equal(writes(), before);
+  const record = (await widgetKeyStore.get(id))!;
+  assert.deepEqual([record.seen, record.told], ["h1", "h2"]);
+  await widgetKeyStore.patch(id, { push: "ab".repeat(32) });
+  assert.equal(writes(), before + 1);
 });

@@ -59,10 +59,12 @@ export function widgetReading(world: WidgetWorld, accountId: string, role: strin
       })),
     };
   }
-  /* البذرة تحمل «اليوم، 10:28 ص» لا وقتاً: ما لا وقت له لا يُعدّ حالةً حقيقية. */
-  const open = world.work.filter(w => w.state !== "completed" && seconds(w.createdAt) !== undefined);
+  /* البذرة يمنعها configured (الإعداد يمحوها) لا شكلُ التاريخ: حالاتٌ حقيقية خُزِّنت بـ«الآن». حالات المحاكي لا تُعدّ. */
+  const open = world.work.filter(w => w.state !== "completed" && (w as { details?: { channel?: string } }).details?.channel !== "simulator");
+  const asked = new Map(world.approvals.map(a => [a.workItemId, seconds(a.requestedAt)]));
+  const made = (w: WorkItem) => seconds(w.createdAt) ?? asked.get(w.id) ?? Number.MAX_SAFE_INTEGER;
   const next = [...open].sort((a, b) => (WORK_ORDER[a.state] ?? 9) - (WORK_ORDER[b.state] ?? 9)
-    || liveRiskRank(b.riskLevel) - liveRiskRank(a.riskLevel) || seconds(a.createdAt)! - seconds(b.createdAt)!)[0];
+    || liveRiskRank(b.riskLevel) - liveRiskRank(a.riskLevel) || made(a) - made(b))[0];
   const stopped = world.skills.filter(s => s.killSwitchActive || s.status === "paused").length;
   const pausedAt = world.pause?.active ? seconds(world.pause.at) : undefined;
   return {
@@ -122,7 +124,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /**
  * تغيّر شيءٌ قد تعرضه الودجت. لا يرمي ولا يطيل الطلب فوق المهلة، ويُستدعى بعد إرسال البطاقة الحية فلا يؤخّرها.
- * العاجل (طلبٌ جديد، إيقافٌ طارئ أو رفعه) لا ينتظر ربع الساعة. والمؤجَّل لا يُسجَّل مُرسلاً.
+ * العاجل (طلبٌ جديد أو محسوم، مهارةٌ أُوقفت أو شُغّلت، إيقافٌ طارئ أو رفعه) لا ينتظر ربع الساعة. والمؤجَّل لا يُسجَّل مُرسلاً.
  */
 export async function widgetsChanged(urgent = false): Promise<void> {
   if (db.isDemo || !sender.configured()) return;

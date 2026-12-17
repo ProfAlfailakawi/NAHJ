@@ -632,7 +632,7 @@ apiRouter.post("/setup/organization", requireRole("admin"), async (req: Authenti
   if (!setupSectorCodes().includes(sector)) return void res.status(400).json({ error: "اختر قطاع المؤسسة.", code: "SECTOR_REQUIRED" });
   const result = db.configureOrganization(sector, name, nameEn, req.account?.name || "مشرف");
   if (!result.ok) return void res.status(400).json({ error: result.reason });
-  await liveChanged(db.approvalRequests);
+  await liveChanged(db.approvalRequests, { urgent: true });
   res.json({ ok: true, organization: db.organization, sectorCode: db.sectorCode });
 });
 
@@ -1148,7 +1148,7 @@ apiRouter.post("/skills/:id/rollback", requireRole("admin", "manager"), (req: Re
 
 apiRouter.post("/skills/:id/killswitch", requireRole("admin", "manager"), (req: Request, res: Response) => {
   const result = SkillEngine.toggleKillSwitch(req.params.id, db.getCurrentUser().name);
-  void widgetsChanged().finally(() => res.json(result));
+  void widgetsChanged(true).finally(() => res.json(result));
 });
 
 /*
@@ -1463,7 +1463,7 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
   appr.decisionRecord = { ...record, decision, reason, decidedBy: currentUser.name, decidedAtIso: new Date().toISOString() };
   /* بطاقة شاشة القفل تتبع القرار: عددٌ أقلّ، أو تُنهى إن لم يبقَ طلب. داخل الطلب (لا معالج بعده). */
   persistence.flush();
-  if (!db.isDemo) await liveChanged(db.approvalRequests);
+  if (!db.isDemo) await liveChanged(db.approvalRequests, { urgent: true });
 
   // If approved, trigger action execution with idempotency & post-verification!
   let executionResult: Awaited<ReturnType<typeof ConnectorLayer.createApplicationRecord>> | null = null;
@@ -1617,7 +1617,7 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
   });
 
   /* الرفض يُصعّد المهمة بعد أن غادرت البطاقةُ أول مرة: مرةٌ ثانية بالحالة الأخيرة. */
-  if (decision !== "approved") await liveTouch();
+  if (decision !== "approved") await liveTouch({ urgent: true });
   res.json({ success: true, approval: appr, executionResult });
 });
 
@@ -1717,7 +1717,7 @@ apiRouter.post("/simulator/message", requireRole("admin", "manager", "operator")
         state: "waiting_approval" as const,
         riskLevel: "high" as const,
         assignedMode: "ai" as const,
-        createdAt: "الآن",
+        createdAt: new Date().toISOString(),
         updatedAt: "الآن",
         progressPercent: 75,
         currentStepTitle: "بانتظار القرار",
@@ -2064,7 +2064,7 @@ apiRouter.post("/sectors/apply", requireRole("admin"), async (req: Authenticated
   if (!result.ok) return void res.status(404).json({ error: result.reason });
   if (db.isDemo) await warmDemoSandbox();
   /* تبديل النشاط يمحو الطلبات: البطاقات القائمة تُنهى. */
-  else await liveChanged(db.approvalRequests);
+  else await liveChanged(db.approvalRequests, { urgent: true });
 
   res.json({
     ok: true,

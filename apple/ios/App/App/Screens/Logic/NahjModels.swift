@@ -82,9 +82,12 @@ struct NWorkItem: Codable, Hashable, Identifiable {
     var progressPercent: Int
     var currentStepTitle: String
     var timeline: [NTimelineEntry]
+    /// `details.channel` ("simulator" cases are never counted outside the app).
+    var channel: String?
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
+        channel = (try? c.nestedContainer(keyedBy: DetailKeys.self, forKey: .details).decodeIfPresent(String.self, forKey: .channel)) ?? c.text(.channel)
         id = try c.decode(String.self, forKey: .id)
         code = c.text(.code) ?? id
         title = c.text(.title) ?? ""
@@ -97,7 +100,9 @@ struct NWorkItem: Codable, Hashable, Identifiable {
         currentStepTitle = c.text(.currentStepTitle) ?? ""
         timeline = (try? c.decodeIfPresent([NTimelineEntry].self, forKey: .timeline)) ?? []
     }
-    enum Keys: String, CodingKey { case id, code, title, skillName, contactName, state, riskLevel, assignedMode, progressPercent, currentStepTitle, timeline }
+    enum Keys: String, CodingKey { case id, code, title, skillName, contactName, state, riskLevel, assignedMode, progressPercent, currentStepTitle, timeline, details, channel }
+    enum DetailKeys: String, CodingKey { case channel }
+    enum CodingKeys: String, CodingKey { case id, code, title, skillName, contactName, state, riskLevel, assignedMode, progressPercent, currentStepTitle, timeline, channel }
 
     /// The name the page shows on a card: the person, else the case's own title.
     var displayName: String { contactName.isEmpty ? title : contactName }

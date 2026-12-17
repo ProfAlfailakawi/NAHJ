@@ -24,12 +24,16 @@ struct NahjBriefing: Codable, Equatable {
     /// The approval requests waiting for this person (most urgent first): the server's id, the kind of action, the risk
     /// and when it was asked. Never the case title or a contact. Only ever *opened* from outside the app, never decided.
     var approvals: [NahjApprovalRef]
+    /// All that wait and the oldest of them (`approvals` keeps eight at most).
+    var waiting: Int? = nil
+    var oldest: Date? = nil
 
     init(account: String, role: String, updatedAt: Date, headline: String, detail: String, primary: Int, primaryLabel: String,
-         secondary: Int, secondaryLabel: String, destination: String, arabic: Bool, approvals: [NahjApprovalRef] = []) {
+         secondary: Int, secondaryLabel: String, destination: String, arabic: Bool, approvals: [NahjApprovalRef] = [], waiting: Int? = nil, oldest: Date? = nil) {
         self.account = account; self.role = role; self.updatedAt = updatedAt; self.headline = headline; self.detail = detail
         self.primary = primary; self.primaryLabel = primaryLabel; self.secondary = secondary; self.secondaryLabel = secondaryLabel
         self.destination = destination; self.arabic = arabic; self.approvals = approvals
+        self.waiting = waiting; self.oldest = oldest
     }
 
     /// A newer app may add fields and an older widget must still read it: everything has a fallback.
@@ -46,9 +50,11 @@ struct NahjBriefing: Codable, Equatable {
         secondaryLabel = (try? c.decode(String.self, forKey: .secondaryLabel)) ?? ""
         destination = (try? c.decode(String.self, forKey: .destination)) ?? ""
         arabic = (try? c.decode(Bool.self, forKey: .arabic)) ?? true
+        waiting = try? c.decode(Int.self, forKey: .waiting)
+        oldest = try? c.decode(Date.self, forKey: .oldest)
         approvals = (try? c.decode([NahjApprovalRef].self, forKey: .approvals)) ?? []
     }
-    enum Keys: String, CodingKey { case account, role, updatedAt, headline, detail, primary, primaryLabel, secondary, secondaryLabel, destination, arabic, approvals }
+    enum Keys: String, CodingKey { case account, role, updatedAt, headline, detail, primary, primaryLabel, secondary, secondaryLabel, destination, arabic, approvals, waiting, oldest }
 }
 
 /// One approval request as the widgets and Shortcuts know it: enough to recognise it and open its sheet, nothing more.
@@ -60,6 +66,8 @@ struct NahjApprovalRef: Codable, Equatable, Hashable, Identifiable {
     /// 0 low, 1 medium, 2 high, 3 critical.
     var risk: Int
     var requestedAt: Date?
+    /// The closed kind the widgets show ("refund" | "money" | "records" | "external" | "other").
+    var group: String? = nil
 }
 
 enum NahjLink {

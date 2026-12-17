@@ -40,14 +40,17 @@ enum NahjBriefingBuild {
     static func make(bundle: NTodayBundle, account: String?, role: String?, arabic: Bool, now: Date = Date()) -> NahjBriefing? {
         guard let account, !account.isEmpty else { return nil }
         let needs = bundle.needsYou
-        let active = bundle.work.filter { $0.state != "completed" }.count
+        let active = bundle.work.filter { $0.state != "completed" && $0.channel != "simulator" }.count
+        // The same list as the server's widget reading and the Live Activity: what this person may really decide.
+        let waiting = NahjLiveBuild.waiting(bundle: bundle, role: role, account: account)
         let headline = needs > 0 ? requests(needs, arabic: arabic) : (arabic ? "لا شيء ينتظرك الآن" : "Nothing needs you now")
         return NahjBriefing(account: account, role: role ?? "", updatedAt: now, headline: headline,
                             detail: inProgress(active, arabic: arabic),
                             primary: needs, primaryLabel: arabic ? "ينتظرك" : "Needs you",
                             secondary: active, secondaryLabel: arabic ? "عمل جارٍ" : "In progress",
                             destination: needs > 0 ? "today" : "work", arabic: arabic,
-                            approvals: approvalRefs(bundle.pendingApprovals, now: now))
+                            approvals: approvalRefs(waiting, now: now), waiting: waiting.count,
+                            oldest: waiting.compactMap { NahjLiveBuild.parse($0.requestedAt) }.filter { $0 <= now }.min())
     }
 
     /// The waiting requests for the widget and Shortcuts: most urgent first (risk, then the oldest), eight at most.
@@ -57,7 +60,8 @@ enum NahjBriefingBuild {
             guard !id.isEmpty else { return nil }
             let asked = NahjLiveBuild.parse(a.requestedAt).flatMap { $0 <= now ? $0 : nil }
             return NahjApprovalRef(id: id, kind: a.actionName.trimmingCharacters(in: .whitespacesAndNewlines),
-                                   risk: NahjLiveRules.riskRank(a.riskLevel), requestedAt: asked)
+                                   risk: NahjLiveRules.riskRank(a.riskLevel), requestedAt: asked,
+                                   group: NahjLiveRules.kind(action: a.actionName, reason: a.reasonCode))
         }
         return Array(refs.sorted { x, y in
             if x.risk != y.risk { return x.risk > y.risk }
@@ -88,7 +92,7 @@ enum NahjLiveBuild {
     /// exactly where the server's decide route refuses them (`selfBarred` in server/liveApprovals.ts).
     static func waiting(bundle: NTodayBundle, role: String?, account: String? = nil) -> [NApproval] {
         bundle.pendingApprovals.filter {
-            parse($0.requestedAt) != nil && (role == nil || NahjLiveRules.canDecide(role: role, requiredRole: $0.requiredRole))
+            parse($0.requestedAt) != nil && $0.channel != "simulator" && (role == nil || NahjLiveRules.canDecide(role: role, requiredRole: $0.requiredRole))
                 && !(account != nil && $0.requestedBy == account && $0.channel == "mcp" && role != nil && role != "owner")
         }
     }

@@ -37,6 +37,19 @@ final class NahjGlanceTests: XCTestCase {
         XCTAssertNil(NahjGlance(briefing: briefing(role: "operator", at: now)).approvals.flatMap { $0.n == 0 ? $0 : nil })
     }
 
+    func testThePhoneReadingUsesTheServersKindsAndTotals() {
+        var b = briefing(at: now)
+        b.approvals[0].group = "refund"; b.waiting = 12; b.oldest = now.addingTimeInterval(-7200)
+        let a = NahjGlance(briefing: b).approvals!
+        XCTAssertEqual([a.n, a.since!], [12, Int(now.timeIntervalSince1970) - 7200])
+        XCTAssertEqual(a.items.first?.kind, "refund")
+    }
+
+    func testAnIdleWidgetReloadsBeforeItsReadingTurnsOld() {
+        XCTAssertLessThan(NahjGlance.reload(now: now, active: false, failed: false), now.addingTimeInterval(NahjGlance.limits.old))
+        XCTAssertEqual(NahjGlance.reload(now: now, active: true, failed: false), now.addingTimeInterval(1800))
+    }
+
     func testAgesAndFocus() {
         let at = now
         XCTAssertEqual(NahjGlance.limits.age(of: at, at: at.addingTimeInterval(59 * 60)), .fresh)

@@ -291,6 +291,8 @@ export interface PublishOptions {
   quiet?: boolean;
   /** بدأ إيقافٌ طارئ الآن: اللحظة الحاسمة الوحيدة (غير الطلبات) التي قد تبدأ بطاقةً عن بُعد. */
   emergency?: boolean;
+  /** حُسم طلبٌ أو مُحيت الطلبات: الودجت لا تنتظر ربع الساعة (المؤجَّل لا يُعاد إرساله). */
+  urgent?: boolean;
   /** للاختبار: ما يُعدّ لحظاتٍ بدل المخزن الحقيقي. */
   world?: LiveWorld;
 }
@@ -486,7 +488,7 @@ export function publishLive(approvals: Array<LiveApproval | MomentApproval>, now
 export async function liveChanged(approvals: Array<LiveApproval | MomentApproval>, options: PublishOptions = {}): Promise<void> {
   await liveCardsChanged(approvals, options);
   /* الودجت بعد البطاقة دائماً. «quiet» تسجيلُ بطاقةٍ لا تغييرَ فيه. */
-  if (!options.quiet) await widgetsChanged(!!options.opened?.length || !!options.emergency);
+  if (!options.quiet) await widgetsChanged(!!options.opened?.length || !!options.emergency || !!options.urgent);
 }
 
 async function liveCardsChanged(approvals: Array<LiveApproval | MomentApproval>, options: PublishOptions): Promise<void> {

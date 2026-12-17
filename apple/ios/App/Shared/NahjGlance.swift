@@ -51,6 +51,11 @@ struct NahjGlance: Codable, Equatable, Sendable {
 
     static let limits = GlanceLimits(oldMinutes: 60, expiredMinutes: 180)
 
+    /// An idle widget is asked again before its reading turns old (the shared schedule alone would wait four hours).
+    static func reload(now: Date, active: Bool, failed: Bool) -> Date {
+        min(GlanceSchedule.reload(now: now, active: active, failed: failed), now.addingTimeInterval(limits.old - 10 * 60))
+    }
+
     var active: Bool { (approvals?.n ?? 0) > 0 || health?.paused == true }
 
     func masked(showApprovals: Bool) -> NahjGlance {
@@ -68,9 +73,10 @@ struct NahjGlance: Codable, Equatable, Sendable {
         let decider = ["owner", "admin", "manager"].contains(b.role)
         if decider || !b.approvals.isEmpty {
             let items = b.approvals.map {
-                NahjGlanceItem(id: $0.id, kind: $0.kind, risk: $0.risk, since: $0.requestedAt.map { Int($0.timeIntervalSince1970) })
+                NahjGlanceItem(id: $0.id, kind: $0.group ?? "other", risk: $0.risk, since: $0.requestedAt.map { Int($0.timeIntervalSince1970) })
             }
-            approvals = NahjGlanceApprovals(n: items.count, risk: items.map(\.risk).max() ?? 0, since: items.compactMap(\.since).min(), items: items)
+            approvals = NahjGlanceApprovals(n: b.waiting ?? items.count, risk: items.map(\.risk).max() ?? 0,
+                                            since: b.oldest.map { Int($0.timeIntervalSince1970) } ?? items.compactMap(\.since).min(), items: items)
         }
         work = NahjGlanceWork(open: b.secondary, escalated: history?.work?.escalated ?? 0, next: history?.work?.next)
         health = history?.health

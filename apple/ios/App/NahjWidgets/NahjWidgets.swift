@@ -68,7 +68,7 @@ enum NahjTimeline {
             return NahjEntry(date: date, state: state, page: first.page)
         }
         let active = first.state.shown?.active ?? false
-        return Timeline(entries: entries, policy: .after(GlanceSchedule.reload(now: now, active: active, failed: answer == .failed)))
+        return Timeline(entries: entries, policy: .after(NahjGlance.reload(now: now, active: active, failed: answer == .failed)))
     }
 
     static var sample: NahjGlance {
