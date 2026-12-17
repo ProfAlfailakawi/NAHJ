@@ -59,6 +59,26 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <!-- Home Screen widgets (GlanceKit). -->
+        <meta-data android:name="kw.edu.glancekit.app" android:value="kw.edu.nahj.app.NahjGlanceApp" />
+        <receiver android:name=".NahjApprovalsWidget" android:exported="false" android:label="@string/gw_approvals_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nahj_approvals_info" />
+        </receiver>
+        <receiver android:name=".NahjNowWidget" android:exported="false" android:label="@string/gw_now_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nahj_now_info" />
+        </receiver>
+        <receiver android:name=".NahjHealthWidget" android:exported="false" android:label="@string/gw_health_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nahj_health_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->
