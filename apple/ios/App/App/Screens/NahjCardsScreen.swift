@@ -1,100 +1,95 @@
 import SwiftUI
 
-// MARK: - «بطاقات شاشة القفل»: which card, which sound, quiet hours (the calm charter's one settings page)
+// MARK: - «شاشة القفل»: the one place for the Lock Screen card
 //
-// Mounted once, as one row in «المزيد» (the list that already holds the appearance and the account); it adds no search, help or bell,
-// so it repeats no control the screen or the Duo rail has. The kit's model and strings drive it, but the page is NAHJ's own: the
-// kit's page also draws «إشعار عادي عند تعطيل البطاقة», a choice NAHJ does not have (the ordinary notification is the server's and
-// stays as it was), so that section is not drawn. The kit is not edited.
+// One row per screen opens it: «المزيد» on the phone, the sidebar on iPad and iPhone Duo open. The page is the shared
+// `LiveScreenPage`: the card's picture, one main switch, then only what this role can receive. The ordinary notification is the
+// server's and stays as it was.
 //
-// The emergency stop has no card switch: it can only be muted, so a card about a stop that is on can never be silently and
-// permanently switched off. Every other kind can be turned off here and turned back on here, which is also the way back after
-// answering «إيقاف» to the third-hide question. What is chosen here reaches the server with the next registration.
+// The emergency stop has no card switch of its own and the third-hide question never stops it: it shows while the main switch is
+// on, so it is not among the cards, only among the sounds. What is chosen here reaches the server with the next registration.
 
 struct NahjCardsScreen: View {
     var body: some View { NahjCardsPage(english: !NahjNative.shared.arabic) }
 }
 
 enum NahjCardWords {
-    static func rowTitle(english: Bool) -> String { english ? "Lock Screen cards" : "بطاقات شاشة القفل" }
+    static func rowTitle(english: Bool) -> String { english ? "Lock Screen" : "شاشة القفل" }
     static func kindDetail(_ m: NahjMoment, english: Bool) -> String {
         switch m {
         case .emergency: return english ? "While the emergency stop is on, and when work resumes." : "ما دام الإيقاف الطارئ فعّالاً، وحين يُستأنف العمل."
         case .approvals: return english ? "Requests waiting for your decision." : "طلبات اعتماد تنتظر قرارك."
         case .escalated: return english ? "Tasks that were escalated to you." : "مهام صُعّدت إليك."
-        case .connector: return english ? "A connector that is in trouble." : "موصل متعثر."
-        case .training: return english ? "Skills ready to be promoted." : "مهارات جاهزة للترقية."
+        case .connector: return english ? "A link to another system is failing." : "حين يتعطل الاتصال بأحد الأنظمة."
+        case .training: return english ? "Ready, and waiting for your promotion decision." : "اكتملت شروطها وتنتظر قرار ترقيتها."
         case .request: return english ? "Your own request, and the decision on it." : "طلبك أنت، والقرار فيه."
         case .teaching: return english ? "A teaching session being recorded." : "جلسة تعليم تُسجَّل."
         }
     }
-    static func soundHeader(english: Bool) -> String { english ? "Sound" : "الصوت" }
-    static func alertsFooter(english: Bool) -> String {
-        english ? "One sound, only when something new needs a decision. Everything else updates silently." : "صوت واحد، حين يستجد ما يحتاج قراراً. غير ذلك يتحدّث بصمت."
+    static func summary(deciders: Bool, english: Bool) -> String {
+        if deciders {
+            return english ? "What waits for your decision appears, and goes once handled. An emergency stop always shows."
+                : "يظهر ما ينتظر قرارك ويختفي حين تحسمه، ومعه الإيقاف الطارئ إن وقع."
+        }
+        return english ? "Your own request or teaching session appears, then goes when it is over."
+            : "يظهر طلبك أو جلسة تعليمك، ثم يختفي حين تنتهي."
     }
-    static func quietFooter(english: Bool) -> String { english ? "In these hours a card updates silently." : "في هذه الساعات تتحدّث البطاقة بصمت." }
+    static func privacy(english: Bool) -> String { english ? "No names, amounts or addresses on the card." : "لا أسماء ولا مبالغ ولا عناوين على البطاقة." }
 }
 
 private struct NahjCardsPage: View {
     @StateObject private var model: LiveControlCenterModel
+    @State private var cardUp = false
+    @Environment(\.scenePhase) private var phase
     private let english: Bool
+    private let deciders: Bool
 
     init(english: Bool) {
         self.english = english
-        var strings: LiveControlStrings = english ? .english : .arabic
-        strings.title = NahjCardWords.rowTitle(english: english)
-        strings.alertsHeader = NahjCardWords.soundHeader(english: english)
-        strings.alertsFooter = NahjCardWords.alertsFooter(english: english)
-        strings.quietFooter = NahjCardWords.quietFooter(english: english)
-        let kinds = NahjMoment.allCases.map {
-            LiveControlKind(kind: $0.metricKind, title: NahjLiveFace.Words.title($0, arabic: !english), detail: NahjCardWords.kindDetail($0, english: english),
-                            symbol: NahjLiveFace.Words.symbol($0), hasAlert: $0.decisive)
+        let role = NahjNative.shared.role
+        deciders = NahjLiveCalm.decides(role: role)
+        func row(_ m: NahjMoment, hasCard: Bool = true) -> LiveControlKind {
+            LiveControlKind(kind: m.metricKind, title: NahjLiveFace.Words.title(m, arabic: !english), detail: NahjCardWords.kindDetail(m, english: english),
+                            symbol: NahjLiveFace.Words.symbol(m), hasAlert: m.decisive, hasCard: hasCard)
         }
+        // The emergency stop has no card switch, but its sound can be muted and unmuted.
+        let kinds = (deciders ? [row(.emergency, hasCard: false)] : []) + NahjLiveCalm.pageKinds(role: role).map { row($0) }
         _model = StateObject(wrappedValue: LiveControlCenterModel(
-            kinds: kinds, settings: NahjLive.calmSettings, english: english, strings: strings,
-            onChange: { edited in
-                Task { @MainActor in
-                    // A kind turned back on also loses an old «stopped» mark, so nothing stays off behind the person's back.
-                    var h = NahjLive.hideMemory
-                    for m in NahjMoment.allCases where m.offable && edited.cardAllowed(kind: m.metricKind) { h.resume(kind: m.metricKind) }
-                    NahjLive.hideMemory = h
-                    NahjLive.calmSettings = edited
-                    NahjLive.settingsChanged()
-                }
-            }))
+            kinds: kinds, settings: NahjLive.screenSettings, english: english,
+            onChange: { edited in MainActor.assumeIsolated { NahjLive.applyScreen(edited) } }))
     }
 
     var body: some View {
-        let strings = model.strings
-        Form {
-            Section {
-                // The emergency stop has no switch here: it can only be muted below.
-                ForEach(model.kinds.filter { k in NahjMoment.allCases.first { $0.metricKind == k.kind }?.offable == true }) { kind in
-                    Toggle(isOn: model.cardBinding(kind.kind)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Label { Text(verbatim: kind.title) } icon: { Image(systemName: kind.symbol ?? "rectangle") }
-                            if let detail = kind.detail { Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary) }
-                        }
-                    }
+        LiveScreenPage(tint: NahjPalette.accent, summary: NahjCardWords.summary(deciders: deciders, english: english),
+                       privacy: NahjCardWords.privacy(english: english), model: model,
+                       hideToday: cardUp ? { Task { @MainActor in await NahjLive.hide() } } : nil) { preview }
+            .onAppear {
+                model.settings = NahjLive.screenSettings
+                cardUp = NahjLive.running
+            }
+            // The last kind switched off is the main switch off: the page says so.
+            .onChange(of: model.settings) { settings in
+                let stored = NahjLive.screenSettings
+                if settings != stored { model.settings = stored }
+                // A card that was just switched off takes a moment to leave.
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    cardUp = NahjLive.running
                 }
-            } header: { Text(verbatim: strings.cardsHeader) } footer: { Text(verbatim: strings.cardsFooter) }
+            }
+            .onChange(of: phase) { _ in cardUp = NahjLive.running }
+    }
 
-            Section {
-                ForEach(model.kinds.filter(\.hasAlert)) { kind in
-                    Toggle(isOn: model.alertBinding(kind.kind)) { Label { Text(verbatim: kind.title) } icon: { Image(systemName: kind.symbol ?? "bell") } }
-                }
-            } header: { Text(verbatim: strings.alertsHeader) } footer: { Text(verbatim: strings.alertsFooter) }
-
-            Section {
-                Toggle(isOn: model.quietEnabled) { Text(verbatim: strings.quietToggle) }
-                if model.settings.quiet.enabled {
-                    DatePicker(selection: model.quietStart, displayedComponents: .hourAndMinute) { Text(verbatim: strings.quietFrom) }
-                    DatePicker(selection: model.quietEnd, displayedComponents: .hourAndMinute) { Text(verbatim: strings.quietTo) }
-                }
-            } header: { Text(verbatim: strings.quietHeader) } footer: { Text(verbatim: strings.quietFooter) }
+    /// The card itself (the widget draws this same view), with a made-up count.
+    private var preview: some View {
+        let now = Date()
+        var state = NahjLiveState(pending: 3, since: now.addingTimeInterval(-45 * 60), risk: 2, arabic: !english)
+        if !deciders {
+            state.moment = NahjMoment.request.rawValue
+            state.n = 1
+            state.pending = 0
         }
-        .navigationTitle(Text(verbatim: strings.title))
-        .environment(\.layoutDirection, english ? .leftToRight : .rightToLeft)
-        .environment(\.locale, Locale(identifier: english ? "en_US" : "ar_KW@numbers=latn"))
+        return NahjLiveFaceView(face: NahjLiveFace.make(state: state, now: now), surface: .lockScreen, now: now)
+            .background(NahjPalette.field, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }

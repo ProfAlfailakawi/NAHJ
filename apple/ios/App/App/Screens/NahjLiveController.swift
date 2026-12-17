@@ -42,6 +42,50 @@ enum NahjLive {
         get { calm.load("permission", default: LivePermissionState()) }
         set { calm.save(newValue, "permission") }
     }
+    // MARK: The «شاشة القفل» page
+
+    static var screenSettings: LiveCalmSettings {
+        NahjLiveCalm.screenSettings(calmSettings, allowed: mayStartCards, role: NahjNative.shared.role)
+    }
+
+    /// True while a card of the app is on the Lock Screen / Dynamic Island.
+    static var running: Bool {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else { return false }
+        return NahjLiveHost.shared.coordinator.cards().contains { $0.phase.isLive }
+        #else
+        return false
+        #endif
+    }
+
+    /// Saved, then carried to the card on screen and to the server. The main switch is also the answer to the one question.
+    static func applyScreen(_ edited: LiveCalmSettings) {
+        let shown = screenSettings
+        guard edited != shown else { return }
+        let next = NahjLiveCalm.storing(edited, shown: shown, role: NahjNative.shared.role)
+        // A kind turned back on also loses an old «stopped» mark, so nothing stays off behind the person's back.
+        var h = hideMemory
+        for m in NahjMoment.allCases where m.offable && !next.disabledCards.contains(m.metricKind) { h.resume(kind: m.metricKind) }
+        hideMemory = h
+        calmSettings = next
+        if next.allOff != shown.allOff {
+            var s = permission
+            s.recordAnswer(yes: !next.allOff)
+            permission = s
+        }
+        if next.allOff { switchedOff() } else { settingsChanged() }
+    }
+
+    /// Off: every card ends and the server stops starting them on this phone.
+    private static func switchedOff() {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else { return }
+        refreshTask?.cancel()
+        NahjLiveHost.shared.coordinator.endAll()
+        NahjLiveHost.shared.coordinator.removeStartRegistration()
+        #endif
+    }
+
     private static func count(_ event: LiveMetrics.Event, kind: String) {
         var m = metrics
         m.record(event, kind: kind, allowed: NahjLiveCalm.metricKinds)
@@ -122,6 +166,8 @@ enum NahjLive {
         guard #available(iOS 16.2, *) else { return }
         NahjIntentRouter.hideCard = { await NahjLive.hide() }
         NahjLiveHost.shared.coordinator.start()
+        // Switched off stays off: a card the server started before it heard, and the start registration, go at launch.
+        if calmSettings.allOff { switchedOff() }
         #if DEBUG
         demoIfAsked()
         #endif
@@ -372,7 +418,8 @@ final class NahjLiveHost: LiveHost {
 
     func registration(_ activity: Activity<NahjLiveAttributes>, token: String) -> [String: String]? {
         // The sound's rules and what the person hid ride along, so the server keeps the same silence and the same memory.
-        body(token: token, arabic: activity.content.state.arabic).map { $0.merging(["activityId": activity.id]) { a, _ in a } }
+        guard !NahjLive.calmSettings.allOff else { return nil }
+        return body(token: token, arabic: activity.content.state.arabic).map { $0.merging(["activityId": activity.id]) { a, _ in a } }
             .map { $0.merging(NahjLive.calmFields) { a, _ in a } }
     }
 
@@ -381,7 +428,7 @@ final class NahjLiveHost: LiveHost {
         if let role = NahjNative.shared.role, !["admin", "owner", "manager", "operator"].contains(role) { return nil }
         guard NahjShared.readFocus().showApprovals else { return nil }
         // The server starts a card only for a person who said yes (or whose phone already ran the first release).
-        guard NahjLive.mayStartCards else { return nil }
+        guard NahjLive.mayStartCards, !NahjLive.calmSettings.allOff else { return nil }
         return body(token: token, arabic: NahjNative.shared.arabic).map { $0.merging(NahjLive.calmFields) { a, _ in a } }
     }
 

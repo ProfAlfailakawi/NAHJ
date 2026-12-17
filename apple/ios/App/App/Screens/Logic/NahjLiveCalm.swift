@@ -19,6 +19,36 @@ enum NahjLiveCalm {
     /// The kinds this app registers for the counters (`LiveMetrics.record(allowed:)`): static labels, never an id or a name.
     static let metricKinds: Set<String> = Set(NahjMoment.allCases.map(\.metricKind))
 
+    /// Who decides (server/liveMoments.ts): the role that receives approvals, the emergency stop and the queues. An unknown role
+    /// (not read yet) is treated as one, so no choice is missing.
+    static func decides(role: String?) -> Bool { role.map { ["admin", "owner", "manager"].contains($0) } ?? true }
+    /// The roles that can receive any card at all.
+    static func hasCards(role: String?) -> Bool { decides(role: role) || role == "operator" }
+    /// The kinds the «شاشة القفل» page lists for a role. The emergency stop is not one: it has no switch of its own.
+    static func pageKinds(role: String?) -> [NahjMoment] {
+        if decides(role: role) { return NahjMoment.allCases.filter(\.offable) }
+        return role == "operator" ? [.request, .teaching] : []
+    }
+
+    /// The page's state. The main switch is off when the person turned it off, never said yes, or (a role without the emergency
+    /// stop) turned every one of its kinds off.
+    static func screenSettings(_ stored: LiveCalmSettings, allowed: Bool, role: String?) -> LiveCalmSettings {
+        var s = stored
+        let none = !decides(role: role) && pageKinds(role: role).allSatisfy { stored.disabledCards.contains($0.metricKind) }
+        s.allOff = stored.allOff || !allowed || none
+        return s
+    }
+
+    /// A change made on the page, as what is stored: the main switch going on with every kind of the role off brings them back.
+    static func storing(_ edited: LiveCalmSettings, shown: LiveCalmSettings, role: String?) -> LiveCalmSettings {
+        var s = edited
+        let kinds = pageKinds(role: role)
+        if shown.allOff, !edited.allOff, kinds.allSatisfy({ edited.disabledCards.contains($0.metricKind) }) {
+            for m in kinds { s.setCard(m.metricKind, on: true) }
+        }
+        return s
+    }
+
     /// A moment as a candidate of the engine.
     static func candidate(_ m: NahjLiveMoment) -> LiveCandidate {
         LiveCandidate(key: m.kind.rawValue, kind: m.kind.metricKind,
