@@ -7,7 +7,7 @@ import SwiftUI
 // server's and stays as it was.
 //
 // The emergency stop has no card switch of its own and the third-hide question never stops it: it shows while the main switch is
-// on, so it is not in the list. What is chosen here reaches the server with the next registration.
+// on, so it is not among the cards, only among the sounds. What is chosen here reaches the server with the next registration.
 
 struct NahjCardsScreen: View {
     var body: some View { NahjCardsPage(english: !NahjNative.shared.arabic) }
@@ -20,8 +20,8 @@ enum NahjCardWords {
         case .emergency: return english ? "While the emergency stop is on, and when work resumes." : "ما دام الإيقاف الطارئ فعّالاً، وحين يُستأنف العمل."
         case .approvals: return english ? "Requests waiting for your decision." : "طلبات اعتماد تنتظر قرارك."
         case .escalated: return english ? "Tasks that were escalated to you." : "مهام صُعّدت إليك."
-        case .connector: return english ? "A connector that is in trouble." : "موصل متعثر."
-        case .training: return english ? "Skills ready to be promoted." : "مهارات جاهزة للترقية."
+        case .connector: return english ? "A link to another system is failing." : "حين يتعطل الاتصال بأحد الأنظمة."
+        case .training: return english ? "Ready, and waiting for your promotion decision." : "اكتملت شروطها وتنتظر قرار ترقيتها."
         case .request: return english ? "Your own request, and the decision on it." : "طلبك أنت، والقرار فيه."
         case .teaching: return english ? "A teaching session being recorded." : "جلسة تعليم تُسجَّل."
         }
@@ -48,13 +48,15 @@ private struct NahjCardsPage: View {
         self.english = english
         let role = NahjNative.shared.role
         deciders = NahjLiveCalm.decides(role: role)
-        let kinds = NahjLiveCalm.pageKinds(role: role).map {
-            LiveControlKind(kind: $0.metricKind, title: NahjLiveFace.Words.title($0, arabic: !english), detail: NahjCardWords.kindDetail($0, english: english),
-                            symbol: NahjLiveFace.Words.symbol($0), hasAlert: $0.decisive)
+        func row(_ m: NahjMoment, hasCard: Bool = true) -> LiveControlKind {
+            LiveControlKind(kind: m.metricKind, title: NahjLiveFace.Words.title(m, arabic: !english), detail: NahjCardWords.kindDetail(m, english: english),
+                            symbol: NahjLiveFace.Words.symbol(m), hasAlert: m.decisive, hasCard: hasCard)
         }
+        // The emergency stop has no card switch, but its sound can be muted and unmuted.
+        let kinds = (deciders ? [row(.emergency, hasCard: false)] : []) + NahjLiveCalm.pageKinds(role: role).map { row($0) }
         _model = StateObject(wrappedValue: LiveControlCenterModel(
             kinds: kinds, settings: NahjLive.screenSettings, english: english,
-            onChange: { edited in Task { @MainActor in NahjLive.applyScreen(edited) } }))
+            onChange: { edited in MainActor.assumeIsolated { NahjLive.applyScreen(edited) } }))
     }
 
     var body: some View {
@@ -66,9 +68,14 @@ private struct NahjCardsPage: View {
                 cardUp = NahjLive.running
             }
             // The last kind switched off is the main switch off: the page says so.
-            .onReceive(model.$settings.dropFirst().debounce(for: .milliseconds(250), scheduler: DispatchQueue.main)) { _ in
-                model.settings = NahjLive.screenSettings
-                cardUp = NahjLive.running
+            .onChange(of: model.settings) { settings in
+                let stored = NahjLive.screenSettings
+                if settings != stored { model.settings = stored }
+                // A card that was just switched off takes a moment to leave.
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    cardUp = NahjLive.running
+                }
             }
             .onChange(of: phase) { _ in cardUp = NahjLive.running }
     }
