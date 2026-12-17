@@ -789,9 +789,11 @@ struct MoreView: View {
                 }
                 Section { ThemePickerRow(model: model) }
                 // The one place the Lock Screen cards, their sound and the quiet hours are chosen (never repeated on a screen or on the Duo rail).
-                Section {
-                    NavigationLink { NahjCardsScreen().environment(\.nahjEmbedded, true) } label: {
-                        Label(NahjCardWords.rowTitle(english: ShellLang.english), systemImage: "lock.rectangle.stack")
+                if NahjLiveCalm.hasCards(role: NahjNative.shared.role) {
+                    Section {
+                        NavigationLink { NahjCardsScreen().environment(\.nahjEmbedded, true) } label: {
+                            Label(NahjCardWords.rowTitle(english: ShellLang.english), systemImage: "lock.iphone")
+                        }
                     }
                 }
                 Section {
@@ -874,7 +876,9 @@ struct SplitShell: View {
     @State private var visibility: NavigationSplitViewVisibility = .all
     @State private var hingeSidebarWidth: CGFloat?
     @State private var width: CGFloat = 0
-    @State private var showCards = false
+    /// «شاشة القفل» covers the detail column (the page under it keeps its place).
+    @State private var lockScreen = false
+    private static let lockID = "__lockscreen"
 
     /// Too narrow for the sidebar and the page side by side (an iPad in portrait, a narrow
     /// Stage Manager window): the sidebar slides over the page, so it gives the page back once
@@ -885,16 +889,18 @@ struct SplitShell: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
-            List(selection: Binding(get: { model.active }, set: choose)) {
+            List(selection: Binding(get: { lockScreen ? Self.lockID : model.active }, set: choose)) {
                 ForEach(model.grouped(model.destinations), id: \.title) { g in
                     Section(g.title) {
                         ForEach(g.items) { item in ShellRow(item: item).tag(Optional(item.id)) }
                     }
                 }
                 Section { ThemePickerRow(model: model) }
-                Section {
-                    Button { showCards = true } label: { Label(NahjCardWords.rowTitle(english: ShellLang.english), systemImage: "lock.rectangle.stack") }
-                        .foregroundStyle(.primary)
+                if NahjLiveCalm.hasCards(role: nahj.role) {
+                    Section {
+                        Label(NahjCardWords.rowTitle(english: ShellLang.english), systemImage: "lock.iphone")
+                            .tag(Optional(Self.lockID))
+                    }
                 }
                 Section {
                     ShellRow(item: ShellNavItem(id: ShellScript.accountID, label: ShellLang.t("الحساب والإعدادات", "Account & settings"), badge: 0), neutral: true)
@@ -902,7 +908,6 @@ struct SplitShell: View {
                 }
             }
             .navigationTitle(ShellBrand.name)
-            .sheet(isPresented: $showCards) { NavigationStack { NahjCardsScreen() }.environment(\.nahjEmbedded, true) }
             .toolbar {
                 // The page's side rail is hidden in the split view, so its guide is offered here.
                 if model.hasGuide {
@@ -923,9 +928,14 @@ struct SplitShell: View {
             // Top and bottom only: the sidebar reports itself as a side safe area, so the page
             // stops at it rather than run underneath.
             NahjContent(model: model, id: model.active ?? "", placement: .split, ignoredEdges: .vertical)
+                .overlay {
+                    if lockScreen {
+                        NavigationStack { NahjCardsScreen() }.environment(\.nahjEmbedded, true)
+                    }
+                }
                 // A web page with the sidebar away gets a title bar above it (never a button floating over it).
                 // A native screen has its own bar, which carries the system's sidebar button.
-                .duoMenuBar(shown: visibility == .detailOnly && !nahj.hasNativeBar(for: model.active),
+                .duoMenuBar(shown: visibility == .detailOnly && !lockScreen && !nahj.hasNativeBar(for: model.active),
                             title: model.label(for: model.active ?? ""),
                             open: { selectionHaptic(); withAnimation(.easeInOut(duration: 0.25)) { visibility = .all } }) {
                     ShellRailButtons()
@@ -962,9 +972,16 @@ struct SplitShell: View {
 
     private func choose(_ id: String?) {
         guard let id else { return }
-        if id != ShellScript.accountID && id == model.active { return }
-        selectionHaptic()
-        model.openDestination(id)
+        if id == Self.lockID {
+            selectionHaptic()
+            lockScreen = true
+        } else {
+            let wasLock = lockScreen
+            lockScreen = false
+            if id != ShellScript.accountID && id == model.active && !wasLock { return }
+            selectionHaptic()
+            if id != model.active || id == ShellScript.accountID { model.openDestination(id) }
+        }
         if overlaysPage { withAnimation(.easeInOut(duration: 0.25)) { visibility = .detailOnly } }
     }
 }

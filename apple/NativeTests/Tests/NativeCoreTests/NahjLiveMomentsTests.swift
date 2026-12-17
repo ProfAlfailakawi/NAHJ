@@ -387,3 +387,39 @@ final class NahjLiveMomentsTests: XCTestCase {
         XCTAssertNotNil(NahjLiveFace.make(state: state(.emergency, n: 2, since: now.addingTimeInterval(-60)), now: now).foot)
     }
 }
+
+/// The «شاشة القفل» page: what it shows is what happens.
+final class NahjLockScreenPageTests: XCTestCase {
+    func testEachRoleIsOfferedOnlyWhatItCanReceive() {
+        XCTAssertEqual(NahjLiveCalm.pageKinds(role: "manager"), NahjMoment.allCases.filter(\.offable))
+        XCTAssertEqual(NahjLiveCalm.pageKinds(role: "operator"), [.request, .teaching])
+        XCTAssertEqual(NahjLiveCalm.pageKinds(role: "viewer"), [])
+        XCTAssertFalse(NahjLiveCalm.hasCards(role: "viewer"))
+        XCTAssertTrue(NahjLiveCalm.hasCards(role: nil))
+    }
+
+    func testTheMainSwitchOffAllowsNoCardAndKeepsTheChoices() {
+        var stored = LiveCalmSettings(); stored.setCard(NahjMoment.training.metricKind, on: false)
+        var shown = NahjLiveCalm.screenSettings(stored, allowed: true, role: "admin")
+        XCTAssertFalse(shown.allOff)
+        var edited = shown; edited.allOff = true
+        let off = NahjLiveCalm.storing(edited, shown: shown, role: "admin")
+        for m in NahjMoment.allCases { XCTAssertFalse(off.cardAllowed(kind: m.metricKind)) }
+        shown = NahjLiveCalm.screenSettings(off, allowed: false, role: "admin")
+        edited = shown; edited.allOff = false
+        let on = NahjLiveCalm.storing(edited, shown: shown, role: "admin")
+        XCTAssertTrue(on.cardAllowed(kind: NahjMoment.approvals.metricKind))
+        XCTAssertFalse(on.cardAllowed(kind: NahjMoment.training.metricKind))
+    }
+
+    func testAPersonWhoNeverSaidYesReadsOffAndARoleWithEveryKindOffCanComeBack() {
+        XCTAssertTrue(NahjLiveCalm.screenSettings(LiveCalmSettings(), allowed: false, role: "admin").allOff)
+        var stored = LiveCalmSettings()
+        for m in NahjLiveCalm.pageKinds(role: "operator") { stored.setCard(m.metricKind, on: false) }
+        let shown = NahjLiveCalm.screenSettings(stored, allowed: true, role: "operator")
+        XCTAssertTrue(shown.allOff)
+        var edited = shown; edited.allOff = false
+        let on = NahjLiveCalm.storing(edited, shown: shown, role: "operator")
+        XCTAssertFalse(NahjLiveCalm.screenSettings(on, allowed: true, role: "operator").allOff)
+    }
+}
