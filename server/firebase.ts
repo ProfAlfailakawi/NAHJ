@@ -1,26 +1,15 @@
 /*
- * مرآة Firestore — محجوبةٌ بالقواعد منذ ٢٠٢٦-٠٩-١٧ لكنها مستعملة (حالتها تُعرض
- * في شاشة الربط). لماذا لم تُحذف وما شرط حذفها: CONNECT.md، القسم الأول.
+ * مرآة Firestore — كتابةٌ فقط، من الخادم وبهويّة حساب خدمته.
+ *
+ * كانت تستعمل SDK العميل (بلا مصادقة)، وقواعد Firestore تمنع العملاء كلَّهم منذ
+ * ٢٠٢٦-٠٩-١٧، فرُفضت كل كتابة. الآن تُرسل عبر REST برمز حساب الخدمة من خادم
+ * البيانات الوصفية (كما في liveFcm.ts): يحكمها IAM، والقواعد تبقى مقفلة. وخارج
+ * Google Cloud لا رمز، فلا يُكتب شيء. انظر CONNECT.md.
  */
-import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import {
-  getFirestore,
-  Firestore,
-  collection,
-  getDocs,
-  doc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  query,
-  limit,
-} from "firebase/firestore";
 import fs from "fs";
 import path from "path";
 
-let firebaseApp: FirebaseApp | null = null;
-let firestoreDb: Firestore | null = null;
+let ready = false;
 /*
  * «موصول» تعني: نجحت عمليةٌ واحدة على الأقل ولم تفشل بعدها.
  *
@@ -66,71 +55,36 @@ export function getFirebaseConfig(): Record<string, any> | null {
 }
 
 export function initFirebase() {
-  if (firestoreDb) return { app: firebaseApp, db: firestoreDb };
-  try {
-    /*
-     * مفتاح إيقافٍ صريح، تضبطه الاختبارات على `off`.
-     *
-     * `npm test` كان يتصل بمشروع الإنتاج ويحاول الكتابة إليه: أيّ اختبارٍ يمرّ
-     * بـ`auth.ts` يكتب حدث تدقيق، و`db.ts` يزامن كل حدث تدقيق. فرصدنا في تشغيلٍ
-     * واحد أربعًا وستين محاولة كتابة على `nahj-a27a4`. رُفضت كلها بقواعد
-     * Firestore فلم يُكتب شيء — لكن اختبارًا يعتمد على قواعد الإنتاج ليمتنع عن
-     * إفساد الإنتاج ليس اختبارًا معزولًا، وإنما مصادفةٌ محظوظة.
-     *
-     * والمفتاح في هذه الدالة وحدها لا عند كل نداء: المزامنة تُنادى من مواضع
-     * متفرّقة في `db.ts`، وحارسٌ عند كل موضع يُنسى واحدُه.
-     */
-    if (String(process.env.NAHJ_FIREBASE_SYNC || "").toLowerCase() === "off") {
-      connectionError = "FIREBASE_SYNC_DISABLED";
-      console.warn("[Firebase] المزامنة موقوفة بـ NAHJ_FIREBASE_SYNC=off.");
-      return { app: null, db: null };
-    }
-    const config = getFirebaseConfig();
-    if (!config?.projectId) {
-      /* يُقال صراحةً، ولا يُترك صمتًا يُظنّ معه أن المزامنة تعمل. */
-      connectionError = "FIREBASE_UNCONFIGURED";
-      console.warn("[Firebase] لا ملف إعداد — المزامنة معطّلة. كل شيء يبقى في القاعدة المحلية.");
-      return { app: null, db: null };
-    }
-    firebaseApp = getApps().length > 0 ? getApp() : initializeApp(config);
-    
-    // Attempt with specified custom database ID, fallback to default if not available
-    const dbId = config.firestoreDatabaseId;
-    try {
-      firestoreDb = dbId && dbId !== "(default)"
-        ? getFirestore(firebaseApp, dbId)
-        : getFirestore(firebaseApp);
-    } catch {
-      firestoreDb = getFirestore(firebaseApp);
-    }
-
-    /*
-     * لا تُرفع «موصول» هنا: العميل جاهز، ولا شيء أُثبت بعد. أول كتابةٍ ناجحة
-     * هي التي ترفعها، وأول فشلٍ يُسقطها.
-     */
-    connectionError = null;
-    console.log(`[Firebase] Client ready for project: ${config.projectId} (liveness unproven until first successful write)`);
-  } catch (err: any) {
-    connectionError = err?.message || String(err);
-    console.error("[Firebase] Initialization error:", err);
+  if (ready) return true;
+  /*
+   * مفتاح إيقافٍ صريح، تضبطه الاختبارات على `off` — كي لا يكتب `npm test` في
+   * مشروع الإنتاج أبداً. وهو في هذه الدالة وحدها لأن المزامنة تُنادى من مواضع
+   * متفرّقة في `db.ts`.
+   */
+  if (String(process.env.NAHJ_FIREBASE_SYNC || "").toLowerCase() === "off") {
+    connectionError = "FIREBASE_SYNC_DISABLED";
+    console.warn("[Firebase] المزامنة موقوفة بـ NAHJ_FIREBASE_SYNC=off.");
+    return false;
   }
-  return { app: firebaseApp, db: firestoreDb };
-}
-
-export function getFirestoreDb(): Firestore | null {
-  if (!firestoreDb) {
-    initFirebase();
+  if (!getFirebaseConfig()?.projectId) {
+    /* يُقال صراحةً، ولا يُترك صمتًا يُظنّ معه أن المزامنة تعمل. */
+    connectionError = "FIREBASE_UNCONFIGURED";
+    console.warn("[Firebase] لا ملف إعداد — المزامنة معطّلة. كل شيء يبقى في القاعدة المحلية.");
+    return false;
   }
-  return firestoreDb;
+  /* لا تُرفع «موصول» هنا: أول كتابةٍ ناجحة هي التي ترفعها، وأول فشلٍ يُسقطها. */
+  connectionError = null;
+  ready = true;
+  return true;
 }
 
 export function getFirebaseStatus() {
   const config = getFirebaseConfig();
   return {
-    /* لا يكفي وجود عميل: يلزم عملٌ نجح ولم يُنقض بفشلٍ بعده. */
-    connected: isConnected && !!firestoreDb && !!lastSyncTime && !connectionError,
-    /** العميل مُنشأ وجاهز — وهذا غير كونه موصولاً. */
-    clientReady: !!firestoreDb,
+    /* لا يكفي الإعداد: يلزم عملٌ نجح ولم يُنقض بفشلٍ بعده. */
+    connected: isConnected && ready && !!lastSyncTime && !connectionError,
+    /** الإعداد مقروء والمزامنة غير موقوفة — وهذا غير كونه موصولاً. */
+    clientReady: ready,
     /* بلا إعداد لا يُذكر مشروعٌ بعينه: ذكرُه يوحي بوصلٍ غير قائم. */
     projectId: config?.projectId || "",
     databaseId: config?.firestoreDatabaseId || "",
@@ -139,17 +93,79 @@ export function getFirebaseStatus() {
   };
 }
 
+let cachedToken: { value: string; expiresAt: number } | null = null;
+
+async function accessToken(fetcher: typeof fetch) {
+  if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.value;
+  const response = await fetcher("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token", {
+    headers: { "Metadata-Flavor": "Google" },
+    signal: AbortSignal.timeout(3_000),
+  });
+  if (!response.ok) throw new Error(`metadata token ${response.status}`);
+  const body = (await response.json()) as { access_token?: string; expires_in?: number };
+  if (!body.access_token) throw new Error("metadata token missing");
+  cachedToken = { value: body.access_token, expiresAt: Date.now() + ((body.expires_in ?? 300) - 60) * 1000 };
+  return body.access_token;
+}
+
+function toValue(value: unknown): Record<string, unknown> {
+  if (value === null) return { nullValue: null };
+  if (typeof value === "boolean") return { booleanValue: value };
+  if (typeof value === "string") return { stringValue: value };
+  if (typeof value === "number") return Number.isSafeInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(toValue) } };
+  return { mapValue: { fields: toFields(value as Record<string, unknown>) } };
+}
+
+function toFields(data: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, toValue(value)]));
+}
+
+/*
+ * دلالة `setDoc(..., { merge: true })`: يُكتب ما أُرسل من أوراق الحقول وحدها،
+ * وما سواه في المستند باقٍ. القناع هو ما يضمن ذلك — كتابةٌ بلا قناع تستبدل
+ * المستند كلَّه.
+ */
+function fieldPaths(data: Record<string, unknown>, prefix = ""): string[] {
+  return Object.entries(data).flatMap(([key, value]) => {
+    const segment = /^[A-Za-z_][A-Za-z_0-9]*$/.test(key) ? key : `\`${key.replace(/[\\`]/g, "\\$&")}\``;
+    const fieldPath = prefix + segment;
+    const nested = value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0;
+    return nested ? fieldPaths(value as Record<string, unknown>, `${fieldPath}.`) : [fieldPath];
+  });
+}
+
 /**
  * Persist or sync a document to Firestore collection
  */
-export async function syncDocToFirestore(collectionName: string, docId: string, data: Record<string, any>) {
+export async function syncDocToFirestore(
+  collectionName: string,
+  docId: string,
+  data: Record<string, any>,
+  fetcher: typeof fetch = fetch,
+) {
   try {
-    const db = getFirestoreDb();
-    if (!db) return false;
-    const docRef = doc(db, collectionName, docId);
+    if (!initFirebase()) return false;
+    const config = getFirebaseConfig()!;
+    const root = `projects/${config.projectId}/databases/${config.firestoreDatabaseId || "(default)"}/documents`;
     // Sanitize undefined fields which Firestore rejects
     const cleanData = JSON.parse(JSON.stringify(data));
-    await setDoc(docRef, cleanData, { merge: true });
+    const response = await fetcher(`https://firestore.googleapis.com/v1/${root}:commit`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${await accessToken(fetcher)}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        writes: [{
+          update: { name: `${root}/${collectionName}/${docId}`, fields: toFields(cleanData) },
+          updateMask: { fieldPaths: fieldPaths(cleanData) },
+        }],
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      if (response.status === 401) cachedToken = null;
+      const body = (await response.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null;
+      throw new Error(`${response.status} ${body?.error?.status || ""}: ${body?.error?.message || "write failed"}`);
+    }
     /* كتابةٌ نجحت: هذا وحده ما يُثبت الوصل، ويمسح خطأً سابقاً. */
     isConnected = true;
     connectionError = null;
@@ -164,25 +180,5 @@ export async function syncDocToFirestore(collectionName: string, docId: string, 
     isConnected = false;
     connectionError = err?.message || String(err);
     return false;
-  }
-}
-
-/**
- * Load collection from Firestore
- */
-export async function fetchCollectionFromFirestore<T>(collectionName: string): Promise<T[]> {
-  try {
-    const db = getFirestoreDb();
-    if (!db) return [];
-    const colRef = collection(db, collectionName);
-    const snap = await getDocs(colRef);
-    const items: T[] = [];
-    snap.forEach((d) => {
-      items.push({ id: d.id, ...d.data() } as T);
-    });
-    return items;
-  } catch (err: any) {
-    console.warn(`[Firebase] Failed to fetch collection ${collectionName}:`, err?.message || err);
-    return [];
   }
 }
