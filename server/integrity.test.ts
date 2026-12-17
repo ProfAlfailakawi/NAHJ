@@ -69,7 +69,7 @@ test("«موصول» تعني عملاً نجح، لا عميلاً أُنشئ",
    */
   const source = read("server/firebase.ts");
 
-  const init = source.slice(source.indexOf("export function initFirebase"), source.indexOf("export function getFirestoreDb"));
+  const init = source.slice(source.indexOf("export function initFirebase"), source.indexOf("export function getFirebaseStatus"));
   assert.ok(!/isConnected\s*=\s*true/.test(init), "يُرفع الوصل عند إنشاء العميل لا عند نجاح عمل");
   assert.ok(!/lastSyncTime\s*=\s*new Date/.test(init), "يُختم وقت مزامنة قبل أن تجري مزامنة");
 
@@ -78,7 +78,7 @@ test("«موصول» تعني عملاً نجح، لا عميلاً أُنشئ",
   assert.match(sync, /isConnected = true/, "الكتابة الناجحة لا تُثبت الوصل");
   assert.match(sync, /isConnected = false/, "الفشل لا يُسقط الوصل");
 
-  assert.match(source, /connected: isConnected && !!firestoreDb && !!lastSyncTime && !connectionError/,
+  assert.match(source, /connected: isConnected && ready && !!lastSyncTime && !connectionError/,
     "الحالة المعروضة لا تشترط عملاً ناجحاً بلا فشلٍ بعده");
 });
 

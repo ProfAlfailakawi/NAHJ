@@ -657,11 +657,7 @@ export class Store {
   }
 
   private syncFailure(message: string, count: number, failed?: number, total?: number) {
-    /*
-     * قواعد Firestore تمنع وصول العملاء (وهو المقصود: نهج بلا مصادقة على مستوى
-     * Firestore). المزامنة الحالية تستعمل SDK العميل، فتُرفض دائماً. نُعيد السبب
-     * صراحةً بدل رقم يقرؤه العميل كنجاح.
-     */
+    /* الخادم يكتب بهويّة حساب خدمته؛ فالرفض هنا يعني نقص دور IAM لا قواعد العملاء. */
     const denied = /permission|PERMISSION_DENIED|insufficient/i.test(message);
     const scope = failed !== undefined && total !== undefined ? ` (${failed} من ${total})` : "";
     console.warn(`[Firebase nahj-a27a4] Sync failed${scope}:`, message);
@@ -670,7 +666,7 @@ export class Store {
       count,
       status: getFirebaseStatus(),
       reason: denied
-        ? `المرآة مقفلة: قواعد Firestore تمنع وصول العملاء، فرُفضت الكتابة${scope}. تفعيلها يحتاج نقل الخادم إلى Admin SDK بحساب خدمة.`
+        ? `رُفضت الكتابة${scope}: حساب خدمة الخادم لا يملك صلاحية الكتابة في Firestore.`
         : `تعذّرت المزامنة${scope}: ${message.slice(0, 200)}`,
     };
   }
