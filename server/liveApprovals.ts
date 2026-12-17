@@ -13,6 +13,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { openDatabase } from "./persistence.ts";
 import type { AuthenticatedRequest } from "./auth.ts";
 import { db } from "./db.ts";
+import { widgetsChanged } from "./widget.ts";
 import { getFirebaseStatus } from "./firebase.ts";
 import { createApnsSender, LIVE_TOKEN_PATTERN, type ApnsSender } from "./apnsPush.ts";
 import {
@@ -483,6 +484,12 @@ export function publishLive(approvals: Array<LiveApproval | MomentApproval>, now
  * يُنتظر داخل الطلب الذي غيّر الأمر، بمهلة، ولا يُسقطه أبداً. وبعده تُحجز نبضةٌ إن بقيت بطاقةٌ قائمة.
  */
 export async function liveChanged(approvals: Array<LiveApproval | MomentApproval>, options: PublishOptions = {}): Promise<void> {
+  await liveCardsChanged(approvals, options);
+  /* الودجت بعد البطاقة دائماً. «quiet» تسجيلُ بطاقةٍ لا تغييرَ فيه. */
+  if (!options.quiet) await widgetsChanged(!!options.opened?.length || !!options.emergency);
+}
+
+async function liveCardsChanged(approvals: Array<LiveApproval | MomentApproval>, options: PublishOptions): Promise<void> {
   if (!sender.configured() && !androidSender.configured()) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

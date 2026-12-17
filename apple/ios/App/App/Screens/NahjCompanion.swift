@@ -62,6 +62,7 @@ final class NahjCompanion {
         NahjLive.stop()
         NahjLive.forget()
         NahjShared.clear()
+        NahjWidgetLink.shared.signedOut()
         WidgetCenter.shared.reloadAllTimelines()
         CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.spotlightDomain]) { _ in }
         activity?.invalidate(); activity = nil

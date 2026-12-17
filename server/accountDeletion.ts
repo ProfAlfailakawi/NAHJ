@@ -1,3 +1,4 @@
+import { revokeWidgetKeys } from "./widgetKeys.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { openDatabase } from "./persistence.ts";
 import { verifyPassword, type Account } from "./auth.ts";
@@ -119,6 +120,7 @@ export async function requestAccountDeletion(account: Account, password: unknown
     revokeIdentityLinksForAccount(account.id);
     db.prepare("UPDATE accounts SET status = 'SUSPENDED', updated_at = ? WHERE id = ?").run(request.requestedAt, account.id);
     db.prepare("DELETE FROM sessions WHERE account_id = ?").run(account.id);
+    revokeWidgetKeys(account.id);
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -162,6 +164,7 @@ export function completeDeletionRequest(requestId: string, processor: Account): 
            password_hash = ?, password_salt = ?, failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?`,
       ).run(anonymizedEmail, randomBytes(32).toString("hex"), randomBytes(16).toString("hex"), stamp, request.accountId);
       db.prepare("DELETE FROM sessions WHERE account_id = ?").run(request.accountId);
+      revokeWidgetKeys(request.accountId);
     }
     revokeIdentityLinksForAccount(request.accountId);
     try { db.prepare("UPDATE partners SET account_id = NULL WHERE account_id = ?").run(request.accountId); } catch { /* جدول المسوّقين غير موجود بعد */ }

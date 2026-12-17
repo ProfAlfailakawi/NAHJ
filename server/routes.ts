@@ -36,6 +36,7 @@ import { flushNotifications, listNotifications, notifyEmergencyPause, notifyStat
 import { incrementUsage, maxAutonomyLevel } from "./billing.ts";
 import { pushRouter } from "./nativePush.ts";
 import { liveChanged } from "./liveApprovals.ts";
+import { widgetEnroll, widgetsChanged } from "./widget.ts";
 
 /* بطاقة شاشة القفل تتبع ما يغيّره هذا المسار (إيقافٌ طارئ، تصعيد، جلسة تعليم). لا شيء في صندوق العرض، ولا تُسقط الطلب أبداً (liveChanged بمهلةٍ ولا يرمي). */
 const liveTouch = (options: Parameters<typeof liveChanged>[1] = {}): Promise<void> => (db.isDemo ? Promise.resolve() : liveChanged(db.approvalRequests, options));
@@ -406,6 +407,8 @@ apiRouter.use((req: AuthenticatedRequest, _res: Response, next: NextFunction) =>
  * لا يغيّر شيئاً في التشغيل، ومن يملك حساب مشاهدة يحقّ له أن يُنبَّه.
  */
 apiRouter.use("/push", pushRouter);
+/* مفتاح ودجت الشاشة: قبل حارس المشاهدة للسبب نفسه، فهو للقراءة وحدها. */
+apiRouter.post("/widget/enroll", widgetEnroll);
 
 /*
  * حساب المشاهدة للقراءة فقط — في كل مسار، لا في المسارات التي تذكّر أحدٌ حراستها.
@@ -1145,7 +1148,7 @@ apiRouter.post("/skills/:id/rollback", requireRole("admin", "manager"), (req: Re
 
 apiRouter.post("/skills/:id/killswitch", requireRole("admin", "manager"), (req: Request, res: Response) => {
   const result = SkillEngine.toggleKillSwitch(req.params.id, db.getCurrentUser().name);
-  res.json(result);
+  void widgetsChanged().finally(() => res.json(result));
 });
 
 /*

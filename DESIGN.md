@@ -365,3 +365,10 @@ motion: {
 ## ١٢) الصقل البصري
 
 خط Cairo للواجهة والأرقام؛ تبقى العربية دون تضييق. أطلس العمل ونبض اليوم هما التوقيع البصري القائم، ويستمدان دلالاتهما من البيانات نفسها. بطاقات المحتوى مصمتة، وتظهر دلالة الخطر في النص والأيقونة بدلاً من شريط زخرفي.
+
+## iPhone widgets: blue institutional glass
+
+The Home Screen widgets (`apple/ios/App/Shared/NahjGlanceArt.swift`) have their own palette; approval is a seal that is waiting.
+Light / dark: ink `#10213F` / `#F0F3FC`, muted `#3D4F73` / `#B2BEDE`, accent `#2F43A8` / `#B0BDF6`, brass `#7E5412` / `#ECC07E`,
+rose `#8C2F26` / `#F3A79C`, glass field `#F4F7FE`→`#D2DEF6` / `#1C2A54`→`#0A1026`. In tinted and clear modes the colours give
+way to the system's, and shape and words carry the meaning. No logo is used.

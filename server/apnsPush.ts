@@ -16,6 +16,7 @@
  */
 import { createHash, sign as signBytes } from "crypto";
 import http2 from "node:http2";
+import { glanceApns } from "./widgetGlance.ts";
 /** تنبيهٌ واحد: عنوانٌ ونصّ، ومسارٌ في الموقع يُفتح باللمس، ووسمٌ يجمع المتشابه. */
 /** category: اسم فئة أزرار الإجراءات التي يسجّلها التطبيق (اختياري؛ التطبيقات الأقدم تتجاهله فلا تظهر أزرار). */
 export interface PushMessage { title: string; body?: string; url?: string; tag?: string; category?: string }
@@ -129,6 +130,12 @@ export function createApnsSender(options: ApnsSenderOptions = {}) {
         "apns-expiration": String(nowSeconds + APNS_TTL_SECONDS),
         ...(extra.collapseId ? { "apns-collapse-id": extra.collapseId.slice(0, 64) } : {}),
       }), apnsPayload(message));
+    },
+    /** طلبُ تحديثٍ للودجت بلا بيانات (apple/GlanceKit): إشعار WidgetKit على iOS 26، وصامتٌ قبله. */
+    sendWidget(token: string, kind: "widgets" | "background"): Promise<ApnsResult> {
+      const push = (topic: string) => glanceApns(kind, topic);
+      return post(token, (config, nowSeconds) => ({ ...push(config.topic).headers, "apns-expiration": String(nowSeconds + APNS_TTL_SECONDS) }),
+        push("").body, LIVE_TOKEN_PATTERN);
     },
     /** تحديثُ بطاقة النشاط الحيّ أو إنهاؤها بتوكن البطاقة نفسها: بلا تنبيهٍ ولا صوت. */
     sendLiveActivity(token: string, payload: unknown, extra: { priority?: 5 | 10; ttlSeconds?: number } = {}): Promise<ApnsResult> {
