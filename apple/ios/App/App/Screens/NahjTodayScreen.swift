@@ -40,9 +40,7 @@ final class NahjTodayModel: ObservableObject {
             // The card follows only a reading the server has just answered. An offline copy (the refresh failed) must not
             // update or end a card the server's pushes made newer.
             if case .loaded(_, false, _) = resource.state {
-                #if os(iOS)
                 NahjWidgetLink.shared.update(account: native.account, role: native.role, arabic: native.arabic, demo: native.demo, force: true)
-                #endif
                 NahjCompanion.shared.updateLive(NahjLiveBuild.state(bundle: b, arabic: native.arabic, role: native.role, account: native.account),
                                                 newest: NahjLiveBuild.newest(bundle: b, role: native.role, account: native.account))
                 // The Apple Watch follows the same fresh answer (kinds, levels, times and counts only). Not in the Mac app.
