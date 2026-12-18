@@ -36,6 +36,7 @@ import { useIdentityReturn } from "./components/LinkedSignIn";
 import { OrgSetupView } from "./components/OrgSetupView";
 import { PageHeader } from "./components/Primitives";
 import { APPLE_PLANS_NOTICE, isAppleNativeShell } from "./lib/platform";
+import { forgetAppDemo, recallAppDemo, rememberAppDemo } from "./lib/appDemoMemory";
 import { onNativePushOpened } from "./lib/nativePush";
 import { syncNahjAndroidLive } from "./lib/nahjLiveFcm";
 import { syncNahjGlance, watchNahjGlance } from "./lib/nahjGlance";
@@ -262,8 +263,18 @@ export default function App(){
    * يدخل صاحب المنصة فلا يجد شاشته، ولا شيء يفسّر له لماذا.
    */
   const checkAuth=useCallback(async()=>{
-    try{ const me=await authApi.me(); roleRef.current=me.account.role; setAccount({id:me.account.id,role:me.account.role}); setAuthState("authenticated"); return true; }
+    const signedIn=(me:Awaited<ReturnType<typeof authApi.me>>)=>{ roleRef.current=me.account.role; setAccount({id:me.account.id,role:me.account.role}); setAuthState("authenticated"); return true; };
+    try{ const me=await authApi.me(); if(me.account.id!=="demo")forgetAppDemo(); return signedIn(me); }
     catch{ /* لا جلسة — نفحص هل النظام مُهيَّأ أصلاً قبل عرض شاشة دخول لا تنفع. */ }
+    /* تطبيق Apple: عرضٌ كان مفتوحًا وانتهى صندوقه (أُغلق التطبيق أو طال الغياب) يُفتح من جديد بالقطاع نفسه. */
+    const resume=recallAppDemo();
+    if(resume){
+      const d=await apiOrNull<{ok:boolean}>("/demo/enter",{method:"POST",body:JSON.stringify(resume.sector?{sector:resume.sector}:{})});
+      if(d?.ok){
+        try{ const me=await authApi.me(); setDemoActive(true); setDemoEnabled(true); return signedIn(me); }
+        catch{ /* تعذّر فتحه: تُعرض شاشة الدخول. */ }
+      }
+    }
     try{
       const status=await authApi.status();
       setAuthState(status.needsSetup?"setup":"anonymous");
@@ -367,7 +378,7 @@ export default function App(){
   const enterDemo=async(sector?:string)=>{
     setDemoBusy(true);
     const d=await apiOrNull<{ok:boolean}>("/demo/enter",{method:"POST",body:JSON.stringify(sector?{sector}:{})});
-    if(d?.ok){await refreshDemoConfig();await checkAuth();await loadAll();notify(lang==="ar"?"أنت الآن في بيئة تجريبية معزولة — لا تتأثر بيانات المؤسسة":"You are in an isolated demo environment")}
+    if(d?.ok){rememberAppDemo(sector||"");await refreshDemoConfig();await checkAuth();await loadAll();notify(lang==="ar"?"أنت الآن في بيئة تجريبية معزولة — لا تتأثر بيانات المؤسسة":"You are in an isolated demo environment")}
     else notify(lang==="ar"?"تعذّر فتح البيئة التجريبية":"Could not start the demo",true);
     setDemoBusy(false);
   };
@@ -398,6 +409,7 @@ export default function App(){
   const signOut=async()=>{
     setSigningOut(true);
     try{
+      forgetAppDemo();
       await authApi.logout();
     }catch{
       setSigningOut(false);
@@ -409,6 +421,7 @@ export default function App(){
 
   const exitDemo=async()=>{
     setDemoBusy(true);
+    forgetAppDemo();
     await apiOrNull<{ok:boolean}>("/demo/exit",{method:"POST",body:"{}"});
     await refreshDemoConfig(); await checkAuth();
     setDemoBusy(false);
