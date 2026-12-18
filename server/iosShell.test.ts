@@ -12,7 +12,7 @@ import path from "node:path";
 import { ensureBillingSchema, resetBillingSchemaCache, seedDefaultPlans } from "./billing.ts";
 import { closeDatabase } from "./persistence.ts";
 import { renderPricingPage } from "./publicPages.ts";
-import { IOS_SHELL_HEAD_SCRIPT, IOS_SHELL_STRIP_SCRIPT, renderLandingPage, renderPrivacyPage, renderTermsPage } from "./marketingPages.ts";
+import { IOS_APP_DEMO_HANDOFF_SCRIPT, IOS_SHELL_HEAD_SCRIPT, IOS_SHELL_STRIP_SCRIPT, renderLandingPage, renderPrivacyPage, renderTermsPage } from "./marketingPages.ts";
 import { isAppleNativeShell, APPLE_PLANS_NOTICE } from "../src/lib/platform.ts";
 
 function freshDatabase() {
@@ -145,4 +145,23 @@ test("الواجهة: كل سطح سعر أو باقة محكوم بـ isAppleNa
   for (const id of ["billing", "owner", "partners"]) {
     assert.match(app, new RegExp(`case "${id}":view=isAppleNativeShell\\(\\)\\?applePlansNotice:`));
   }
+});
+
+test("iOS: الصفحة الرئيسية تسلّم عرضاً محفوظاً إلى /app، ولا تفعل في المتصفح ولا دون عرض", () => {
+  freshDatabase();
+  assert.ok(renderLandingPage().includes(IOS_APP_DEMO_HANDOFF_SCRIPT));
+  const run = (shell: boolean, saved: string | null) => {
+    const visits: string[] = [];
+    new Function("document", "localStorage", "location", IOS_APP_DEMO_HANDOFF_SCRIPT)(
+      { documentElement: { classList: { contains: () => shell } } },
+      { getItem: () => saved },
+      { replace: (url: string) => visits.push(url) },
+    );
+    return visits;
+  };
+  const fresh = JSON.stringify({ at: Date.now(), sector: "" });
+  assert.deepEqual(run(true, fresh), ["/app"]);
+  assert.deepEqual(run(false, fresh), []);
+  assert.deepEqual(run(true, null), []);
+  assert.deepEqual(run(true, JSON.stringify({ at: 0 })), []);
 });

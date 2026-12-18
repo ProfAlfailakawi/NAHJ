@@ -213,6 +213,11 @@ export const DUO_DEBUG_LOADER = `if(/[?&]duo-debug=1(&|$)/.test(location.search)
  * الموقع (غير iOS) لا يتغيّر فيه حرف.
  */
 export const IOS_SHELL_HEAD_SCRIPT = `try{var c=window.Capacitor;if(window.__nahjMacApp===true||(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='ios')){document.documentElement.classList.add('ios-shell');}}catch(e){}`;
+/*
+ * تطبيق Apple وعرضٌ كان مفتوحاً وانتهت كعكته (ساعة): «/» تعيد هذه الصفحة الثابتة، فلا يعمل التطبيق الذي
+ * يستأنف العرض ويضيع اختصار الشاشة الرئيسية. تُسلَّم إلى `/app`. المفتاح والمهلة كما في src/lib/appDemoMemory.ts.
+ */
+export const IOS_APP_DEMO_HANDOFF_SCRIPT = `try{if(document.documentElement.classList.contains('ios-shell')){var m=JSON.parse(localStorage.getItem('nahj_app_demo_v1')||'null');if(m&&Date.now()-Number(m.at)<604800000){location.replace('/app');}}}catch(e){}`;
 export const IOS_SHELL_STRIP_SCRIPT = `if(document.documentElement.classList.contains('ios-shell')){document.querySelectorAll('.ios-hide').forEach(function(n){n.remove();});}`;
 
 /* مبدّل «المظهر» في تذييل كل صفحة — المفتاح نفسه في البرنامج (src/components/wave/InkToggle.tsx). */
@@ -221,7 +226,7 @@ export const THEME_PICKER = `<div class="theme-pick" role="group" aria-labelledb
 }</span></div>`;
 export const THEME_PICKER_SCRIPT = `(function(){var t=window.nahjTheme;if(!t)return;var bs=document.querySelectorAll("[data-theme-choice]");function sync(){var p=t.get();Array.prototype.forEach.call(bs,function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===p))})}Array.prototype.forEach.call(bs,function(b){b.addEventListener("click",function(){t.set(b.getAttribute("data-theme-choice"))})});window.addEventListener("nahj:theme",sync);sync()})();`;
 
-export function page(options: { title: string; description: string; path: string; body: string; style?: string; index?: boolean }): string {
+export function page(options: { title: string; description: string; path: string; body: string; style?: string; index?: boolean; head?: string }): string {
   const base = (process.env.NAHJ_PUBLIC_URL || "").replace(/\/+$/, "");
   const contact = contactEmail();
   return `<!doctype html>
@@ -248,6 +253,7 @@ ${options.index === false ? `<meta name="robots" content="noindex">` : ""}
 ${FONT_PRELOAD_LINK}
 <style>${BASE_STYLE}${options.style || ""}</style>
 <script>${IOS_SHELL_HEAD_SCRIPT}</script>
+${options.head || ""}
 <script>${DUO_DEBUG_LOADER}</script>
 <script>${NATIVE_POLISH_INLINE}</script>
 </head>
@@ -774,6 +780,7 @@ export function renderLandingPage(): string {
     title: "نهج — عقلٌ تشغيليّ يتعلّم من فريقك، لكل قطاع",
     description: "نهج يتعلّم كيف يعمل فريقك، ويتدرّب حتى يُثبت إتقانه، ولا ينفّذ إلا بإذنك — للعيادات والمكاتب والمتاجر وشركات الشحن والعقار والمدارس.",
     path: "/",
+    head: `<script>${IOS_APP_DEMO_HANDOFF_SCRIPT}</script>`,
     body,
     style: LANDING_STYLE,
   });
