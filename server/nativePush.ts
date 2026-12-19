@@ -128,56 +128,121 @@ export function urlForKind(kind: string): string {
 }
 
 /*
- * نص التنبيه كلماتٌ وأعدادٌ فقط (Notification privacy): لا مبلغ ولا رقم فاتورة ولا اسم مؤسسة أو شخص
- * ولا سبب ولا اسم مهارة. النص الكامل يبقى في صندوق الإشعارات والبريد خلف الدخول، والتطبيق يجلبه عند الفتح.
- * kind/url/tag/category لا تتغير.
+ * نص التنبيه: رمز + عنوان قصير + سطر واحد (من · ماذا · كم)، يُبنى من حقول الإشعار الموجودة أصلاً عند نقطة الإرسال.
+ * الافتراضي في iOS «عند فتح القفل»: الجهاز مقفلٌ يُخفي النص ويُظهر سطر الفئة البديل، وبعد Face ID يظهر التفصيل.
+ * إن غابت الحقول يُرجع النص العام القديم. النص الكامل يبقى في الصندوق والبريد. kind/url/tag/category لا تتغير.
+ * العنوان ≤60 والنص ≤140.
  */
 export interface PushText { title: string; body: string }
 
 const GENERIC_PUSH: PushText = { title: "لديك إشعار جديد من نهج", body: "افتح نهج للاطلاع على التفاصيل." };
 
-const PUSH_TEXT_BY_KIND: Record<string, PushText> = {
+const FALLBACK_BY_KIND: Record<string, PushText> = {
   "invoice.issued": { title: "وصلت فاتورة جديدة", body: "التفاصيل في شاشة «الاشتراك»." },
   "payment.received": { title: "وصل سداد جديد", body: "التفاصيل في شاشة «الاشتراك»." },
   "subscription.suspended": { title: "تجمّدت الكتابة في نهج", body: "افتح شاشة «الاشتراك» لمعرفة ما يرفعه." },
   "autopilot.emergency_pause": { title: "إيقاف طارئ للتنفيذ الآلي", body: "افتح نهج لمراجعة التفاصيل." },
   "autopilot.resumed": { title: "استُؤنف التنفيذ الآلي", body: "افتح نهج لمراجعة التفاصيل." },
   lead_received: { title: "طلب عرض جديد", body: "افتح لوحة المالك." },
+  "renewal.due": { title: "اشتراكك يقترب من الانتهاء", body: "التجديد من شاشة «الاشتراك»." },
 };
 
-/** عدد الأيام وحده (أرقام فقط) يُقرأ من عنوان التجديد؛ لا يمرّ منه نصٌّ حرّ. */
-function renewalText(subject: string): PushText {
+import { cleanPushText, PUSH_BODY_MAX, PUSH_TITLE_MAX } from "./pushClean.ts";
+export { cleanPushText, PUSH_BODY_MAX, PUSH_TITLE_MAX };
+
+/** قيمة سطرٍ بصيغة «التسمية: القيمة» من نص الإشعار. */
+function field(body: string, label: string): string {
+  for (const line of String(body || "").split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith(`${label}:`)) return trimmed.slice(label.length + 1).trim();
+  }
+  return "";
+}
+
+const join = (...parts: string[]) => parts.filter(Boolean).join(" · ");
+
+function daysWord(n: number): string {
+  return n === 2 ? "يومين" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`;
+}
+
+function finish(text: PushText, fallback: PushText): PushText {
+  const title = cleanPushText(text.title, PUSH_TITLE_MAX);
+  const body = cleanPushText(text.body, PUSH_BODY_MAX);
+  return title && body ? { title, body } : fallback;
+}
+
+/** عدد الأيام وحده (أرقام فقط) يُقرأ من عنوان التجديد؛ ومعه المستحق من النص إن وُجد. */
+function renewalText(subject: string, body: string): PushText {
   const text = String(subject || "");
   const days = /(\d{1,3})/.exec(text)?.[1];
-  const title = /غداً/.test(text) ? "اشتراكك ينتهي غداً" : days ? `اشتراكك ينتهي خلال ${days} يوماً` : "اشتراكك يقترب من الانتهاء";
-  return { title, body: "التجديد من شاشة «الاشتراك»." };
+  const title = /غداً/.test(text) ? "⏳ ينتهي غداً" : days ? `⏳ ينتهي خلال ${daysWord(Number(days))}` : "اشتراكك يقترب من الانتهاء";
+  const due = /^المستحق غير المسدَّد:\s*(.+?)\.?$/m.exec(String(body || ""))?.[1] || "";
+  return { title, body: due ? `المستحق ${due}` : "التجديد من شاشة «الاشتراك»." };
 }
 
-export function pushTextFor(kind: string, subject = ""): PushText {
-  if (kind === "renewal.due") return renewalText(subject);
-  return PUSH_TEXT_BY_KIND[kind] ?? GENERIC_PUSH;
+export function pushTextFor(kind: string, subject = "", body = ""): PushText {
+  const fallback = FALLBACK_BY_KIND[kind] ?? GENERIC_PUSH;
+  if (kind === "renewal.due") return finish(renewalText(subject, body), fallback);
+  if (kind === "invoice.issued") {
+    const number = field(body, "الرقم"), amount = field(body, "المبلغ"), due = field(body, "الاستحقاق");
+    if (!number || !amount) return fallback;
+    return finish({ title: `🧾 فاتورة ${number}`, body: join(amount, due ? `تستحق ${due}` : "") }, fallback);
+  }
+  if (kind === "payment.received") {
+    const amount = field(body, "المبلغ"), invoice = field(body, "الفاتورة");
+    if (!amount) return fallback;
+    return finish({ title: `✅ سداد ${amount}`, body: invoice ? `فاتورة ${invoice}` : "في شاشة «الاشتراك»." }, fallback);
+  }
+  if (kind === "subscription.suspended") {
+    const reason = field(body, "الحالة");
+    if (!reason) return fallback;
+    return finish({ title: "🧊 تجمّدت الكتابة", body: reason }, fallback);
+  }
+  if (kind === "autopilot.emergency_pause") {
+    const by = /^أوقف (.+?) كل مهارات/m.exec(String(body || ""))?.[1] || "";
+    const reason = field(body, "السبب");
+    if (!by && !reason) return fallback;
+    return finish({ title: "🛑 إيقاف طارئ", body: join(by ? `أوقفه ${by}` : "", reason) }, fallback);
+  }
+  if (kind === "autopilot.resumed") {
+    const by = /^استأنف (.+?) التنفيذ/m.exec(String(body || ""))?.[1] || "";
+    if (!by) return fallback;
+    return finish({ title: "▶️ استؤنف التنفيذ", body: by }, fallback);
+  }
+  if (kind === "lead_received") {
+    const org = field(body, "المؤسسة"), sector = field(body, "القطاع");
+    if (!org) return fallback;
+    return finish({ title: "📨 طلب عرض", body: join(org, sector === "—" ? "" : sector) }, fallback);
+  }
+  return fallback;
 }
 
-/** كل إشعارٍ شخصيّ دخل الطابور يصل كذلك إلى أجهزة صاحبه — بنصٍّ عام، والتفاصيل في الصندوق. */
+/** كل إشعارٍ شخصيّ دخل الطابور يصل كذلك إلى أجهزة صاحبه — بسطرٍ مفصّل، والنص الكامل في الصندوق. */
 export function pushForNotification(input: { kind: string; recipient: string; subject: string; body: string }): void {
-  const text = pushTextFor(input.kind, input.subject);
+  const text = pushTextFor(input.kind, input.subject, input.body);
   pushInBackground(accountIdsByEmail(input.recipient), {
     title: text.title, body: text.body, url: urlForKind(input.kind), tag: input.kind,
-    /* شاشة القفل: هذه الفئة تُسجَّل في التطبيق بسطرٍ عام بدل العنوان والنص (NahjNotify.general). */
+    /* شاشة القفل: هذه الفئة تُسجَّل في التطبيق بسطرٍ بديل حين يكون الجهاز مقفلاً (NahjNotify.general). */
     category: "NAHJ_GENERAL",
   });
 }
 
 /**
  * طلب اعتمادٍ جديد — إلى من يملك حسمه (المشرف دائماً، والمدير إن لم تشترط السياسة أعلى منه).
- * النص عامٌّ عمداً: يظهر على شاشة القفل، فلا اسم عملٍ ولا شخصٍ ولا مبلغ. التفاصيل داخل التطبيق.
+ * النص: «اعتماد مطلوب | عنوان العمل · المبلغ · الاسم الأول» (الاسم الأول وحده لطرفٍ ثالث). بلا عنوان عمل يُرجع النص العام.
  * يُعاد وعدٌ يُنتظر داخل الطلب: خارج الطلب لا يملك Cloud Run معالجاً.
  */
-export async function pushApprovalRequested(input: { id: string; requiredRole?: string }): Promise<void> {
+export async function pushApprovalRequested(input: { id: string; requiredRole?: string; workTitle?: string; amount?: number; name?: string }): Promise<void> {
   const roles = input.requiredRole === "owner" || input.requiredRole === "admin" ? ["admin", "owner"] : ["admin", "owner", "manager"];
+  const amount = typeof input.amount === "number" && Number.isFinite(input.amount) && input.amount > 0
+    ? `${Number.isInteger(input.amount) ? input.amount : input.amount.toFixed(3).replace(/\.?0+$/, "")} د.ك` : "";
+  const first = cleanPushText(input.name, 40).split(" ")[0] || "";
+  const work = cleanPushText(input.workTitle, 80);
+  const generic = { title: "طلب اعتمادٍ بانتظارك", body: "افتح نهج لمراجعته." };
+  const text = work ? finish({ title: "✋ اعتماد مطلوب", body: join(work, amount, first) }, generic) : generic;
   await pushToAccounts(accountIdsByRoles(roles), {
-    title: "طلب اعتمادٍ بانتظارك",
-    body: "افتح نهج لمراجعته.",
+    title: text.title,
+    body: text.body,
     url: `/#approval=${encodeURIComponent(input.id)}`,
     tag: `approval:${input.id}`,
     /* أزرار التنبيه («راجع الطلب» و«افتح اليوم») تفتح التطبيق ولا تحسم شيئاً من شاشة القفل. */

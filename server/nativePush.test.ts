@@ -105,6 +105,7 @@ test("every personal notification in the queue also pushes to its owner", async 
   await settle();
   assert.equal(fake.sent.length, 1);
   const payload = JSON.parse(fake.sent[0].body);
+  /* بلا مبلغٍ في النص يعود النص العام القديم. */
   assert.equal(payload.aps.alert.title, "وصلت فاتورة جديدة");
   assert.equal(payload.url, "/#billing");
   /* شاشة القفل: فئةٌ يسجّلها التطبيق بسطرٍ عام، فلا يظهر رقم الفاتورة والجهاز مقفل. */
@@ -125,7 +126,7 @@ test("every personal notification in the queue also pushes to its owner", async 
   assert.deepEqual(paths, [`/3/device/${TOKEN_A}`]);
   assert.equal(JSON.parse(fake.sent[1].body).url, "/#approval=appr_x");
   assert.equal(JSON.parse(fake.sent[1].body).aps.category, "NAHJ_APPROVAL");
-  /* ما يظهر على القفل عامّ: لا اسم عملٍ ولا شخصٍ ولا مبلغ. */
+  /* بلا عنوان عملٍ يعود النص العام القديم. */
   assert.equal(JSON.parse(fake.sent[1].body).aps.alert.body, "افتح نهج لمراجعته.");
   assert.ok(apnsPayload({ title: "t" }).includes('"sound":"default"'));
   // أزرار التنبيه: الفئة تُرسل داخل aps فقط إن سُمّيت، ولا أثر لها في التنبيهات الأخرى.
@@ -165,56 +166,71 @@ test("the subscribe route needs a session, validates the token and is open to vi
   }
 });
 
-test("push text carries words and counts only: no amount, number, name, reason or skill", async () => {
-  const account = await createAccount({ email: "priv@nahj.test", name: "خصوصية", password: pw(), role: "admin" });
+test("push text carries detail: icon + short title + one line, from fields already in the notification", async () => {
+  const account = await createAccount({ email: "priv@nahj.test", name: "تفصيل", password: pw(), role: "admin" });
   saveDevice(account.id, TOKEN_A);
   const fake = fakeApns();
   setApnsSender(createApnsSender({ env: () => apnsEnv, connect: fake.connect as never }));
-  /* قيمٌ حسّاسة تُغذّى في العنوان والنص معاً. */
-  const secrets = ["1,250.500 د.ك", "INV-2026-0042", "شركة الأمل للمقاولات", "فاطمة العنزي", "سبب خاص جداً", "مهارة الرواتب", "99887766", "a@secret.example"];
-  const dirty = secrets.join(" | ");
-  const cases: Array<{ kind: string; subject: string; tag: string; url: string }> = [
-    { kind: "invoice.issued", subject: `فاتورة ${secrets[1]} — ${secrets[0]}`, tag: "invoice.issued", url: "/#billing" },
-    { kind: "payment.received", subject: `وصل سداد ${secrets[0]}`, tag: "payment.received", url: "/#billing" },
-    { kind: "renewal.due", subject: "اشتراك نهج ينتهي خلال 7 يوماً", tag: "renewal.due", url: "/#billing" },
-    { kind: "subscription.suspended", subject: dirty, tag: "subscription.suspended", url: "/#billing" },
-    { kind: "autopilot.emergency_pause", subject: dirty, tag: "autopilot.emergency_pause", url: "/#control" },
-    { kind: "autopilot.resumed", subject: dirty, tag: "autopilot.resumed", url: "/#control" },
-    { kind: "lead_received", subject: `طلب عرض جديد — ${secrets[2]}`, tag: "lead_received", url: "/#today" },
-    { kind: "future.unknown_kind", subject: dirty, tag: "future.unknown_kind", url: "/#today" },
+  const invoiceBody = "صدرت فاتورة جديدة على اشتراك نهج.\n\nالرقم: INV-2026-0042\nالمبلغ: 1,250.500 د.ك\nالاستحقاق: 2026-12-30\n\nتفاصيلها في «الاشتراك».";
+  const cases: Array<{ kind: string; subject: string; body: string; title: string; text: string; url: string }> = [
+    { kind: "invoice.issued", subject: "فاتورة INV-2026-0042 — 1,250.500 د.ك", body: invoiceBody, title: "🧾 فاتورة INV-2026-0042", text: "1,250.500 د.ك · تستحق 2026-12-30", url: "/#billing" },
+    { kind: "payment.received", subject: "وصل سداد 300 د.ك", body: "سُجِّل سداد.\n\nالمبلغ: 300 د.ك\nالفاتورة: INV-7\n", title: "✅ سداد 300 د.ك", text: "فاتورة INV-7", url: "/#billing" },
+    { kind: "renewal.due", subject: "اشتراك نهج ينتهي خلال 7 يوماً", body: "تنتهي الدورة.\n\nالمستحق غير المسدَّد: 90 د.ك.\nالحالة الآن: x", title: "⏳ ينتهي خلال 7 أيام", text: "المستحق 90 د.ك", url: "/#billing" },
+    { kind: "subscription.suspended", subject: "تجمّدت الكتابة في نهج", body: "الحالة: انتهت مهلة السماح\n\nالقراءة تعمل.", title: "🧊 تجمّدت الكتابة", text: "انتهت مهلة السماح", url: "/#billing" },
+    { kind: "autopilot.emergency_pause", subject: "x", body: "أوقف سارة العنزي كل مهارات الطيار الآلي.\nالسبب: خطأ في الرواتب\nالوقت: t\nالمهارات: س", title: "🛑 إيقاف طارئ", text: "أوقفه سارة العنزي · خطأ في الرواتب", url: "/#control" },
+    { kind: "autopilot.resumed", subject: "x", body: "استأنف سارة العنزي التنفيذ الآلي.\nالسبب: تم", title: "▶️ استؤنف التنفيذ", text: "سارة العنزي", url: "/#control" },
+    { kind: "lead_received", subject: "طلب عرض جديد — شركة الأمل", body: "طلب عرضٍ جديد:\n\nالاسم: فاطمة\nالمؤسسة: شركة الأمل\nالقطاع: مقاولات\nللتواصل: 99887766\nالرسالة: مرحباً\n", title: "📨 طلب عرض", text: "شركة الأمل · مقاولات", url: "/#today" },
   ];
   for (const [index, item] of cases.entries()) {
-    enqueue({ kind: item.kind, dedupeKey: `${item.kind}:priv:${index}`, recipient: "priv@nahj.test", subject: item.subject, body: `${dirty}\n${dirty}` });
+    enqueue({ kind: item.kind, dedupeKey: `${item.kind}:priv:${index}`, recipient: "priv@nahj.test", subject: item.subject, body: item.body });
   }
+  /* نوعٌ مجهول أو بلا حقول: النص العام القديم احتياطاً. */
+  enqueue({ kind: "future.unknown_kind", dedupeKey: "future:priv:0", recipient: "priv@nahj.test", subject: "سرّ 99887766", body: "a@secret.example" });
   await settle();
-  assert.equal(fake.sent.length, cases.length);
+  assert.equal(fake.sent.length, cases.length + 1);
   const bodies = fake.sent.map(item => JSON.parse(item.body));
-  for (const [index, payload] of bodies.entries()) {
-    const visible = `${payload.aps.alert.title}\n${payload.aps.alert.body}`;
-    const everything = JSON.stringify(payload);
-    for (const secret of secrets) {
-      assert.ok(!everything.includes(secret), `${cases[index].kind} leaked ${secret}`);
-      assert.ok(!visible.includes(secret));
-    }
-    assert.ok(!/\d[\d,.]*\s*د\.ك|INV-/.test(everything), "no amount or invoice number");
+  for (const [index, item] of cases.entries()) {
+    const payload = bodies[index];
+    assert.equal(payload.aps.alert.title, item.title, item.kind);
+    assert.equal(payload.aps.alert.body, item.text, item.kind);
+    assert.ok(payload.aps.alert.title.length <= 60 && payload.aps.alert.body.length <= 140);
     /* المعرّفات والمسار ثابتة: thread-id = kind، والفئة والرابط كما كانا. */
-    assert.equal(payload.aps["thread-id"], cases[index].tag);
+    assert.equal(payload.aps["thread-id"], item.kind);
     assert.equal(payload.aps.category, "NAHJ_GENERAL");
-    assert.equal(payload.url, cases[index].url);
-    assert.ok(payload.aps.alert.title && payload.aps.alert.body);
+    assert.equal(payload.url, item.url);
   }
-  /* العدّاد (أرقام الأيام) مسموح. */
-  assert.equal(bodies[2].aps.alert.title, "اشتراكك ينتهي خلال 7 يوماً");
+  /* لا هاتف ولا بريد ولا رسالة العميل في سطر القفل. */
+  assert.ok(!JSON.stringify(bodies[6]).includes("99887766") && !JSON.stringify(bodies[6]).includes("مرحباً"));
+  const unknown = bodies[cases.length];
+  assert.equal(unknown.aps.alert.title, "لديك إشعار جديد من نهج");
+  assert.ok(!JSON.stringify(unknown).includes("99887766") && !JSON.stringify(unknown).includes("secret"));
   /* صيغة الحمولة القديمة كما هي: المستهلك القديم يقرأ aps.alert.title/body وurl وcategory وthread-id. */
   assert.deepEqual(Object.keys(bodies[0].aps).sort(), ["alert", "category", "sound", "thread-id"]);
   /* الصندوق يحتفظ بالنص الكامل خلف الدخول. */
-  const stored = (await import("./notify.ts")).listNotifications(50).find(n => n.dedupeKey === "invoice.issued:priv:0" || n.subject.includes(secrets[1]));
-  assert.ok(stored && stored.subject.includes(secrets[0]));
+  const stored = (await import("./notify.ts")).listNotifications(50).find(n => n.dedupeKey === "invoice.issued:priv:0");
+  assert.ok(stored && stored.subject.includes("1,250.500") && stored.body.includes("INV-2026-0042"));
 });
 
-test("renewal push title uses only the day count; tomorrow and missing count fall back to words", async () => {
+test("approval push shows the work, the amount and the first name only; a long free text is cleaned and clipped", async () => {
+  const account = await createAccount({ email: "appr@nahj.test", name: "معتمد", password: pw(), role: "admin" });
+  saveDevice(account.id, TOKEN_A);
+  const fake = fakeApns();
+  setApnsSender(createApnsSender({ env: () => apnsEnv, connect: fake.connect as never }));
+  await pushApprovalRequested({ id: "appr_d", requiredRole: "admin", workTitle: "فاتورة K-Net تنتظر اعتماداً", amount: 640, name: "فاطمة أحمد العنزي" });
+  const payload = JSON.parse(fake.sent[0].body);
+  assert.equal(payload.aps.alert.title, "✋ اعتماد مطلوب");
+  assert.equal(payload.aps.alert.body, "فاتورة K-Net تنتظر اعتماداً · 640 د.ك · فاطمة");
+  assert.ok(!payload.aps.alert.body.includes("العنزي"), "first name only");
+  assert.equal(payload.aps.category, "NAHJ_APPROVAL");
+  assert.equal(payload.url, "/#approval=appr_d");
+  const { cleanPushText } = await import("./nativePush.ts");
+  assert.equal(cleanPushText("شوف https://x.example/a?b=1 الآن", 140), "شوف الآن");
+  assert.ok(cleanPushText("ا".repeat(300), 140).length <= 140);
+});
+
+test("renewal push title: day count, tomorrow, and missing count fall back to words", async () => {
   const { pushTextFor } = await import("./nativePush.ts");
-  assert.equal(pushTextFor("renewal.due", "اشتراك نهج ينتهي غداً").title, "اشتراكك ينتهي غداً");
+  assert.equal(pushTextFor("renewal.due", "اشتراك نهج ينتهي غداً").title, "⏳ ينتهي غداً");
   assert.equal(pushTextFor("renewal.due", "x").title, "اشتراكك يقترب من الانتهاء");
-  assert.equal(pushTextFor("renewal.due", "اشتراك نهج ينتهي خلال 3 يوماً").title, "اشتراكك ينتهي خلال 3 يوماً");
+  assert.equal(pushTextFor("renewal.due", "اشتراك نهج ينتهي خلال 3 يوماً").title, "⏳ ينتهي خلال 3 أيام");
 });
