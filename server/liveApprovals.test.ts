@@ -140,6 +140,22 @@ test("a remote start asks the system for the new card's update token", () => {
   assert.equal((live.livePayload(state, true, NOW).aps as Record<string, unknown>)["input-push-token"], undefined, "updates do not carry it");
 });
 
+test("the remote-start alert names the request and the emergency pause; content-state is untouched", () => {
+  const state = live.liveStateFor([approval("a", { riskLevel: "high", actionName: "issuePaymentInvoice" })], true, NOW)!;
+  const text = live.startAlertText(state, { workTitle: "فاتورة K-Net تنتظر اعتماداً", amountKwd: 640 })!;
+  assert.match(text.title, /^طلب عالي الخطورة:.*640 د\.ك$/);
+  assert.equal(text.body, "فاتورة K-Net تنتظر اعتماداً");
+  const payload = live.startPayload(state, false, NOW, text).aps;
+  assert.deepEqual([payload.alert.title, payload.alert.body], [text.title, text.body]);
+  assert.deepEqual(payload["content-state"], state, "content-state does not change");
+  assert.equal(live.startAlertText(state, null), null, "no data: the old generic text");
+  assert.equal(live.startPayload(state, false, NOW).aps.alert.title, "طلب عالي الخطورة بانتظارك");
+  const emergency = { pending: 3, n: 3, risk: 0, arabic: true, moment: "emergency" as const, stage: "waiting" as const };
+  const stop = live.startAlertText(emergency, { by: "سارة", reason: "خطأ في الرواتب" })!;
+  assert.deepEqual([stop.title, stop.body], ["🛑 إيقاف طارئ فعّال", "أوقفه سارة: خطأ في الرواتب"]);
+  assert.equal(live.startAlertText({ ...state, arabic: false }, { workTitle: "x" }), null);
+});
+
 test("a missing heartbeat configuration is said once in the log, not silently", async () => {
   const warnings: string[] = [];
   const original = console.warn;

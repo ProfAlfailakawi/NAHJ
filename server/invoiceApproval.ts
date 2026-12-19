@@ -74,7 +74,7 @@ export const openInvoiceApproval: NonNullable<typeof McpEngineHash.approvalGate>
   if (!db.isDemo) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
-      Promise.allSettled([pushApprovalRequested({ id, requiredRole }), liveChanged(db.approvalRequests, { opened: [id] })]),
+      Promise.allSettled([pushApprovalRequested({ id, requiredRole, workTitle: workItem.title, amount, name: studentName }), liveChanged(db.approvalRequests, { opened: [id] })]),
       new Promise(resolve => { timer = setTimeout(resolve, 8_000); }),
     ]);
     if (timer) clearTimeout(timer);

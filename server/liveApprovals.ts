@@ -13,6 +13,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { openDatabase } from "./persistence.ts";
 import type { AuthenticatedRequest } from "./auth.ts";
 import { db } from "./db.ts";
+import { cleanPushText, PUSH_BODY_MAX, PUSH_TITLE_MAX } from "./pushClean.ts";
 import { widgetsChanged } from "./widget.ts";
 import { getFirebaseStatus } from "./firebase.ts";
 import { createApnsSender, LIVE_TOKEN_PATTERN, type ApnsSender } from "./apnsPush.ts";
@@ -48,6 +49,8 @@ const SEND_BUDGET_MS = 8_000;
 export interface LiveApproval {
   id?: string; status: string; riskLevel?: string; requestedAt?: string; requiredRole?: string; requestedBy?: string;
   actionName?: string; reasonCode?: string; payload?: Record<string, unknown>;
+  /** عنوان العمل: يُقرأ لسطر تنبيه البدء فقط ولا يدخل content-state. */
+  workTitle?: string;
 }
 export type LiveKind = "refund" | "money" | "records" | "external" | "other";
 export interface LiveState {
@@ -138,7 +141,31 @@ export function finalPayload(state: LiveState, finalAtMs: number, lingerMs: numb
 }
 
 /** البدء عن بُعد: Apple تشترط `alert`. بلا صوتٍ إن كان تنبيه الطلب العادي سيصل الجهاز أو أسكتته ساعات الهدوء. */
-export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.now()) {
+export interface StartAlertText { title: string; body: string }
+
+const KIND_WORD: Record<LiveKind, string> = { refund: "استرداد", money: "مالي", records: "سجلات", external: "إجراء خارجي", other: "" };
+
+/**
+ * سطر تنبيه البدء المفصّل من بيانات الطلب الموجودة: «طلب عالي الخطورة: {النوع} {المبلغ} | {عنوان العمل}»،
+ * أو «إيقاف طارئ | أوقفه {by}: {السبب}». لا يلمس content-state. بلا بيانات يعود للنص العام.
+ */
+export function startAlertText(state: LiveState, detail: { workTitle?: string; amountKwd?: number; by?: string; reason?: string } | null): StartAlertText | null {
+  if (!detail || !state.arabic) return null;
+  if (state.moment === "emergency") {
+    const reason = cleanPushText(detail.reason, 80), by = cleanPushText(detail.by, 40);
+    if (!reason && !by) return null;
+    return { title: "🛑 إيقاف طارئ فعّال", body: cleanPushText([by ? `أوقفه ${by}` : "", reason].filter(Boolean).join(": "), PUSH_BODY_MAX) };
+  }
+  const work = cleanPushText(detail.workTitle, 80);
+  if (!work) return null;
+  const amount = typeof detail.amountKwd === "number" && Number.isFinite(detail.amountKwd) && detail.amountKwd > 0 ? `${detail.amountKwd} د.ك` : "";
+  const head = ["طلب عالي الخطورة:", state.kind ? KIND_WORD[state.kind] : "", amount].filter(Boolean).join(" ");
+  const count = state.n ?? state.pending;
+  const more = count > 1 ? ` · و${count - 1} غيره` : "";
+  return { title: cleanPushText(head.endsWith(":") ? "⚠️ طلب عالي الخطورة" : head, PUSH_TITLE_MAX), body: cleanPushText(`${work}${more}`, PUSH_BODY_MAX) };
+}
+
+export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.now(), detail: StartAlertText | null = null) {
   const now = Math.floor(nowMs / 1000);
   const emergency = state.moment === "emergency";
   return {
@@ -147,7 +174,7 @@ export function startPayload(state: LiveState, withSound: boolean, nowMs = Date.
       "stale-date": now + LIVE_STALE_SECONDS, "relevance-score": relevance(state),
       /* Apple تُوثّقه من iOS 18: يُعلِم النظامَ أن التطبيق يستعمل توكنات الدفع للبطاقة المبدوءة (لا يفرضها). على 17.x يُتجاهل غالباً بلا ضرر. */
       "input-push-token": 1,
-      alert: {
+      alert: detail ? { title: detail.title, body: detail.body, ...(withSound ? { sound: "default" } : {}) } : {
         title: emergency ? (state.arabic ? "الإيقاف الطارئ فعّال" : "Emergency stop is on") : (state.arabic ? "طلب عالي الخطورة بانتظارك" : "A high-risk request is waiting"),
         body: emergency ? (state.arabic ? "افتح نهج لمعرفة التفاصيل." : "Open NAHJ for details.") : (state.arabic ? "افتح نهج لمراجعته." : "Open NAHJ to review it."),
         ...(withSound ? { sound: "default" } : {}),
@@ -425,6 +452,16 @@ async function publishAndroidLive(database: ReturnType<typeof openDatabase>, wor
 
 const DECISIVE_KINDS: ReadonlySet<MomentKind> = new Set<MomentKind>(["emergency", "approvals", "request"]);
 
+/** ما يُقرأ لسطر تنبيه البدء: الإيقاف الطارئ من المخزن، أو أعلى طلبٍ منتظر من نسخة الطلبات. */
+function alertDetail(m: LiveState, approvals: MomentApproval[], options: PublishOptions) {
+  if (m.moment === "emergency") {
+    const pause = options.world ? null : db.emergencyPause;
+    return pause?.active ? { by: pause.by, reason: pause.reason } : null;
+  }
+  const top = approvals.find(a => a.id === m.top);
+  return top ? { workTitle: top.workTitle, amountKwd: typeof top.payload?.amountKwd === "number" ? top.payload.amountKwd : undefined } : null;
+}
+
 async function startNow(approvals: MomentApproval[], world: LiveWorld, nowMs: number, options: PublishOptions, roles: Map<string, string>, result: PublishResult) {
   const opened = options.opened ?? [];
   const urgent = approvals.filter(a => a.id && opened.includes(a.id) && isLiveApproval(a) && liveRiskRank(a.riskLevel) >= 2);
@@ -462,7 +499,7 @@ async function startNow(approvals: MomentApproval[], world: LiveWorld, nowMs: nu
     const sound = !alerted && (row.cap !== 2 || soundVerdict(kind, calmOfRow(row), nowMs) === "alert");
     /* يُحجز قبل الإرسال فلا يتكرّر مع طلبٍ متزامن؛ ويُفكّ إن لم يخرج. */
     database.prepare("UPDATE live_start_tokens SET started_at = ?, started_event = ? WHERE token = ?").run(nowMs, eventKey, row.token);
-    const answer = await sender.sendLiveActivity(row.token, startPayload(state, sound, nowMs), { priority: 10, ttlSeconds: 3600 });
+    const answer = await sender.sendLiveActivity(row.token, startPayload(state, sound, nowMs, startAlertText(state, alertDetail(state, approvals, options))), { priority: 10, ttlSeconds: 3600 });
     if (answer.ok) { result.started += 1; result.live += 1; return; }
     if (answer.gone) removeStartToken(row.token);
     else { result.failed += 1; database.prepare("UPDATE live_start_tokens SET started_at = 0, started_event = ? WHERE token = ?").run(row.started_event, row.token); }
@@ -474,7 +511,8 @@ let queue: Promise<unknown> = Promise.resolve();
 export function publishLive(approvals: Array<LiveApproval | MomentApproval>, nowMs = Date.now(), options: PublishOptions = {}): Promise<PublishResult> {
   const copy: MomentApproval[] = approvals.map(a => ({
     id: a.id, status: a.status, riskLevel: a.riskLevel, requestedAt: a.requestedAt, requiredRole: a.requiredRole, requestedBy: a.requestedBy,
-    actionName: a.actionName, reasonCode: a.reasonCode, payload: a.payload ? { channel: a.payload.channel } : undefined,
+    actionName: a.actionName, reasonCode: a.reasonCode, workTitle: a.workTitle,
+    payload: a.payload ? { channel: a.payload.channel, ...(typeof a.payload.amountKwd === "number" ? { amountKwd: a.payload.amountKwd } : {}) } : undefined,
     decidedAtIso: (a as MomentApproval).decidedAtIso ?? ((a as { decisionRecord?: { decidedAtIso?: string } }).decisionRecord?.decidedAtIso),
   }));
   const run = queue.then(() => publishNow(copy, nowMs, options));
