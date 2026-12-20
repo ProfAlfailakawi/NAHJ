@@ -71,6 +71,10 @@ test("CSP has no unsafe-inline script and tags inline scripts with the nonce", (
   assert.match(csp, /(^|; )frame-ancestors 'self'(;|$)/, "only a page of the same origin may show NAHJ in a frame");
   assert.match(csp, /connect-src 'self' https:\/\/orbitq8\.web\.app(;|$)/, "the ORBIT sensor may report browser errors, to that one origin only");
   assert.equal(nonceScripts('<script>a</script><script nonce="x">b</script>', "n"), '<script nonce="n">a</script><script nonce="x">b</script>');
+  assert.equal(nonceScripts('<style>a{}</style><style nonce="x">b{}</style>', "n"), '<style nonce="n">a{}</style><style nonce="x">b{}</style>');
+  assert.match(csp, /(^|; )style-src 'self' 'nonce-abc'(;|$)/);
+  assert.doesNotMatch(csp, /(^|; )style-src [^;]*unsafe-inline/, "عناصر <style> بلا unsafe-inline");
+  assert.match(csp, /style-src-attr 'unsafe-inline'/);
 });
 
 test("production sends frame protection with the CSP; the dev server sends neither", () => {

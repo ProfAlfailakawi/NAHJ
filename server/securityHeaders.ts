@@ -18,7 +18,10 @@ export function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
-    "style-src 'self' 'unsafe-inline'",
+    /* العناصر <style> تحمل nonce الطلب؛ ولا 'unsafe-inline' لها. */
+    `style-src 'self' 'nonce-${nonce}'`,
+    /* سمات style="" في صفحات الخادم (متغيّرات CSS كـ --accent) تحتاج هذا وحده؛ لا يفتح عناصر <style>. */
+    "style-src-attr 'unsafe-inline'",
     "font-src 'self' data:",
     "img-src 'self' data: blob: https:",
     // orbitq8.web.app: وجهة حساس أوربت الوحيدة (إرسال أخطاء المتصفح المجهولة). لا يُقرأ منها شيء.
@@ -33,7 +36,9 @@ export function buildCsp(nonce: string): string {
 
 /** يضيف nonce إلى كل `<script>` في صفحة HTML لا تحمله. */
 export function nonceScripts(html: string, nonce: string): string {
-  return html.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`);
+  return html
+    .replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`)
+    .replace(/<style(?![^>]*\bnonce=)/gi, `<style nonce="${nonce}"`);
 }
 
 export const cspEnabled = () => process.env.NODE_ENV === "production" || process.env.NAHJ_FORCE_CSP === "true";
