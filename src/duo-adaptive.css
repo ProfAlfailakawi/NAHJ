@@ -233,7 +233,7 @@
   .topbar {
     height: calc(var(--book-top) + var(--safe-t));
     padding: var(--safe-t) var(--book-m) 0;
-    grid-template-columns: calc(50% - var(--spine) / 2) var(--spine) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) var(--spine) minmax(44px, 1fr) auto;
     column-gap: 0;
   }
   .topbar-org { grid-column: 1; }

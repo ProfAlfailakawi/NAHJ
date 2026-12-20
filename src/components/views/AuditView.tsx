@@ -20,7 +20,7 @@ export function AuditView({ lang, events }: Props) {
   const ar = lang === "ar";
   const [q, setQ] = useState("");
   /* مئتا حدث في صفحةٍ واحدة تُطيل الشاشة عشرين ألف بكسل: دفعاتٌ تُفتح بزرّ، والبحث يعمل على الكل. */
-  const [shown, setShown] = useState(40);
+  const [shown, setShown] = useState(20);
   /* مرشّح سريع بحسب الفاعل أو الخطورة — عرضٌ لما في القائمة نفسها. */
   type Kind = "all" | "ai" | "human" | "system" | "risk";
   const [kind, setKind] = useState<Kind>("all");
@@ -85,7 +85,7 @@ export function AuditView({ lang, events }: Props) {
           </div>
         )}
         <DnaSegmented<Kind> className="audit-kinds" ariaLabel={ar ? "تصفية حسب الفاعل" : "Filter by actor"} value={kind}
-          onChange={k => { setKind(k); setShown(40); }}
+          onChange={k => { setKind(k); setShown(20); }}
           options={[
             { value: "all", label: ar ? "الكل" : "All", icon: <LayoutList />, count: kindCounts.all },
             { value: "ai", label: ar ? "نهج" : "AI", icon: <NahjGlyph />, count: kindCounts.ai },
@@ -95,7 +95,7 @@ export function AuditView({ lang, events }: Props) {
           ]} />
         <div className="audit-search">
           <Search aria-hidden="true" />
-          <input value={q} onChange={e => { setQ(e.target.value); setShown(40); }} aria-label={ar ? "ابحث في السجل" : "Search the audit trail"} placeholder={ar ? "ابحث في الأثر..." : "Search evidence..."} />
+          <input value={q} onChange={e => { setQ(e.target.value); setShown(20); }} aria-label={ar ? "ابحث في السجل" : "Search the audit trail"} placeholder={ar ? "ابحث في الأثر..." : "Search evidence..."} />
         </div>
         <div className="audit-timeline">
           {filtered.slice(0, shown).map((e, idx, list) => {
@@ -135,8 +135,8 @@ export function AuditView({ lang, events }: Props) {
           })}
         </div>
         {filtered.length > shown && (
-          <button type="button" className="btn-secondary audit-more" onClick={() => setShown(v => v + 40)}>
-            {ar ? `عرض المزيد (${Math.min(40, filtered.length - shown)} من ${filtered.length - shown} متبقية)` : `Show more (${Math.min(40, filtered.length - shown)} of ${filtered.length - shown} left)`}
+          <button type="button" className="btn-secondary audit-more" onClick={() => setShown(v => v + 20)}>
+            {ar ? `عرض المزيد (${Math.min(20, filtered.length - shown)} من ${filtered.length - shown} متبقية)` : `Show more (${Math.min(20, filtered.length - shown)} of ${filtered.length - shown} left)`}
           </button>
         )}
         {filtered.length === 0 && <p className="empty-note">{ar ? "لا أثر يطابق بحثك." : "No evidence matches your search."}</p>}

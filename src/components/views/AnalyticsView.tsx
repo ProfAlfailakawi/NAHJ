@@ -112,7 +112,7 @@ export function AnalyticsView({ lang, data }: Props) {
           <Metric ar={ar} icon={<Gauge />} value={show(data.kpis.institutionalCoverageScore, "%")}
             label={ar ? "تشغيل المهارات" : "activation"} measure={evidence.activationRatePercent} />
           <Metric ar={ar} icon={<Clock3 />} value={show(data.kpis.avgProcessDurationMin, ar ? " د" : "m")}
-            label={ar ? "مدة العملية" : "duration"} measure={evidence.avgProcessDurationMin} />
+            label={ar ? "متوسط دقائق إنجاز العملية" : "avg. minutes per process"} measure={evidence.avgProcessDurationMin} />
           <Metric ar={ar} icon={<TimerReset />} value={show(data.kpis.humanTakeoverPercent, "%")}
             label={ar ? "استلام بشري" : "takeover"} measure={evidence.humanTakeoverPercent} />
           <Metric ar={ar} icon={<CheckCircle2 />} value={show(data.kpis.shadowMatchRatePercent, "%")}

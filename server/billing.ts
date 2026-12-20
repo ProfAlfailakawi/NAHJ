@@ -601,8 +601,8 @@ const SEED_PLANS: PlanInput[] = [
   },
   {
     code: "growth", nameAr: "نمو", nameEn: "Growth",
-    taglineAr: "عدة أقسام، وربطٌ حقيقي بالأنظمة، واستقلاليةٌ تُكتسب بالقياس.",
-    taglineEn: "Several departments, real system connections, autonomy earned by measurement.",
+    taglineAr: "عدة أقسام، وموصلات بوسم «محاكاة» إلى أن يُبنى معك أول ربطٍ حقيقي، واستقلاليةٌ تُكتسب بالقياس.",
+    taglineEn: "Several departments, connectors labelled simulation until the first real link is built with you, autonomy earned by measurement.",
     priceMonthly: 395_000, priceQuarterly: 1_125_000, priceAnnual: 3_950_000, setupFee: 500_000,
     extraSeatMonthly: 10_000, sortOrder: 20,
     limits: { seats: 40, skills: 80, workItemsPerMonth: 10_000, connectors: 15, mcpServers: 8, aiCallsPerMonth: 200_000, maxAutonomyLevel: 5, auditRetentionDays: 730 },

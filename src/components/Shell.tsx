@@ -161,7 +161,7 @@ export function Shell({
   /* في العرض التجريبي تظهر معاينةٌ مُختلَقة للقراءة فقط، لا اللوحة الحقيقية. */
   /* داخل تطبيق iOS لا أسعار ولا باقات ولا شراء: يُحذف الاشتراك ولوحة المالك والمسوّقون من القائمة. */
   const appleShell = isAppleNativeShell();
-  const visibleNav = nav.filter(item => (!ownerOnly.has(item.id) || isOwner || demoActive) && !(appleShell && (item.id === "billing" || item.id === "owner" || item.id === "partners")));
+  const visibleNav = nav.filter(item => (!ownerOnly.has(item.id) || isOwner) && !(appleShell && (item.id === "billing" || item.id === "owner" || item.id === "partners")));
   let lastGroup: string | undefined;
   /*
    * على الهاتف: كان الشريط السفلي يقصّ القائمة عند ثمانية مداخل، فالحوكمة
@@ -188,6 +188,28 @@ export function Shell({
     return () => publishNativeNav(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navKey, section, ar, Boolean(onSearch), Boolean(onHelp), themePref]);
+  /*
+   * الشريط السفلي العائم يغطي ما تحته (زر المتابعة، حقل الإدخال، «حذف»). فيتوارى مع التمرير إلى
+   * الأسفل ويعود مع أول تمريرٍ إلى الأعلى أو عند الوصول إلى رأس الصفحة — فلا يحجب زراً أبداً.
+   */
+  React.useEffect(() => {
+    let last = window.scrollY;
+    let ticking = false;
+    const apply = () => {
+      ticking = false;
+      const dock = document.querySelector<HTMLElement>(".mobile-dock");
+      if (!dock) return;
+      const y = window.scrollY;
+      const delta = y - last;
+      if (Math.abs(delta) < 8) return;
+      dock.classList.toggle("dock-away", delta > 0 && y > 80);
+      last = y;
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; window.requestAnimationFrame(apply); } };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  React.useEffect(() => { document.querySelector(".mobile-dock")?.classList.remove("dock-away"); }, [section]);
   React.useEffect(() => {
     if (!moreOpen) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreOpen(false); };
