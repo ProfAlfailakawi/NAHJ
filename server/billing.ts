@@ -1462,11 +1462,20 @@ export function stopBillingWorker() {
  * لا يلمس باقة قائمة: المالك عدّل أسعاره، وإعادة الزرع فوقها عند كل إقلاع كانت
  * ستمسح تسعيره الحقيقي بأرقام افتراضية.
  */
+const OLD_GROWTH_TAGLINE_AR = "عدة أقسام، وربطٌ حقيقي بالأنظمة، واستقلاليةٌ تُكتسب بالقياس.";
+
 export function seedDefaultPlans(): number {
   ensureBillingSchema();
   let created = 0;
   for (const seed of SEED_PLANS) {
-    if (getPlan(seed.code)) continue;
+    const existing = getPlan(seed.code);
+    if (existing) {
+      /* تصحيح صدقٍ لمرة واحدة: الوعد القديم «ربطٌ حقيقي» لا يُستبدل إلا إن بقي نصّه كما زُرع (لا نمسح تعديل المالك). */
+      if (seed.code === "growth" && existing.taglineAr === OLD_GROWTH_TAGLINE_AR) {
+        upsertPlan({ ...existing, taglineAr: seed.taglineAr, taglineEn: seed.taglineEn } as PlanInput, "system");
+      }
+      continue;
+    }
     upsertPlan(seed, "system");
     created++;
   }
