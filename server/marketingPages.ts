@@ -187,6 +187,14 @@ export const BASE_STYLE = `${FONT_FACE_CSS}
     .top .wrap { gap:10px; }
     .top nav { gap:2px; }
     .top nav a { padding:7px 9px; font-size:14px; min-height:44px; display:inline-flex; align-items:center; }
+    /* الجوال: صفحةٌ أقصر — تُطوى التفاصيل المكرِّرة، ويبقى المعنى في العناوين والخطوات. */
+    .levels, #how > .sub { display:none; }
+    .trust p { display:none; }
+    .sectors .sector p, .sectors .sector ul, .sectors .sector .acts .more { display:none; }
+    .hero figure.pv { display:none; }
+    .trust h3 { margin-bottom:0; }
+    .step p { font-size:15px; }
+    section { padding-block:clamp(28px,7vw,40px); }
   }
   @media (max-width:900px) { footer nav { gap:4px 8px; } footer nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 6px; } }
   @media (max-width:380px) { .top nav a.keep[href="/pricing"] { display:none; } }

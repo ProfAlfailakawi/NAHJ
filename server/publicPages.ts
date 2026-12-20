@@ -4,6 +4,7 @@ import { contactEmail, JOURNEY_CSS, JOURNEY_SCRIPT, page, renderLandingPage, ren
 import { authCookieNames } from "./auth.ts";
 import { listSectors } from "./packs/index.ts";
 import { createLead, LeadError } from "./leads.ts";
+import { isLimited, recordHit, sweepRateHits } from "./rateLimit.ts";
 import { androidAssetLinksRoute, appleAppSiteAssociationRoute } from "./appLinks.ts";
 
 /*
@@ -352,19 +353,17 @@ publicRouter.get("/api/public/sectors", (_req: Request, res: Response) => {
 });
 
 /*
- * طلب عرض من الصفحة العامة. بلا جلسة بطبيعته، فيُحدّ لكل عنوان: خمسة طلبات في
+ * طلب عرض من الصفحة العامة. بلا جلسة بطبيعته، فيُحدّ لكل عنوان (والعدّ دائم في القاعدة فلا يتصفّر عند إعادة التشغيل): خمسة طلبات في
  * الساعة تكفي إنساناً أخطأ وأعاد، ولا تكفي من يملأ القاعدة.
  */
 const LEAD_WINDOW_MS = 60 * 60_000;
 const LEAD_MAX_PER_WINDOW = 5;
-const leadHits = new Map<string, { count: number; resetAt: number }>();
 
 publicRouter.post("/api/public/leads", (req: Request, res: Response) => {
   if (!marketingEnabled()) return void res.status(404).json({ error: "غير متاح." });
   const ip = req.ip || req.socket.remoteAddress || "unknown";
-  const nowMs = Date.now();
-  const hit = leadHits.get(ip);
-  if (hit && hit.resetAt > nowMs && hit.count >= LEAD_MAX_PER_WINDOW) {
+  const leadKey = `lead:${ip}`;
+  if (isLimited(leadKey, LEAD_MAX_PER_WINDOW)) {
     return void res.status(429).json({ error: "أرسلتَ عدة طلبات خلال وقتٍ قصير. إن كان طلبك الأخير قد وصل فسنتواصل معك، وإلا حاول بعد قليل." });
   }
   try {
@@ -373,9 +372,8 @@ publicRouter.post("/api/public/leads", (req: Request, res: Response) => {
      * يُحتسب الطلب بعد قبوله لا قبل فحصه: زائرٌ أخطأ في بريده خمس مرات كان يُحظر
      * ساعةً كاملة قبل أن يُسجَّل له طلبٌ واحد — وبرسالةٍ تقول «وصلنا طلبك» وهو لم يصل.
      */
-    if (!hit || hit.resetAt <= nowMs) leadHits.set(ip, { count: 1, resetAt: nowMs + LEAD_WINDOW_MS });
-    else hit.count += 1;
-    if (leadHits.size > 10_000) for (const [key, value] of leadHits) if (value.resetAt <= nowMs) leadHits.delete(key);
+    recordHit(leadKey, LEAD_WINDOW_MS);
+    if (Math.random() < 0.02) sweepRateHits();
     res.status(201).json({ ok: true });
   } catch (error) {
     if (error instanceof LeadError) return void res.status(error.status).json({ error: error.message });

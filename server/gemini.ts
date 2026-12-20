@@ -2,6 +2,12 @@ import { GoogleGenAI } from "@google/genai";
 import { checkLimit, incrementUsage, readUsage } from "./billing.ts";
 import { LIMIT_LABEL_AR, noteUsage, recordBlock } from "./entitlements.ts";
 import { DemoSandbox, requestAccount } from "./db.ts";
+import { isLimited, recordHit } from "./rateLimit.ts";
+
+/* حصة العرض العام: نداءات الذكاء المدفوعة لزائرٍ بلا حساب. فوقها يعمل المنطق الحتمي كما بلا مفتاح. */
+const DEMO_AI_PER_SESSION = 6;
+const DEMO_AI_PER_DAY = 400;
+const DAY_MS = 24 * 60 * 60_000;
 
 let geminiClient: GoogleGenAI | null = null;
 
@@ -49,6 +55,11 @@ export async function generateAiResponse(prompt: string, systemInstruction?: str
       return "";
     }
   }
+  let demoSessionKey = "";
+  if (client && DemoSandbox.isDemoRequest()) {
+    demoSessionKey = `demoai:s:${DemoSandbox.currentSessionId()}`;
+    if (isLimited(demoSessionKey, DEMO_AI_PER_SESSION) || isLimited("demoai:day", DEMO_AI_PER_DAY)) return "";
+  }
   if (client) {
     try {
       /*
@@ -68,7 +79,9 @@ export async function generateAiResponse(prompt: string, systemInstruction?: str
        * الحتمي (بلا مفتاح، أو عند خطأ) لا يُحتسب على حصّة المؤسسة — وإلا حاسبناها
        * على استدعاء لم يحدث.
        */
-      if (!DemoSandbox.isDemoRequest()) {
+      if (demoSessionKey) {
+        try { recordHit(demoSessionKey, 2 * 60 * 60_000); recordHit("demoai:day", DAY_MS); } catch { /* القياس لا يُسقط الاستجابة */ }
+      } else if (!DemoSandbox.isDemoRequest()) {
         try { incrementUsage("aiCalls"); noteUsage("aiCallsPerMonth"); } catch { /* القياس لا يُسقط الاستجابة */ }
       }
       if (response.text) {
