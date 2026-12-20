@@ -11,6 +11,13 @@ const DAY_MS = 24 * 60 * 60_000;
 
 let geminiClient: GoogleGenAI | null = null;
 
+/*
+ * معرّف النموذج: «gemini-3.8-flash» يستغرق ٢٥–٤٠ث لأبسط سؤال (قيس ٢٠٢٦-١٢-٢٠) فيتجاوز المهلة (١٥ث) وتسقط كل
+ * رسالة إلى المنطق الحتمي. الافتراضي نموذج Flash مستقر وسريع (~٢ث)، ويمكن تثبيت غيره بـ GEMINI_MODEL.
+ */
+export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const geminiModel = (): string => process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+
 const AI_TIMEOUT_MS = Math.max(1_000, Number(process.env.NAHJ_AI_TIMEOUT_MS) || 15_000);
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -67,7 +74,7 @@ export async function generateAiResponse(prompt: string, systemInstruction?: str
        * بلا نهاية (الطلب لا يعود). بعد المهلة نرتدّ إلى المنطق الحتمي كما نفعل عند أي خطأ.
        */
       const response = await withTimeout(client.models.generateContent({
-        model: "gemini-3.8-flash",
+        model: geminiModel(),
         contents: prompt,
         config: {
           systemInstruction: systemInstruction || "You are NAHJ (نهج), an operational intelligence engine.",
