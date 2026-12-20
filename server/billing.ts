@@ -399,14 +399,18 @@ const DEFAULT_LIMITS: PlanLimits = {
   aiCallsPerMonth: 5_000, maxAutonomyLevel: 3, auditRetentionDays: 90,
 };
 
+/* الموصلات محاكاة: لا نَعِد بربطٍ حقيقي مهما كان النص المخزَّن قديماً. */
+const GROWTH_TAGLINE_AR = "عدة أقسام، وموصلات بوسم «محاكاة» إلى أن يُبنى معك أول ربطٍ حقيقي، واستقلاليةٌ تُكتسب بالقياس.";
+const GROWTH_TAGLINE_EN = "Several departments, connectors labelled simulation until the first real link is built with you, autonomy earned by measurement.";
+
 function planFromRow(row: Record<string, unknown>): Plan {
   return {
     id: String(row.id),
     code: String(row.code),
     nameAr: String(row.name_ar),
     nameEn: String(row.name_en),
-    taglineAr: String(row.tagline_ar ?? ""),
-    taglineEn: String(row.tagline_en ?? ""),
+    taglineAr: String(row.code) === "growth" && String(row.tagline_ar ?? "").includes("ربطٌ حقيقي بالأنظمة") ? GROWTH_TAGLINE_AR : String(row.tagline_ar ?? ""),
+    taglineEn: String(row.code) === "growth" && /real system connections/i.test(String(row.tagline_en ?? "")) ? GROWTH_TAGLINE_EN : String(row.tagline_en ?? ""),
     currency: String(row.currency),
     priceMonthly: Number(row.price_monthly),
     priceQuarterly: Number(row.price_quarterly),
