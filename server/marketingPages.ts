@@ -192,6 +192,11 @@ export const BASE_STYLE = `${FONT_FACE_CSS}
     .trust p { display:none; }
     .sectors .sector p, .sectors .sector ul, .sectors .sector .acts .more { display:none; }
     .hero figure.pv { display:none; }
+    html body .sectors { grid-template-columns:1fr 1fr !important; gap:10px; }
+    .sectors .sector, .sectors .sector:first-child { grid-column:auto; display:flex; flex-direction:column; padding:14px; gap:10px; }
+    .sectors .sector .head { flex-direction:column; align-items:flex-start; gap:8px; }
+    .sectors .sector .org { display:none; }
+    .sectors .sector .acts a.try { width:100%; justify-content:center; padding-inline:8px; font-size:14px; }
     .trust h3 { margin-bottom:0; }
     .step p { font-size:15px; }
     section { padding-block:clamp(28px,7vw,40px); }
