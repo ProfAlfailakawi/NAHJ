@@ -18,7 +18,7 @@ import { registerPublicLiveRoutes } from "./server/liveApprovals.ts";
 import { registerWidgetKeyRoutes } from "./server/widget.ts";
 import { paymentPublicRouter } from "./server/paymentRoutes.ts";
 import { publicRouter, spaFallbackAllowed } from "./server/publicPages.ts";
-import { bootstrapFirstAccount, ensureOwnerAccount, isSecureRequest, purgeExpiredSessions, readCookie } from "./server/auth.ts";
+import { bootstrapFirstAccount, ensureOwnerAccount, isSecureRequest, purgeExpiredSessions, readCookie, setDemoRole, clearDemoRole } from "./server/auth.ts";
 import { ensureSubscription, startBillingWorker, stopBillingWorker } from "./server/billing.ts";
 import { normalizeLang } from "./server/demoLocale.ts";
 import { db, DemoSandbox, DEMO_SESSION_TTL_MS, normalizeDemoSector, persistence } from "./server/db.ts";
@@ -258,9 +258,18 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  app.post("/api/demo/role", (req, res) => {
+    const sessionId = readDemoCookie(req);
+    if (!sessionId || !setDemoRole(sessionId, req.body?.role)) {
+      res.status(400).json({ error: "دور غير صالح أو لا جلسة تجريبية." });
+      return;
+    }
+    res.json({ ok: true, role: req.body.role });
+  });
+
   app.post("/api/demo/exit", (req, res) => {
     const sessionId = readDemoCookie(req);
-    if (sessionId) DemoSandbox.destroy(sessionId);
+    if (sessionId) { DemoSandbox.destroy(sessionId); clearDemoRole(sessionId); }
     /* `__session` يحمل أيضاً نسخة الجلسة الحقيقية: لا يُمحى إلا إن كان صندوق عرض. */
     if (!sessionId || sessionId.startsWith("demo_")) setDemoCookie(req, res, "");
     res.json({ ok: true });
