@@ -482,6 +482,20 @@ const DEMO_ACCOUNT: Account = {
   status: "ACTIVE",
 };
 
+/*
+ * دور الزائر التجريبي — يختاره الزائر ليرى المنتج بعين مشرفٍ أو مدير أو مشغّل أو مُطّلع.
+ * محصورٌ في صندوقه (معرّف الجلسة) وفي هذه الأدوار الأربعة؛ لا مالك ولا مسوّق.
+ */
+export const DEMO_ROLES = ["admin", "manager", "operator", "viewer"] as const;
+const demoRoles = new Map<string, AccountRole>();
+export function setDemoRole(sessionId: string, role: unknown): boolean {
+  if (!sessionId.startsWith(DEMO_VALUE_PREFIX) || !(DEMO_ROLES as readonly unknown[]).includes(role)) return false;
+  if (demoRoles.size > 5000) demoRoles.clear();
+  demoRoles.set(sessionId, role as AccountRole);
+  return true;
+}
+export function clearDemoRole(sessionId: string): void { demoRoles.delete(sessionId); }
+
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   /*
    * البيئة التجريبية مفتوحة بلا حساب عمداً — هذا كل الغرض منها. السماح هنا آمن لأن
@@ -489,7 +503,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
    * الخاصة، ولا شيء منها يُكتب إلى Firestore ولا إلى القرص.
    */
   if (DemoSandbox.isDemoRequest()) {
-    req.account = DEMO_ACCOUNT;
+    req.account = { ...DEMO_ACCOUNT, role: demoRoles.get(DemoSandbox.currentSessionId()) || DEMO_ACCOUNT.role };
     return next();
   }
 

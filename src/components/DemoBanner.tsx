@@ -17,13 +17,17 @@ type Props = {
   sectors: DemoSector[];
   busy: boolean;
   onSwitch: (sector: string) => void;
+  role?: string;
+  onRole?: (role: string) => void;
   onReset?: () => void;
   onExit?: () => void;
 };
 
-export function DemoBanner({ lang, sector, sectors, busy, onSwitch, onReset, onExit }: Props) {
+export function DemoBanner({ lang, sector, sectors, busy, onSwitch, role, onRole, onReset, onExit }: Props) {
   const ar = lang === "ar";
   const selectId = useId();
+  const roleId = useId();
+  const roles: Array<[string, string, string]> = [["admin", "مشرف", "Admin"], ["manager", "مدير", "Manager"], ["operator", "مشغّل", "Operator"], ["viewer", "مُطّلع (قراءة فقط)", "Viewer (read-only)"]];
   return (
     <div className="demo-banner" role="region" aria-label={ar ? "بيئة تجريبية" : "Demo environment"}>
       <FlaskConical aria-hidden="true" />
@@ -34,6 +38,14 @@ export function DemoBanner({ lang, sector, sectors, busy, onSwitch, onReset, onE
           <label htmlFor={selectId}>{ar ? "القطاع" : "Sector"}</label>
           <select id={selectId} value={sector || ""} disabled={busy} onChange={event => onSwitch(event.target.value)}>
             {sectors.map(item => <option key={item.code} value={item.code}>{ar ? item.nameAr : item.nameEn}</option>)}
+          </select>
+        </div>
+      )}
+      {onRole && (
+        <div className="demo-banner-switch">
+          <label htmlFor={roleId}>{ar ? "الدور" : "Role"}</label>
+          <select id={roleId} value={role || "admin"} disabled={busy} onChange={event => onRole(event.target.value)}>
+            {roles.map(([code, a, e]) => <option key={code} value={code}>{ar ? a : e}</option>)}
           </select>
         </div>
       )}

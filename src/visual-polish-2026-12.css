@@ -298,6 +298,8 @@
 .pulse-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; min-width: 0; }
 .pulse-face.back { transform: rotateY(180deg); }
 .pulse-flip:not(.is-flipped) .pulse-face.back, .pulse-flip.is-flipped .pulse-face.front { pointer-events: none; }
+/* الوجه المخفيّ لا يحدّد ارتفاع البطاقة: كان الوجه الخلفي الأطول يترك فراغاً كبيراً بين الوسوم والأزرار. */
+.pulse-flip:not(.is-flipped) .pulse-face.back, .pulse-flip.is-flipped .pulse-face.front { max-height: 0; overflow: hidden; }
 .pulse-record { margin: 10px 0 0; display: grid; gap: 0; }
 .pulse-record > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .pulse-record > div:last-child { border-bottom: 0; }
