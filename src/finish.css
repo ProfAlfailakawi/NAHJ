@@ -66,3 +66,10 @@
   body.manual-print-open .manual-print-bar { display: none !important; }
   body.manual-print-open .manual-print-overlay { position: static; overflow: visible; padding: 0; }
 }
+
+/* «من يحمل ماذا» على الشاشات العريضة: رؤوس الأعمدة أضيق (4 أسطر) فيتّسع الجدول كله بلا قطع في الطرف. */
+@media (min-width: 901px) {
+  .people-matrix th[scope="col"] span { min-width: 48px; max-width: 80px; -webkit-line-clamp: 4; line-clamp: 4; font-size: 12px; }
+  .people-matrix th[scope="col"] { padding: 4px 3px; }
+  .people-matrix td { padding: 5px 3px; }
+}
