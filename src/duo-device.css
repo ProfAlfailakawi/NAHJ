@@ -428,3 +428,23 @@ html[data-device="duo"][data-duo-stand] #root .teach-stage .record-orb svg { wid
 html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-input { height: 96px; }
 html[data-device="duo"][data-duo-stand] #root .teach-stage .teach-input button { width: 56px; height: 56px; }
 html[data-device="duo"][data-duo-stand] #root .teach-stage .synthesize-button { grid-column: 1 / -1; height: 72px; justify-content: center; font-size: var(--fs-lead); }
+
+/* ==========================================================================
+ * ١٧) «التدريب» على صفحتي الكتاب: رأس الموازاة يلتفّ فلا يُضغط نصّه بين الحلقة والزر، وبين المسار والحلقة والزر فراغ.
+ * ========================================================================== */
+@media screen and (min-width: 721px) and (max-width: 1000px) and (min-height: 520px) and (max-height: 960px) and (orientation: landscape) {
+  html[data-device="duo"] #root .graduation-stage { gap: 18px; }
+  html[data-device="duo"] #root .shadow-head { flex-wrap: wrap; row-gap: 10px; }
+  html[data-device="duo"] #root .shadow-head > div:not(.dna-ring) { flex: 1 1 140px; min-width: 0; flex-wrap: wrap; }
+  html[data-device="duo"] #root .shadow-head > div > strong { white-space: nowrap; }
+  html[data-device="duo"] #root .shadow-head .shadow-run { flex: 1 1 100%; }
+}
+
+/* ==========================================================================
+ * ١٨) «الاشتراك» على صفحتي الكتاب: مبالغ البطاقات كاملة، وشارة «باقتك الحالية» لا تلاصق اسم الباقة.
+ * ========================================================================== */
+@media screen and (min-width: 721px) and (max-width: 1000px) and (min-height: 520px) and (max-height: 960px) and (orientation: landscape) {
+  html[data-device="duo"] #root .sub-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-device="duo"] #root .sub-stats .stat-tile strong { white-space: nowrap; overflow: visible; text-overflow: clip; }
+}
+html[data-device="duo"] #root .plan-card.is-current { padding-top: 24px; }
