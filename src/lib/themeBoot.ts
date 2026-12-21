@@ -27,7 +27,7 @@ export const THEME_BOOT_SCRIPT =
   `(function(){var K="nahj-theme",d=document.documentElement,w=window,mq=null;` +
   `try{mq=w.matchMedia&&w.matchMedia("(prefers-color-scheme: dark)")}catch(e){}` +
   `function pref(){var v=null;try{v=w.localStorage.getItem(K)}catch(e){}return v==="light"||v==="dark"?v:"auto"}` +
-  `function apply(p){var t=p==="auto"?(mq&&mq.matches?"dark":"light"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);d.style.colorScheme=t;` +
+  `function apply(p){var t=p==="auto"?(mq&&mq.matches?"dark":"light"):p;d.setAttribute("data-theme",t);d.setAttribute("data-theme-pref",p);d.style.colorScheme=t==="dark"?t:"only light";` +
   `var m=document.querySelector('meta[name="theme-color"]');if(m&&m.getAttribute("data-"+t))m.setAttribute("content",m.getAttribute("data-"+t));` +
   `var n=w.__nativeNav;if(n&&typeof n==="object")n.themePref=p;else w.__nativeNav={items:[],themePref:p};return t}` +
   `function tell(){try{w.dispatchEvent(new Event("nahj:theme"));w.dispatchEvent(new Event("native-nav"))}catch(e){}}` +

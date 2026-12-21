@@ -33,7 +33,7 @@ function fallbackApply(pref: ThemePref) {
   const dark = pref === "dark" || (pref === "auto" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   root.setAttribute("data-theme", dark ? "dark" : "light");
   root.setAttribute("data-theme-pref", pref);
-  root.style.colorScheme = dark ? "dark" : "light";
+  root.style.colorScheme = dark ? "dark" : "only light";
 }
 
 export function installInkTheme() {

@@ -144,7 +144,7 @@ export function renderManualHtml(
   const title = options.lang === "en" ? (skill.nameEn || skill.name) : skill.name;
 
   return `<!doctype html>
-<html lang="${ar ? "ar" : "en"}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8">
+<html lang="${ar ? "ar" : "en"}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)} — v${version}</title>
 <style>

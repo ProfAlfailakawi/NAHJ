@@ -27,7 +27,7 @@ test("U1 الصفحة مستقلّة بهوية نهج، نهاريّة فقط،
   assert.match(PAGE, /<title>قيد التحديث · نهج<\/title>/);
   assert.ok(!/(src|href)=["']https?:/i.test(PAGE) && !/url\(["']?https?:/i.test(PAGE) && !/@import/.test(PAGE), "لا طلب خارجي");
   assert.ok(!/<(link|script)[^>]+(src|href)=/i.test(PAGE), "لا ملف خارجي: سكربتها وأنماطها في الصفحة");
-  assert.match(PAGE, /color-scheme:light/);
+  assert.match(PAGE, /color-scheme:only light/);
   assert.ok(!/prefers-color-scheme:dark/.test(PAGE), "نهاريّة فقط (DESIGN.md)");
   assert.match(PAGE, /prefers-reduced-motion:reduce/);
   assert.match(PAGE, /url\("\/fonts\/cairo-arabic\.woff2"\)/, "خطّ البرنامج المستضاف ذاتياً");
