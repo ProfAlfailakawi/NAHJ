@@ -65,6 +65,7 @@ test("T2 تلقائي يتبع الجهاز، والاختيار يُحفظ وي
 
   r = run("light", true);
   assert.equal(r.attrs["data-theme"], "light", "اختيار «نهاري» يغلب الجهاز الليلي");
+  assert.equal(r.document.documentElement.style.colorScheme, "only light", "بلا only يعيد Safari تلوين النهاري على جهاز ليلي");
   r = run("dark", false);
   assert.equal(r.attrs["data-theme"], "dark");
   r = run("garbage", true);

@@ -125,7 +125,7 @@ export const DUO_WIDGET_CSS = `
 /* ------------------------------------------------------------ الإطار */
 
 export const BASE_STYLE = `${FONT_FACE_CSS}
-  :root { color-scheme:light; --ink:#10251f; --muted:#5d716b; --line:#e2e8e4; --moss:#2f7d65; --moss-soft:#e7f1ec; --moss-ink:#276b56; --amber:#b9852f; --amber-soft:#f6ecd6; --amber-ink:#7d5712; --sky:#4a63cf; --sky-soft:#e8ecfb; --sky-ink:#3a4fb0; --coral:#c2553f; --violet:#7357c4; --err:#b3392b; --bg:#f4f1e8; --card:#fffdf7; --foot:#4a5c56; --shade:#000; --top-shadow:rgba(16,37,31,.5); --r:20px; --shadow:0 18px 40px -26px rgba(16,37,31,.45); }
+  :root { color-scheme:only light; --ink:#10251f; --muted:#5d716b; --line:#e2e8e4; --moss:#2f7d65; --moss-soft:#e7f1ec; --moss-ink:#276b56; --amber:#b9852f; --amber-soft:#f6ecd6; --amber-ink:#7d5712; --sky:#4a63cf; --sky-soft:#e8ecfb; --sky-ink:#3a4fb0; --coral:#c2553f; --violet:#7357c4; --err:#b3392b; --bg:#f4f1e8; --card:#fffdf7; --foot:#4a5c56; --shade:#000; --top-shadow:rgba(16,37,31,.5); --r:20px; --shadow:0 18px 40px -26px rgba(16,37,31,.45); }
   /* الليلي: سطوحٌ من حبرٍ وطحلبٍ عميق لا قلبٌ آلي للألوان. يضعه سكربت المظهر (src/lib/themeBoot.ts) قبل أول رسم. */
   :root[data-theme="dark"] { color-scheme:dark; --ink:#e8eee9; --muted:#a3b6ae; --line:#26372f; --moss:#5fc29e; --moss-soft:#173629; --moss-ink:#93dcbd; --amber:#e3a653; --amber-soft:#382a14; --amber-ink:#f0c584; --sky:#93a6f4; --sky-soft:#1c2545; --sky-ink:#b9c5f8; --coral:#ef9079; --violet:#b39cf1; --err:#f2978a; --bg:#0e1814; --card:#14231e; --foot:#b4c4bd; --shade:#fff; --top-shadow:rgba(0,0,0,.7); --shadow:0 18px 40px -24px rgba(0,0,0,.85); }
   /* الشعار ثابتٌ في المظهرين: ألوانه هي نفسها (لا يتبع رموز الليلي). */
