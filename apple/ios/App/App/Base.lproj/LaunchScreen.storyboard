@@ -12,11 +12,20 @@
         <scene sceneID="EHf-IW-A2E">
             <objects>
                 <viewController id="01J-lp-oVM" sceneMemberID="viewController">
-                    <imageView key="view" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="Splash" id="snD-IY-ifK">
+                    <view key="view" id="snD-IY-ifK">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
-                        <autoresizingMask key="autoresizingMask"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Splash" translatesAutoresizingMaskIntoConstraints="NO" id="launch-mark"/>
+                        </subviews>
                         <color key="backgroundColor" red="0.9569" green="0.9451" blue="0.9098" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
-                    </imageView>
+                        <constraints>
+                            <constraint firstItem="launch-mark" firstAttribute="centerX" secondItem="snD-IY-ifK" secondAttribute="centerX" id="launch-cx"/>
+                            <constraint firstItem="launch-mark" firstAttribute="centerY" secondItem="snD-IY-ifK" secondAttribute="centerY" id="launch-cy"/>
+                            <constraint firstItem="launch-mark" firstAttribute="width" constant="160" id="launch-w"/>
+                            <constraint firstItem="launch-mark" firstAttribute="height" constant="160" id="launch-h"/>
+                        </constraints>
+                    </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
