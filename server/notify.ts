@@ -193,6 +193,8 @@ async function deliver(config: MailConfig, notification: Notification): Promise<
       headers: { authorization: `Bearer ${config.apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
         from: config.from, to: [notification.recipient],
+        /* عنوان المُرسِل بلا صندوق وارد؛ الردود تذهب إلى صندوق الجهة المشغّلة. */
+        reply_to: env("NAHJ_MAIL_REPLY_TO") || "info@skygateeducation.com",
         subject: notification.subject, text: notification.body,
       }),
     });
