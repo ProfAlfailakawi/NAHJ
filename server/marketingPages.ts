@@ -214,7 +214,7 @@ export const BASE_STYLE = `${FONT_FACE_CSS}
   @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *, *::before, *::after { transition-duration:.01ms !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
 `;
 
-export const MARK = `<svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><rect x="2" y="2" width="68" height="68" rx="23" fill="var(--card)" stroke="var(--line)"/><path d="M18 18v12c0 7.2 5.8 13 13 13h9c7.8 0 14 6.2 14 14v3" stroke="var(--ink)" stroke-width="4.6" stroke-linecap="round"/><path d="M18 18h10M44 16h10v10" stroke="var(--moss)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="18" r="5" fill="#e0a04b"/><circle cx="54" cy="60" r="5" fill="#5e79e6"/><circle cx="38" cy="43" r="4.8" fill="var(--moss)"/></svg>`;
+export const MARK = `<svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><rect x="2" y="2" width="68" height="68" rx="23" fill="var(--card)" stroke="var(--line)"/><path d="M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6" stroke="var(--moss)" stroke-width="6.64" stroke-linecap="round"/><circle cx="19.4" cy="51.94" r="7.44" fill="#5e79f2"/><circle cx="36.0" cy="36.0" r="1.99" fill="#fffdf6"/><circle cx="52.6" cy="20.06" r="9.3" fill="#f2a444"/></svg>`;
 
 /* تشخيص ركن الودجت: يُحمَّل public/duo-debug.js فقط مع ?duo-debug=1. */
 export const DUO_DEBUG_LOADER = `if(/[?&]duo-debug=1(&|$)/.test(location.search)){var s=document.createElement('script');s.src='/duo-debug.js';document.head.appendChild(s);}`;
@@ -256,7 +256,7 @@ export function page(options: { title: string; description: string; path: string
 <meta property="og:locale" content="ar_KW">
 <meta property="og:title" content="${escapeHtml(options.title)}">
 <meta property="og:description" content="${escapeHtml(options.description)}">
-<meta property="og:image" content="${escapeHtml(base)}/og.png">
+<meta property="og:image" content="${escapeHtml(base)}/og.png?v=2">
 <meta name="twitter:card" content="summary_large_image">
 ${base ? `<link rel="canonical" href="${escapeHtml(base + options.path)}">` : ""}
 ${options.index === false ? `<meta name="robots" content="noindex">` : ""}

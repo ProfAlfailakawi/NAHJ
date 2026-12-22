@@ -1,17 +1,16 @@
 import React from "react";
 
 export function NahjMark({ size = 40, inverted = false }: { size?: number; inverted?: boolean }) {
-  const ink = inverted ? "#fff" : "#10251f";
+  // الطريق الصاعد بثلاث محطات: هندسة أيقونة التطبيق نفسها.
+  const road = inverted ? "#8fd3b8" : "#1d5a48";
   const paper = inverted ? "rgba(255,255,255,.07)" : "#fffdf7";
   return (
     <svg width={size} height={size} viewBox="0 0 72 72" fill="none" role="img" aria-label="نهج">
       <rect x="2" y="2" width="68" height="68" rx="23" fill={paper} stroke={inverted ? "rgba(255,255,255,.12)" : "rgba(16,37,31,.08)"}/>
-      <path d="M18 18v12c0 7.2 5.8 13 13 13h9c7.8 0 14 6.2 14 14v3" stroke={ink} strokeWidth="4.6" strokeLinecap="round"/>
-      <path d="M18 18h10M44 16h10v10" stroke="#2f7d65" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M31 43c7.4-7.2 11.8-11 18.8-11" stroke="#5e79e6" strokeWidth="3.2" strokeLinecap="round" strokeDasharray="2.5 6"/>
-      <circle cx="18" cy="18" r="5" fill="#e0a04b"/>
-      <circle cx="54" cy="60" r="5" fill="#5e79e6"/>
-      <circle cx="38" cy="43" r="4.8" fill="#2f7d65" stroke="#fffdf7" strokeWidth="2"/>
+      <path d="M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6" stroke={road} strokeWidth="6.64" strokeLinecap="round"/>
+      <circle cx="19.4" cy="51.94" r="7.44" fill="#5e79f2"/>
+      <circle cx="36.0" cy="36.0" r="1.99" fill="#fffdf6"/>
+      <circle cx="52.6" cy="20.06" r="9.3" fill="#f2a444"/>
     </svg>
   );
 }
@@ -37,10 +36,9 @@ export function BrandLockup({ compact = false, inverted = false }: { compact?: b
 export function NahjGlyph(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-      <path d="M6 5v4.5A3.5 3.5 0 0 0 9.5 13h3a3.5 3.5 0 0 1 3.5 3.5V19" />
-      <circle cx="6" cy="5" r="1.4" fill="currentColor" />
-      <circle cx="16" cy="19" r="1.4" fill="currentColor" />
-      <circle cx="11" cy="13" r="1.1" fill="currentColor" />
+      <path d="M6 18.5h2.5A3.5 3.5 0 0 0 12 15V9a3.5 3.5 0 0 1 3.5-3.5H18" />
+      <circle cx="5.5" cy="18.5" r="2.2" fill="currentColor" />
+      <circle cx="18" cy="5.5" r="2.8" fill="currentColor" />
     </svg>
   );
 }
