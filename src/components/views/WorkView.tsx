@@ -7,6 +7,7 @@ import { DnaStepper, DnaTimeline, DnaDraw, DnaSegmented, dnaStagger, type DnaSte
 import { WorkRiver } from "../wave/WorkRiver";
 import { workStatePlain } from "../../lib/glossary";
 import { timelineBadgeLabel, dataText } from "../../lib/labels";
+import { useRoleAccess } from "../RoleAccessContext";
 
 const WORK_FLOW=["queued","collecting_data","waiting_documents","waiting_approval","executing","completed"];
 const EN_STATE={done:"done",current:"current",pending:"upcoming",returned:"returned",blocked:"paused"};
@@ -68,7 +69,7 @@ const readUi=():WorkUi=>{try{return JSON.parse(sessionStorage.getItem(UI_KEY)||"
 const saveUi=(patch:WorkUi)=>{try{sessionStorage.setItem(UI_KEY,JSON.stringify({...readUi(),...patch}))}catch{/* تخزينٌ مقفل: لا شيء يضيع غير الموضع */}};
 
 export function WorkView({lang,items,onTakeOver,onResume,onApproval,approvalByWork}:Props){
-  const ar=lang==="ar"; const [saved]=useState(readUi); const [selectedId,setSelectedId]=useState(saved.selectedId||items[0]?.id||"");
+  const access=useRoleAccess(); const ar=lang==="ar"; const [saved]=useState(readUi); const [selectedId,setSelectedId]=useState(saved.selectedId||items[0]?.id||"");
   const layoutRef=useRef<HTMLDivElement>(null); const queueRef=useRef<HTMLElement>(null); const columns=useSpread(layoutRef);
   /* المقدّمة الكاملة تُعرض للحالة الأولى في الجلسة فقط؛ الحالات التالية تُعرض بحالتها النهائية فوراً. */
   const [riverDone,setRiverDone]=useState(false);
@@ -123,7 +124,7 @@ export function WorkView({lang,items,onTakeOver,onResume,onApproval,approvalByWo
           title:<><Dt t={t.title} ar={ar}/>{t.badge&&<span className="work-tl-badge" title={t.badge}>{timelineBadgeLabel(t.badge,ar)}</span>}</>,date:t.time,meta:t.details?dataText(t.details,ar):undefined}))}/>
         <div className="work-actions">
           {approvalByWork[item.id]&&<button className="approval-cta" onClick={()=>onApproval(approvalByWork[item.id])}><ShieldAlert/>{ar?"قرار مطلوب":"Decision required"}</button>}
-          {item.assignedMode==="ai"?<button className="human-cta" onClick={()=>onTakeOver(item.id)}><Hand/>{ar?"استلم":"Take over"}</button>:<button className="ai-cta" onClick={()=>onResume(item.id)}><Play/>{ar?"أعد نهج":"Resume AI"}</button>}
+          {access.write&&(item.assignedMode==="ai"?<button className="human-cta" onClick={()=>onTakeOver(item.id)}><Hand/>{ar?"استلم":"Take over"}</button>:<button className="ai-cta" onClick={()=>onResume(item.id)}><Play/>{ar?"أعد نهج":"Resume AI"}</button>)}
         </div>
       </section>}
     </div>

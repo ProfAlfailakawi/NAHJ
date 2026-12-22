@@ -10,6 +10,9 @@ export interface ConnectorResult<T = any> {
   errorMessage?: string;
 }
 
+/* هذه الطبقة لا تُخرج طلب شبكة بعد؛ فسطر التدقيق يقولها كما يقولها وسم الموصل في الواجهة. */
+const SIMULATED = "محاكاة — ";
+
 // In-memory idempotency cache
 const processedKeys = new Map<string, any>();
 
@@ -37,7 +40,7 @@ export class ConnectorLayer {
       provenance: "Future SIS Live Database",
       risk: "low",
       latencyMs: Date.now() - start,
-      details: `استعلام عن سعة مرحلة ${grade}: المقاعد المتاحة = ${result.availableSeats} من أصل ${result.maxCapacity}`,
+      details: `${SIMULATED}استعلام عن سعة مرحلة ${grade}: المقاعد المتاحة = ${result.availableSeats} من أصل ${result.maxCapacity}`,
       status: "success",
     });
 
@@ -77,7 +80,7 @@ export class ConnectorLayer {
       provenance: "SIS Central Billing Table (KS-SIS-01)",
       risk: "low",
       latencyMs: Date.now() - start,
-      details: `جلب الرسوم الرسمية لمرحلة ${grade}: 1,500 د.ك معتمدة دون تخمين أو هامش تقديري.`,
+      details: `${SIMULATED}جلب الرسوم الرسمية لمرحلة ${grade}: 1,500 د.ك معتمدة دون تخمين أو هامش تقديري.`,
       status: "success",
     });
 
@@ -113,7 +116,7 @@ export class ConnectorLayer {
       provenance: "Document Vault & Ministry Standards",
       risk: "medium",
       latencyMs: Date.now() - start,
-      details: `فحص البطاقة المدنية وتأكيد مطابقة السن (5 سنوات ونصف) لصف KG2 مع اكتشاف نقص شهادة التطعيم.`,
+      details: `${SIMULATED}فحص البطاقة المدنية وتأكيد مطابقة السن (5 سنوات ونصف) لصف KG2 مع اكتشاف نقص شهادة التطعيم.`,
       status: "success",
     });
 
@@ -147,7 +150,7 @@ export class ConnectorLayer {
       provenance: "School Calendar Gateway",
       risk: "low",
       latencyMs: Date.now() - start,
-      details: `تأكيد حجز جولة تعريفية وتقييم للطالب ${tourPayload.studentName} في ${result.confirmedDate}`,
+      details: `${SIMULATED}تأكيد حجز جولة تعريفية وتقييم للطالب ${tourPayload.studentName} في ${result.confirmedDate}`,
       status: "success",
     });
 
@@ -199,7 +202,7 @@ export class ConnectorLayer {
       provenance: "Future SIS Core + K-Net Gateway (Post-Verified)",
       risk: "high",
       latencyMs: Date.now() - start,
-      details: `إنشاء ملف الطالب الرسمي كود ${result.applicationCode} وإصدار رابط سداد K-Net بعد اكتمال الموافقات.`,
+      details: `${SIMULATED}إنشاء ملف الطالب الرسمي كود ${result.applicationCode} وإصدار رابط سداد K-Net بعد اكتمال الموافقات.`,
       status: "success",
     });
 

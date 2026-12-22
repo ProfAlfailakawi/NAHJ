@@ -4,6 +4,7 @@ import type { LearningProposal } from "../../types";
 import { EvidenceSplit, LearningLens } from "../Visuals";
 import { Dt, PageHeader, SectionTitle } from "../Primitives";
 import { DnaEmpty } from "../dna";
+import { useRoleAccess } from "../RoleAccessContext";
 
 type Props={lang:"ar"|"en";proposals:LearningProposal[];onResolve:(proposalId:string,clarificationId:string,answer:string)=>void};
 
@@ -17,7 +18,7 @@ const meta={
 } as const;
 
 export function LearnView({lang,proposals,onResolve}:Props){
-  const ar=lang==="ar"; const open=proposals.filter(p=>p.status==="pending");
+  const ar=lang==="ar"; const access=useRoleAccess(); const open=proposals.filter(p=>p.status==="pending");
   /* كل رقم على هذه الشاشة يُشتق من الإشارات نفسها — لا ثابت واحد. */
   const observedCases=proposals.reduce((sum,p)=>sum+Number(p.observedCasesCount||0),0);
   const conflicts=proposals.filter(p=>p.type==="conflict"||p.type==="process_drift").length;
@@ -55,7 +56,7 @@ export function LearnView({lang,proposals,onResolve}:Props){
             return <article key={p.id} className={`signal-card tone-${m.tone}`}>
               <div className="signal-head"><span className="signal-icon"><Icon/></span><div><em>{ar?m.labelAr:m.label}</em><strong><Dt t={p.title} ar={ar}/></strong></div><b>{p.observedCasesCount}</b></div>
               {(a!==undefined&&b!==undefined)&&<EvidenceSplit a={a} b={b} ar={ar}/>} 
-              {q&&<div className="clarify-block"><p><Dt t={q.question} ar={ar}/></p><div>{q.options.map(o=><button key={o} onClick={()=>onResolve(p.id,q.id,o)}><Dt t={o} ar={ar}/></button>)}</div></div>}
+              {q&&<div className="clarify-block"><p><Dt t={q.question} ar={ar}/></p><div>{q.options.map(o=><button key={o} disabled={!access.write} title={access.write?undefined:(ar?"حسابك للمشاهدة فقط.":"Your account is view-only.")} onClick={()=>onResolve(p.id,q.id,o)}><Dt t={o} ar={ar}/></button>)}</div></div>}
               {!q&&p.evidence.details&&<div className="signal-note"><Dt t={p.evidence.details} ar={ar}/></div>}
             </article>
           })}

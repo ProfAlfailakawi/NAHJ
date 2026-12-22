@@ -22,6 +22,7 @@ import { Dt, PageHeader, SectionTitle } from "../Primitives";
 import { HonestConstellation } from "../wave/HonestConstellation";
 import { DnaLive, DnaStatusHeader, useDnaFlash } from "../dna";
 import { apiOrNull } from "../../lib/api";
+import { useRoleAccess } from "../RoleAccessContext";
 
 /*
  * شاشة الربط.
@@ -61,6 +62,7 @@ const TYPE_ICON: Record<string, typeof Database> = {
 };
 
 export function ConnectionsView({ lang, connectors, testingId, onTest, isDemo = false }: Props) {
+  const access = useRoleAccess();
   const ar = lang === "ar";
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<string | null>(null);
@@ -146,7 +148,7 @@ export function ConnectionsView({ lang, connectors, testingId, onTest, isDemo = 
           ? "مصدر الحقيقة هو مخزن المحرّك المحلي؛ وهذه نسخةٌ اختيارية تُرفع إليها. وإن لم تُضبط بيانات المشروع أو رفضت قواعد الأمان الكتابة، لا تُكتب نسخة — ويُقال ذلك هنا بدل أن يُعرض وسمٌ أخضر."
           : "The local engine store is the source of truth; this is an optional copy. If the project is unconfigured or security rules reject the write, nothing is copied — and that is said here."}
         actions={
-          isDemo ? undefined : <button onClick={handleFirebaseSync} disabled={syncing} className="dna-btn cloud-sync">
+          isDemo || !access.supervise ? undefined : <button onClick={handleFirebaseSync} disabled={syncing} className="dna-btn cloud-sync">
             <RefreshCw className={syncing ? "animate-spin" : ""} />
             <span>{syncing ? (ar ? "جارٍ المحاولة..." : "Trying...") : (ar ? "جرّب رفع نسخة" : "Try a cloud copy")}</span>
           </button>
@@ -206,6 +208,7 @@ function ConnectorRow({ c, ar, testing, onTest }: { c: Connector; ar: boolean; t
   if (was.current && !testing) finished.current += 1;
   was.current = testing;
   const flash = useDnaFlash(finished.current);
+  const access = useRoleAccess();
   const Icon = TYPE_ICON[c.type] || PlugZap;
   return (
     <article className="connector-row" {...flash}>
@@ -221,13 +224,13 @@ function ConnectorRow({ c, ar, testing, onTest }: { c: Connector; ar: boolean; t
       <span className={`health status-${c.status}`}>
         {c.status === "healthy" ? <CheckCircle2 /> : <TriangleAlert />}
       </span>
-      <button
+      {access.write && <button
         disabled={testing}
         onClick={() => onTest(c.id)}
         title={ar ? "فحص" : "Test"}
       >
         <RefreshCw className={testing ? "spin" : ""} />
-      </button>
+      </button>}
     </article>
   );
 }

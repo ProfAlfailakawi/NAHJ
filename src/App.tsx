@@ -42,6 +42,8 @@ import { syncNahjAndroidLive } from "./lib/nahjLiveFcm";
 import { syncNahjGlance, watchNahjGlance } from "./lib/nahjGlance";
 import { buildNativeData, nativeRequestHeaders, publishNativeData, registerNativeActions, registerNativeAuth } from "./native/nativeData";
 import { sectionFromHash, withViewTransition, writeSectionHash } from "./lib/sectionHash";
+import { roleAccess } from "./lib/roleAccess";
+import { RoleAccessProvider } from "./components/RoleAccessContext";
 import type { ApprovalRequest,AuditEvent,AutonomyLevel,Connector,LearningProposal,Organization,ShadowComparison,Skill,TestCase,User,WorkItem } from "./types";
 
 /*
@@ -505,7 +507,8 @@ export default function App(){
   const activeApprovalObj=approvals.find(a=>a.id===activeApproval&&a.status==="pending")||null;
   const alertCount=approvals.filter(a=>a.status==="pending").length+proposals.filter(p=>p.status==="pending").length;
   const isOwner=account?.role==="owner";
-  const canManageAutopilot=account?.role==="owner"||account?.role==="admin"||account?.role==="manager";
+  const access=useMemo(()=>roleAccess(account?.role),[account?.role]);
+  const canManageAutopilot=access.supervise;
 
   if(authState==="checking")return <div className="boot-gate" role="status" aria-busy="true" aria-label={lang==="ar"?"جارٍ التحقق":"Checking session"}><NahjMark size={56}/></div>;
   if(authState==="anonymous"||authState==="setup")
@@ -578,7 +581,7 @@ export default function App(){
     case "connections":view=<ConnectionsView lang={lang} connectors={connectors} testingId={testingConnector} onTest={id=>void testConnector(id)} isDemo={demoActive}/>;break;
     case "analytics":view=<AnalyticsView lang={lang} data={analytics}/>;break;
     case "control":view=<ControlView lang={lang} governance={governance} paused={paused} pause={autopilot.pause} onPause={()=>setPauseOpen(true)}/>;break;
-    case "people":view=<PeopleView lang={lang} canAssign={account?.role==="admin"||account?.role==="owner"||account?.role==="manager"} notify={notify} onChanged={()=>void refreshSkills()} skills={skills} workItems={work}/>;break;
+    case "people":view=<PeopleView lang={lang} canAssign={access.supervise} notify={notify} onChanged={()=>void refreshSkills()} skills={skills} workItems={work}/>;break;
     case "audit":view=<AuditView lang={lang} events={audit}/>;break;
     case "accounts":view=<AccountsView lang={lang} currentAccountId={account?.id||""} isAdmin={account?.role==="admin"||account?.role==="owner"} notify={notify} role={account?.role} isDemo={demoActive} onSignOut={()=>void signOut()} signingOut={signingOut} identityNotice={identityNotice}/>;break;
     case "partners":view=isAppleNativeShell()?applePlansNotice:demoActive?<DemoOwnerPreview lang={lang} kind="partners"/>:<PartnersAdminView lang={lang} notify={notify}/>;break;
@@ -589,7 +592,7 @@ export default function App(){
     case "owner":view=isAppleNativeShell()?applePlansNotice:demoActive?<DemoOwnerPreview lang={lang} kind="owner"/>:isOwner?<OwnerView lang={lang} notify={notify} onChanged={()=>void refreshBilling()}/>:<BillingView lang={lang} snapshot={billing} plans={plans} loading={billingLoading} canRequest={false} canPay={account?.role==="owner"} onRefresh={()=>void refreshBilling()} notify={notify}/>;break;
   }
 
-  return <>
+  return <RoleAccessProvider value={access}>
     <Shell section={section} onSection={goSection} organization={organization} user={user} lang={lang} onToggleLang={()=>setLang(v=>v==="ar"?"en":"ar")} alerts={alertCount} onAlert={()=>{const a=approvals.find(x=>x.status==="pending");if(a)setActiveApproval(a.id);else setSection("learn")}} serverLive={serverLive} demoEnabled={demoEnabled} demoActive={demoActive} demoBusy={demoBusy} onEnterDemo={()=>void enterDemo()} onResetDemo={()=>void resetDemo()} onExitDemo={()=>void exitDemo()} onSignOut={()=>void signOut()} signingOut={signingOut} onHelp={()=>setHelpOpen(true)} onSearch={()=>setPaletteOpen(true)} isOwner={isOwner} emergency={(autopilot.autopilotSkills.length>0||paused)&&canManageAutopilot?{paused,onOpen:()=>setPauseOpen(true)}:null} demoControls={demoActive?<DemoBanner lang={lang} sector={demoSector} sectors={demoSectors} busy={demoBusy} onSwitch={s=>void switchDemoSector(s)} role={account?.role} onRole={r=>void switchDemoRole(r)} onReset={()=>void resetDemo()}/>:null} licenceBanner={<><SubscriptionBanner snapshot={billing} lang={lang} onOpen={()=>setSection("billing")}/><LimitsBanner snapshot={billing} lang={lang} canAct={account?.role==="admin"||account?.role==="manager"} onOpen={()=>setSection("billing")}/></>}>{demoActive&&<div className="demo-strip-wide"><DemoBanner lang={lang} sector={demoSector} sectors={demoSectors} busy={demoBusy} onSwitch={s=>void switchDemoSector(s)} role={account?.role} onRole={r=>void switchDemoRole(r)} onReset={()=>void resetDemo()} onExit={()=>void exitDemo()}/></div>}{paused&&<div className="pause-banner" role="status"><TriangleAlert aria-hidden="true"/><span>{lang==="ar"?`التنفيذ الآلي متوقف${autopilot.pause?.by?` — أوقفه ${autopilot.pause.by}`:""}${autopilot.pause?.reason?`: ${autopilot.pause.reason}`:""}. التعلم والمراجعة يعملان.`:"Autonomous execution is paused. Learning and review remain active."}</span></div>}{view}</Shell>
     <EmergencyPauseDialog lang={lang} open={pauseOpen} paused={paused} busy={pauseBusy} autopilotCount={autopilot.autopilotSkills.length} onClose={()=>setPauseOpen(false)} onConfirm={r=>void emergency(r)}/>
     <ApprovalModal lang={lang} approval={activeApprovalObj} busy={approvalBusy} onClose={()=>setActiveApproval(null)} onApprove={(id,r)=>void decideApproval(id,"approved",r)} onReject={(id,r)=>void decideApproval(id,"rejected",r)} onTakeOver={id=>void takeOver(id)}/>
@@ -598,5 +601,5 @@ export default function App(){
       approvals={approvals} audit={audit} isOwner={isOwner}
       onGo={(target:CommandTarget)=>{setSection(target.section);if(target.approvalId)setActiveApproval(target.approvalId)}}/>
     <ToastRegion toast={toast}/>
-  </>;
+  </RoleAccessProvider>;
 }

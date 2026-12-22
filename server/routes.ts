@@ -15,6 +15,7 @@ import { listSectors, EDUCATION_CODE, getSectorPack } from "./packs/index.ts";
 import { synthesize } from "./engine/teachEngine.ts";
 import { generateAiResponse } from "./gemini.ts";
 import { AutonomyLevel, SkillStep, LearningSession, Skill } from "../src/types/index.ts";
+import { approvalNeedsAdmin, OPERATE_ROLES, SUPERVISE_ROLES } from "../src/lib/roleAccess.ts";
 import { getFirebaseStatus } from "./firebase.ts";
 import { gatewayStatus } from "./payments.ts";
 import { billingRouter, enforceSubscription } from "./billingRoutes.ts";
@@ -1059,7 +1060,7 @@ apiRouter.get("/skills/:id", (req: Request, res: Response) => {
   res.json({ skill });
 });
 
-apiRouter.post("/skills/:id/promote", requireRole("admin", "manager"), (req: Request, res: Response) => {
+apiRouter.post("/skills/:id/promote", requireRole(...SUPERVISE_ROLES), (req: Request, res: Response) => {
   const { targetLevel } = req.body;
   /*
    * سقف الاستقلالية من الباقة.
@@ -1134,7 +1135,7 @@ apiRouter.get("/skills/:id/promotion-review", (req: Request, res: Response) => {
   res.json({ review: { ...review, requirements: review.requirements.filter((r) => r.key !== "signOff") }, ceiling: maxAutonomyLevel() });
 });
 
-apiRouter.post("/skills/:id/rollback", requireRole("admin", "manager"), (req: Request, res: Response) => {
+apiRouter.post("/skills/:id/rollback", requireRole(...SUPERVISE_ROLES), (req: Request, res: Response) => {
   const { targetVersion } = req.body;
   const result = SkillEngine.rollbackSkillVersion(
     req.params.id,
@@ -1147,7 +1148,7 @@ apiRouter.post("/skills/:id/rollback", requireRole("admin", "manager"), (req: Re
   res.json(result);
 });
 
-apiRouter.post("/skills/:id/killswitch", requireRole("admin", "manager"), (req: Request, res: Response) => {
+apiRouter.post("/skills/:id/killswitch", requireRole(...SUPERVISE_ROLES), (req: Request, res: Response) => {
   const result = SkillEngine.toggleKillSwitch(req.params.id, db.getCurrentUser().name);
   void widgetsChanged(true).finally(() => res.json(result));
 });
@@ -1164,7 +1165,7 @@ apiRouter.get("/autopilot/status", (_req: Request, res: Response) => {
   });
 });
 
-apiRouter.post("/autopilot/emergency-pause", requireRole("admin", "manager"), async (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/autopilot/emergency-pause", requireRole(...SUPERVISE_ROLES), async (req: AuthenticatedRequest, res: Response) => {
   const actor = req.account?.name || db.getCurrentUser().name;
   const result = SkillEngine.emergencyPause(req.body?.reason, actor);
   if (!result.success) return res.status(400).json(result);
@@ -1179,7 +1180,7 @@ apiRouter.post("/autopilot/emergency-pause", requireRole("admin", "manager"), as
   res.json({ ...result, pause: db.emergencyPause, notified });
 });
 
-apiRouter.post("/autopilot/resume", requireRole("admin", "manager"), async (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/autopilot/resume", requireRole(...SUPERVISE_ROLES), async (req: AuthenticatedRequest, res: Response) => {
   const actor = req.account?.name || db.getCurrentUser().name;
   const result = SkillEngine.emergencyResume(req.body?.reason, actor);
   if (!result.success) return res.status(400).json(result);
@@ -1202,7 +1203,7 @@ apiRouter.get("/people/coverage", (_req: Request, res: Response) => {
   res.json({ coverage: coverageReport(db.skills, db.coverageHistory) });
 });
 
-apiRouter.post("/skills/:id/backup", requireRole("admin", "manager"), (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/skills/:id/backup", requireRole(...SUPERVISE_ROLES), (req: AuthenticatedRequest, res: Response) => {
   const skill = db.skills.find((candidate) => candidate.id === req.params.id);
   if (!skill) return res.status(404).json({ success: false, message: "المهارة غير موجودة" });
   const result = assignBackup(skill, req.body?.name);
@@ -1224,7 +1225,7 @@ apiRouter.post("/skills/:id/backup", requireRole("admin", "manager"), (req: Auth
 /*
  * دليل الإجراء المطبوع — ثنائي اللغة، بالتقويم والأرقام المختارة، وموقّع.
  */
-apiRouter.post("/skills/:id/translation", requireRole("admin", "manager"), (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/skills/:id/translation", requireRole(...SUPERVISE_ROLES), (req: AuthenticatedRequest, res: Response) => {
   const skill = db.skills.find((candidate) => candidate.id === req.params.id);
   if (!skill) return res.status(404).json({ success: false, message: "المهارة غير موجودة" });
   const clip = (value: unknown) => String(value ?? "").trim().slice(0, 500);
@@ -1296,7 +1297,7 @@ export async function warmDemoSandbox(): Promise<void> {
 DemoSandbox.setWarmup(warmDemoSandbox);
 
 // 6. Practice & Shadow Modes
-apiRouter.post("/practice/run", requireRole("admin", "manager", "operator"), async (req: Request, res: Response) => {
+apiRouter.post("/practice/run", requireRole(...OPERATE_ROLES), async (req: Request, res: Response) => {
   const result = await SkillEngine.runPracticeTests();
   res.json({ success: true, ...result });
 });
@@ -1311,7 +1312,7 @@ apiRouter.get("/practice", (_req: Request, res: Response) => {
   res.json({ testCases: db.testCases, shadowComparisons: db.shadowComparisons });
 });
 
-apiRouter.post("/shadow/run", requireRole("admin", "manager", "operator"), async (req: Request, res: Response) => {
+apiRouter.post("/shadow/run", requireRole(...OPERATE_ROLES), async (req: Request, res: Response) => {
   const result = await SkillEngine.runShadowComparison();
   res.json({ success: true, ...result });
 });
@@ -1403,7 +1404,7 @@ apiRouter.get("/approvals/:id/record", (req: Request, res: Response) => {
   res.json({ record: appr.decisionRecord || buildDecisionRecord(appr, decisionContext()) });
 });
 
-apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (req: AuthenticatedRequest, res: Response) => {
+apiRouter.post("/approvals/:id/decide", requireRole(...SUPERVISE_ROLES), async (req: AuthenticatedRequest, res: Response) => {
   const { decision, comments } = req.body; // 'approved' | 'rejected'
   if (decision !== "approved" && decision !== "rejected") {
     return res.status(400).json({ success: false, message: "القرار يجب أن يكون اعتماداً أو رفضاً." });
@@ -1419,7 +1420,7 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
    * يكتفي بأن يكون المعتمِد مديراً أو مشرفاً — فيعتمد مديرُ قسمٍ ما اشترطت السياسة أعلى منه.
    * «owner» في الطلب هو أعلى سلطةٍ في المؤسسة، ويقابلها حساب المشرف (أو مالك المنصة).
    */
-  const needsAdmin = appr.requiredRole === "owner" || appr.requiredRole === "admin";
+  const needsAdmin = approvalNeedsAdmin(appr.requiredRole);
   if (needsAdmin && !["admin", "owner"].includes(String(req.account?.role))) {
     return res.status(403).json({
       success: false, code: "APPROVER_ROLE",
@@ -1545,7 +1546,8 @@ apiRouter.post("/approvals/:id/decide", requireRole("admin", "manager"), async (
     if (workItem) {
       workItem.state = "completed";
       workItem.progressPercent = 100;
-      workItem.currentStepTitle = "تم اكتمال التسجيل وسداد الرسوم وإصدار الرقم الأكاديمي الرسمي";
+      /* التنفيذ يمرّ بموصلٍ محاكى: لا يُكتب «سُدّدت الرسوم» ولم يخرج طلبٌ إلى بوابة ولا نظام. */
+      workItem.currentStepTitle = "اعتُمد ونُفّذ في نظامٍ محاكى — لم يُرسل شيء إلى نظام خارجي";
       workItem.timeline.unshift({
         time: "الآن",
         actor: "human",
@@ -1634,12 +1636,12 @@ apiRouter.get("/simulator/state", (req: Request, res: Response) => {
   });
 });
 
-apiRouter.post("/simulator/reset", requireRole("admin", "manager", "operator"), (req: Request, res: Response) => {
+apiRouter.post("/simulator/reset", requireRole(...OPERATE_ROLES), (req: Request, res: Response) => {
   db.resetSimulator();
   res.json({ success: true, state: db.simulatorState });
 });
 
-apiRouter.post("/simulator/message", requireRole("admin", "manager", "operator"), async (req: Request, res: Response) => {
+apiRouter.post("/simulator/message", requireRole(...OPERATE_ROLES), async (req: Request, res: Response) => {
   const { text } = req.body;
   if (typeof text !== "string" || !text.trim()) {
     return res.status(400).json({ success: false, message: "الرسالة فارغة." });
@@ -1867,7 +1869,7 @@ apiRouter.post("/simulator/message", requireRole("admin", "manager", "operator")
 });
 
 // Upload Document action for Simulator
-apiRouter.post("/simulator/upload-doc", requireRole("admin", "manager", "operator"), async (req: Request, res: Response) => {
+apiRouter.post("/simulator/upload-doc", requireRole(...OPERATE_ROLES), async (req: Request, res: Response) => {
   const idempotencyKey = `doc_up_${Date.now()}`;
   const verifyRes = await ConnectorLayer.verifyCivilId(
     { civilIdNumber: "321041200987", studentName: "يوسف أحمد فهد" },
@@ -2210,7 +2212,7 @@ apiRouter.get("/firebase/status", (req: Request, res: Response) => {
   });
 });
 
-apiRouter.post("/firebase/sync", requireRole("admin", "manager"), async (req: Request, res: Response) => {
+apiRouter.post("/firebase/sync", requireRole(...SUPERVISE_ROLES), async (req: Request, res: Response) => {
   const result = await db.syncAllToFirebase();
   db.logAudit({
     actorType: "human",
