@@ -4,6 +4,7 @@ import type { ApprovalRequest, AuditEvent, Skill, WorkItem } from "../../types";
 import type { SectionId } from "../Shell";
 import { actionLabel, actorLabel, dataText } from "../../lib/labels";
 import { usePrefersReducedMotion } from "./motion";
+import { useRoleAccess } from "../RoleAccessContext";
 
 /*
  * «العقل الحي»: أطلسٌ واحد بعرض الصفحة.
@@ -47,6 +48,7 @@ function curve(p: { x: number; y: number }, bend: number, CX: number, CY: number
 function dayKey(d: Date) { return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
 
 export function LivingAtlas({ ar, skills, workItems, approvals, audit, paused = false, onNavigate, onApproval }: Props) {
+  const access = useRoleAccess();
   const reduced = usePrefersReducedMotion();
   const stageRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<Geo>(WIDE);
@@ -183,7 +185,7 @@ export function LivingAtlas({ ar, skills, workItems, approvals, audit, paused = 
       <div className="atlas-actions">
         <button type="button" onClick={() => onNavigate("skills")}><BrainCircuit aria-hidden="true" />{ar ? "المهارات" : "Skills"}<b>{skills.length}</b></button>
         <button type="button" onClick={() => onNavigate("work")}><Waypoints aria-hidden="true" />{ar ? "حالات جارية" : "Live cases"}<b>{active.length}</b></button>
-        <button type="button" className={waitingCount ? "attn" : ""} disabled={!firstWaiting} onClick={() => firstWaiting && onApproval(firstWaiting.id)}><ShieldAlert aria-hidden="true" />{ar ? "تنتظر قرارك" : "Awaiting you"}<b>{waitingCount}</b></button>
+        <button type="button" className={waitingCount ? "attn" : ""} disabled={!firstWaiting} onClick={() => firstWaiting && onApproval(firstWaiting.id)}><ShieldAlert aria-hidden="true" />{access.supervise ? (ar ? "تنتظر قرارك" : "Awaiting you") : (ar ? "قرارات معلّقة" : "Pending decisions")}<b>{waitingCount}</b></button>
       </div>
 
       <div className="atlas-replay" role="group" aria-label={ar ? "إعادة تشغيل الأمس من السجل" : "Replay yesterday from the log"}>

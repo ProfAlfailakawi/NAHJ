@@ -210,6 +210,31 @@ export function Shell({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   React.useEffect(() => { document.querySelector(".mobile-dock")?.classList.remove("dock-away"); }, [section]);
+  /*
+   * وعند فتح «علّم» و«المحادثة» لا تمرير بعد: يتنحّى الشريط ما دام صفّ الكتابة (`data-dock-clear`)
+   * في الشريحة التي يقف فيها، ويعود متى غادرها. للهاتف وحده؛ الدوو له عموده.
+   */
+  React.useEffect(() => {
+    const main = document.getElementById("main-content");
+    if (!main || typeof IntersectionObserver === "undefined") return;
+    let io: IntersectionObserver | null = null;
+    let watched: Element | null = null;
+    const clear = (on: boolean) => document.querySelector(".mobile-dock")?.classList.toggle("dock-clear", on);
+    const watch = (force = false) => {
+      const row = main.querySelector("[data-dock-clear]");
+      if (row === watched && !force) return;
+      io?.disconnect(); io = null; watched = row; clear(false);
+      if (!row) return;
+      io = new IntersectionObserver(entries => clear(entries[entries.length - 1].isIntersecting), { rootMargin: `-${Math.max(0, window.innerHeight - 84)}px 0px 0px 0px` });
+      io.observe(row);
+    };
+    watch();
+    const onResize = () => watch(true);
+    const mo = new MutationObserver(() => watch());
+    mo.observe(main, { childList: true, subtree: true });
+    window.addEventListener("resize", onResize);
+    return () => { mo.disconnect(); io?.disconnect(); window.removeEventListener("resize", onResize); clear(false); };
+  }, [section]);
   React.useEffect(() => {
     if (!moreOpen) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreOpen(false); };

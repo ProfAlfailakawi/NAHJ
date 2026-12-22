@@ -299,7 +299,7 @@
     grid-column: 2; grid-row: 2 / -1;
     position: sticky; top: var(--book-sticky-top);
     max-height: calc(100dvh - var(--book-sticky-top) - 96px - var(--safe-b));
-    overflow-y: auto; overscroll-behavior: contain;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   }
   /* خريطة «اليوم» في صفحتها: الدوائر فوق، والقسم المحدّد تحتها سطراً واحداً (كتخطيط الهاتف). */
   .page-enter > .apphub { grid-template-columns: minmax(0, 1fr); padding: 12px; overflow: hidden; }
@@ -313,7 +313,7 @@
   .page-enter > .memory-strip > * { min-width: 0; }
   .page-enter .ladder-spread { gap: 4px; position: relative; overflow-x: auto; }
   .page-enter .ladder-spread > * { min-width: 0; }
-  .page-enter > .today-lower-grid { display: flex; flex-direction: column; gap: var(--book-gap); }
+  .page-enter > .today-lower-grid { display: flex; flex-direction: column; align-items: stretch; gap: var(--book-gap); }
   .page-enter > .stat-grid:not(.sub-stats) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
   /* (ب) قسمٌ مهمته وثيقةٌ طويلة واحدة: الوثيقة يميناً بطول الصفحة، وأدواتها مكدّسة يساراً. */
   .page-enter:has(> .audit-surface) > .audit-surface { display: contents; }

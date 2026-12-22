@@ -100,7 +100,9 @@ html[data-device="duo"] .demo-menu{display:none}
 .demo-menu{position:relative}
 .demo-menu .demo-chip{padding:0 2px;gap:0}
 .demo-menu .demo-chip>button.demo-chip-toggle{display:inline-flex;align-items:center;gap:5px;width:auto;min-width:0;height:100%;padding:0 8px;border-radius:var(--r-pill);font:inherit}
-.demo-menu .demo-chip>button.demo-chip-exit{flex:none}
+.demo-menu .demo-chip>button.demo-chip-exit{flex:none;position:relative}
+/* الأيقونة بحجمها، ومساحة ضغطها 44×44 تمتدّ إلى الخارج لا فوق زرّ «تجريبي». */
+.demo-menu .demo-chip>button.demo-chip-exit::after{content:"";position:absolute;inset-block:calc((100% - 44px) / 2);inset-inline:0 min(0px,calc(100% - 44px))}
 .demo-menu-pop{min-width:260px}
 .demo-menu-pop .demo-banner{margin:0!important;display:grid!important;grid-template-columns:1fr;gap:8px!important;padding:10px!important}
 .demo-menu-pop .demo-banner>svg{display:none!important}

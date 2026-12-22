@@ -192,6 +192,7 @@ h1, h2, h3 { text-wrap: balance; }
   }
   html:not([data-device="duo"]) .mobile-dock button:focus-visible { outline: 2px solid var(--moss-text); outline-offset: -2px; }
   html:not([data-device="duo"]):not([data-native-shell]) .mobile-dock.dm-kb,
+  html:not([data-device="duo"]):not([data-native-shell]) .mobile-dock.dock-clear,
   html:not([data-device="duo"]):not([data-native-shell]) .mobile-dock.dock-away { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; }
 }
 

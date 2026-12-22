@@ -4,6 +4,7 @@ import { PageHeader, SectionTitle } from "../Primitives";
 import { GovernanceShield } from "../Visuals";
 import type { Measure } from "./AnalyticsView";
 import { measureBasis, levelKeyLabel, LADDER_NAME_AR } from "../../lib/labels";
+import { useRoleAccess } from "../RoleAccessContext";
 
 /*
  * شاشة الحوكمة.
@@ -70,6 +71,7 @@ function Guard({ icon, measure, label, ar, alarming = false, suffix = "" }: {
 
 export function ControlView({ lang, paused, pause, onPause, governance }: Props) {
   const ar = lang === "ar";
+  const access = useRoleAccess();
   const autonomy = governance?.autonomyDistribution || {};
   const autonomyTotal = Object.values(autonomy).reduce((sum, count) => sum + count, 0);
   const bypasses = governance?.unapprovedHighRiskActions;
@@ -103,10 +105,10 @@ export function ControlView({ lang, paused, pause, onPause, governance }: Props)
               ? `أوقفه ${pause.by} — ${pause.reason} (${pause.skillIds.length} مهارة)`
               : `Paused by ${pause.by} — ${pause.reason} (${pause.skillIds.length} skills)`}</small>}
           </div>
-          <button type="button" className={paused ? "btn-primary" : "emergency-button"} onClick={onPause}>
+          {access.supervise && <button type="button" className={paused ? "btn-primary" : "emergency-button"} onClick={onPause}>
             {paused ? <ShieldCheck /> : <Siren />}
             {paused ? (ar ? "استأنف بعد المراجعة" : "Resume safely") : (ar ? "إيقاف طارئ" : "Emergency pause")}
-          </button>
+          </button>}
         </section>
 
         <section className="guardrails surface-strong">

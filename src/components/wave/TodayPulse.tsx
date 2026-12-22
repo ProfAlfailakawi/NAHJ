@@ -5,6 +5,8 @@ import type { SectionId } from "../Shell";
 import { Dt } from "../Primitives";
 import { actionLabel, riskLabel, ROLE_LABEL_AR, reasonLabel } from "../../lib/labels";
 import { usePrefersReducedMotion } from "./motion";
+import { canDecideApproval } from "../../lib/roleAccess";
+import { useRoleAccess } from "../RoleAccessContext";
 
 /*
  * «نبض اليوم» — قرارات اليوم بطاقاتٍ تُقلَّب واحدةً واحدة كقصة.
@@ -59,6 +61,7 @@ export function PulseDeck({ ar, approvals, proposals, onApproval, onNavigate }: 
   onApproval: (id: string) => void; onNavigate: (s: SectionId) => void;
 }) {
   const reduced = usePrefersReducedMotion();
+  const access = useRoleAccess();
   const [later, setLater] = useState<string[]>([]);
   const [seen, setSeen] = useState(0);
   const [dx, setDx] = useState(0);
@@ -80,6 +83,7 @@ export function PulseDeck({ ar, approvals, proposals, onApproval, onNavigate }: 
   const total = cards.length;
   const done = total > 0 && seen >= total;
   const top = done ? undefined : cards[0];
+  const canDecide = top?.kind === "decision" && canDecideApproval(access, top.a.requiredRole);
 
   const advance = (how: "later" | "open") => {
     if (!top) return;
@@ -208,7 +212,7 @@ export function PulseDeck({ ar, approvals, proposals, onApproval, onNavigate }: 
                     <p className="pulse-full"><Dt t={top.p.summary} ar={ar}/></p>
                   )}
                   <p className="pulse-note">{top.kind === "decision"
-                    ? (top.a.riskLevel === "high" || top.a.riskLevel === "critical"
+                    ? !canDecide ? (ar ? "لا يُنفَّذ شيء قبل أن يعتمده صاحب الصلاحية." : "Nothing runs before an authorised approver decides.") : (top.a.riskLevel === "high" || top.a.riskLevel === "critical"
                       ? (ar ? "لا يُنفَّذ شيء قبل اعتمادك، والسبب مطلوب لأن الخطورة مرتفعة." : "Nothing runs before you approve; a reason is required at this risk.")
                       : (ar ? "لا يُنفَّذ شيء قبل اعتمادك في بوابة الاعتماد." : "Nothing runs before you approve at the gate."))
                     : (ar ? "الإشارة اقتراح فقط؛ لا يتغير شيء حتى تقرّه." : "A signal is only a suggestion until you accept it.")}</p>
@@ -218,7 +222,7 @@ export function PulseDeck({ ar, approvals, proposals, onApproval, onNavigate }: 
               <div className="pulse-actions">
                 <button type="button" className="pulse-btn" onClick={() => advance("later")}><Clock3 aria-hidden="true"/>{ar ? "لاحقاً" : "Later"}</button>
                 <button type="button" className="pulse-btn primary pulse-approve" onClick={() => advance("open")}>
-                  {top.kind === "decision" ? (ar ? "راجع واعتمد" : "Review & approve") : (ar ? "افتح الإشارة" : "Open signal")}<ArrowUpLeft aria-hidden="true"/>
+                  {top.kind === "decision" ? (canDecide ? (ar ? "راجع واعتمد" : "Review & approve") : (ar ? "افتح الطلب" : "Open request")) : (ar ? "افتح الإشارة" : "Open signal")}<ArrowUpLeft aria-hidden="true"/>
                 </button>
               </div>
             </article>

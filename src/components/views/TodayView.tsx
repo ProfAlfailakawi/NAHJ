@@ -15,6 +15,7 @@ import { Dt, PageHeader, SectionTitle, Stat } from "../Primitives";
 import { hoursLabel } from "../../lib/labels";
 import { Term } from "../Explain";
 import { workStatePlain } from "../../lib/glossary";
+import { useRoleAccess } from "../RoleAccessContext";
 
 type Props = {
   lang: "ar"|"en";
@@ -51,6 +52,7 @@ type Props = {
 };
 
 export function TodayView({ lang, organization, onNavigate, approvals, proposals, workItems, onApproval, todayMetrics, memory, skills = [], practiceCount = 0, canManageAccounts = false, serverLive = false, demoActive = false, policiesActive = null, activityTrend, audit = [], paused = false }: Props) {
+  const access=useRoleAccess();
   const ar = lang === "ar";
   /* المدار مطويّ افتراضياً في كل العروض خلف ملخّصه الظاهر دائماً؛ الفتح بيد المستخدم فقط فلا يتعلّق بعرض النافذة. */
   const [orbitOpen, setOrbitOpen] = React.useState(false);
@@ -148,7 +150,7 @@ export function TodayView({ lang, organization, onNavigate, approvals, proposals
             {approvals.filter(a=>a.status==="pending").length===0&&open.length===0&&<p className="empty-note">{ar?"لا شيء ينتظرك الآن. ما يحتاج قرارك يظهر هنا.":"Nothing needs you right now."}</p>}
             {approvals.filter(a=>a.status==="pending").slice(0,1).map(a=><button key={a.id} className="decision-card approval" onClick={()=>onApproval(a.id)}>
               <span className="decision-icon"><ShieldCheck/></span>
-              <span><strong>{ar?"قرارٌ ينتظر موافقتك":"Awaiting your approval"}</strong><small><Dt t={a.workTitle} ar={ar}/></small></span>
+              <span><strong>{access.supervise?(ar?"قرارٌ ينتظر موافقتك":"Awaiting your approval"):(ar?"قرارٌ ينتظر الاعتماد":"Awaiting approval")}</strong><small><Dt t={a.workTitle} ar={ar}/></small></span>
               <ArrowUpLeft/>
             </button>)}
             {open.slice(0,2).map(p=>{

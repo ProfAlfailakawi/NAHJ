@@ -48,3 +48,25 @@ test("no dead floating-emergency CSS is left behind", () => {
     assert.doesNotMatch(read(f), /emergency-fab/, f);
   }
 });
+
+test("the phone bar steps aside while the writing row sits in its band, on opening too", () => {
+  const shell = read("src/components/Shell.tsx");
+  assert.match(shell, /main\.querySelector\("\[data-dock-clear\]"\)/);
+  assert.match(read("src/components/views/TeachView.tsx"), /className="teach-controls" data-dock-clear/);
+  assert.match(read("src/components/views/SimulatorView.tsx"), /className="phone-compose" data-dock-clear/);
+  // Phones only: the Duo rail and the native bar keep their own rules.
+  assert.match(read("src/elevation.css"), /html:not\(\[data-device="duo"\]\):not\(\[data-native-shell\]\) \.mobile-dock\.dock-clear,/);
+});
+
+test("a failed decision is said in the sheet's own line, not on top of its buttons", () => {
+  const app = read("src/App.tsx");
+  const modal = read("src/components/ApprovalModal.tsx");
+  assert.match(app, /<ToastRegion toast=\{toast\} inline=\{Boolean\(activeApprovalObj&&toast\?\.error\)\}\/>/);
+  assert.match(app, /error=\{toast\?\.error\?toast\.text:""\}/);
+  assert.match(app, /role="alert" aria-live="assertive" aria-atomic="true">\{toast\?\.error\?toast\.text:""\}/);
+  assert.equal(modal.match(/\{failure\}/g)?.length, 2);
+});
+
+test("leaving the demo has a 44px target around its small icon", () => {
+  assert.match(read("src/design/signature.css"), /demo-chip-exit::after\{content:"";position:absolute;inset-block:calc\(\(100% - 44px\) \/ 2\);inset-inline:0 min\(0px,calc\(100% - 44px\)\)\}/);
+});

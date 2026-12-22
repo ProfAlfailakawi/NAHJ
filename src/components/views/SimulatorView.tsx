@@ -3,12 +3,14 @@ import { Check, Circle, CreditCard, FileUp, RotateCcw, Send, ShieldCheck, UserRo
 import { NahjGlyph } from "../Brand";
 import { PageHeader } from "../Primitives";
 import { ChatBrain } from "../wave/ChatBrain";
+import { NoAccessNote, useRoleAccess } from "../RoleAccessContext";
 
 type SimMessage={id:string;sender:"customer"|"ai"|"system";text:string;timestamp:string;cardType?:string;metadata?:Record<string,any>};
 export type SimulatorState={step:string;messages:SimMessage[];requiresManagerApproval?:boolean;approvalStatus?:string;civilIdVerified?:boolean;stages?:string[];stage?:number;samplePrompts?:string[];orgName?:string;approvalId?:string};
 type Props={lang:"ar"|"en";state:SimulatorState;busy:boolean;onSend:(text:string)=>void;onReset:()=>void;onUpload:()=>void;onOpenApproval:()=>void};
 export function SimulatorView({lang,state,busy,onSend,onReset,onUpload,onOpenApproval}:Props){
   const ar=lang==="ar"; const [text,setText]=useState(""); const end=useRef<HTMLDivElement|null>(null); /* جسمٌ بين قوسين لا تعبير: scrollIntoView صار يُعيد Promise في Chrome الحديث، والتأثير الذي يُعيد غير دالةٍ يستدعيه React عند المغادرة كأنه تنظيف فيسقط التطبيق كله (شاشة بيضاء عند ترك «المحادثة»). */useEffect(()=>{end.current?.scrollIntoView({behavior:"smooth"})},[state.messages.length]);
+  const access=useRoleAccess();
   const send=()=>{if(!text.trim()||busy)return;onSend(text.trim());setText("")};
   /* مراحل السير من حزمة القطاع؛ والتعليم على سيره المكتوب. */
   const ladder=state.stages?.length?state.stages:(ar?["النيّة","الصف","المقعد","المستند","الزيارة","الاعتماد","تم"]:["intent","grade","seat","document","visit","approval","done"]);
@@ -18,10 +20,10 @@ export function SimulatorView({lang,state,busy,onSend,onReset,onUpload,onOpenApp
     <div className="sim-layout">
       <section className="phone-stage surface">
         <div className="phone-shell">
-          <div className="phone-top"><div className="org"><em aria-hidden="true">{Array.from(state.orgName||(ar?"م":"Y"))[0]}</em><span><b>{state.orgName||(ar?"مؤسستك":"Your organization")}</b><small><i/> {ar?"متصل":"online"}</small></span></div><button onClick={onReset} aria-label={ar?"محادثة جديدة":"New conversation"} title={ar?"محادثة جديدة":"New conversation"}><RotateCcw/></button></div>
-          <div className="phone-feed">{state.messages.map(m=><div key={m.id} className={`bubble-row ${m.sender}`}><span>{m.sender==="customer"?<UserRound/>:<NahjGlyph/>}</span><div className="bubble"><p>{m.text}</p>{m.cardType==="document_request"&&<button onClick={onUpload}><FileUp/>{ar?"رفع المستند":"Upload document"}</button>}{m.metadata?.paymentUrl&&<button><CreditCard/>{ar?"الدفع":"Pay"}</button>}</div></div>)}{busy&&<div className="typing"><i/><i/><i/></div>}<div ref={end}/></div>
-          {!!state.samplePrompts?.length&&state.messages.filter(m=>m.sender==="customer").length===0&&<div className="sim-prompts" aria-label={ar?"جرّب إحدى هذه الرسائل":"Try one of these"}>{state.samplePrompts.map(p=><button key={p} disabled={busy} onClick={()=>onSend(p)}>{p}</button>)}</div>}
-          <div className="phone-compose"><input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")send()}} placeholder={ar?"اكتب رسالة...":"Message..."} aria-label={ar?"نص الرسالة":"Message text"} maxLength={2000} disabled={Boolean(busy)}/><button onClick={send} aria-label={ar?"إرسال":"Send"} disabled={Boolean(busy)||!text.trim()}><Send/></button></div>
+          <div className="phone-top"><div className="org"><em aria-hidden="true">{Array.from(state.orgName||(ar?"م":"Y"))[0]}</em><span><b>{state.orgName||(ar?"مؤسستك":"Your organization")}</b><small><i/> {ar?"متصل":"online"}</small></span></div>{access.operate&&<button onClick={onReset} aria-label={ar?"محادثة جديدة":"New conversation"} title={ar?"محادثة جديدة":"New conversation"}><RotateCcw/></button>}</div>
+          <div className="phone-feed">{state.messages.map(m=><div key={m.id} className={`bubble-row ${m.sender}`}><span>{m.sender==="customer"?<UserRound/>:<NahjGlyph/>}</span><div className="bubble"><p>{m.text}</p>{m.cardType==="document_request"&&access.operate&&<button onClick={onUpload}><FileUp/>{ar?"رفع المستند":"Upload document"}</button>}{m.metadata?.paymentUrl&&<button><CreditCard/>{ar?"الدفع":"Pay"}</button>}</div></div>)}{busy&&<div className="typing"><i/><i/><i/></div>}<div ref={end}/></div>
+          {access.operate&&!!state.samplePrompts?.length&&state.messages.filter(m=>m.sender==="customer").length===0&&<div className="sim-prompts" aria-label={ar?"جرّب إحدى هذه الرسائل":"Try one of these"}>{state.samplePrompts.map(p=><button key={p} disabled={busy} onClick={()=>onSend(p)}>{p}</button>)}</div>}
+          {!access.operate&&<div className="phone-compose"><NoAccessNote ar={ar}/></div>}{access.operate&&<div className="phone-compose" data-dock-clear><input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")send()}} placeholder={ar?"اكتب رسالة...":"Message..."} aria-label={ar?"نص الرسالة":"Message text"} maxLength={2000} disabled={Boolean(busy)}/><button onClick={send} aria-label={ar?"إرسال":"Send"} disabled={Boolean(busy)||!text.trim()}><Send/></button></div>}
         </div>
       </section>
       <div className="sim-trace surface-strong">

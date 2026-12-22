@@ -902,6 +902,8 @@
 .decision-reason textarea{width:100%;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--white);padding:9px 11px;font:inherit;font-size:var(--fs-md);resize:vertical;color:var(--ink)}
 .decision-reason textarea[aria-invalid="true"]{border-color:var(--rose)}
 .decision-reason>small{color:var(--muted);font-size:var(--fs-body)}
+.decision-error{display:flex;align-items:flex-start;gap:7px;margin-top:4px;color:var(--rose-ink);font-size:var(--fs-body);font-weight:700;line-height:1.55}
+.decision-error svg{width:16px;height:16px;flex:none;margin-top:3px}
 .reject-row{grid-template-columns:1fr}
 .reject-row button{height:39px;display:flex;align-items:center;justify-content:center;gap:6px}
 .reject-row button svg{width:13px}

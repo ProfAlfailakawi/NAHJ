@@ -255,7 +255,7 @@ button, a, summary, select, label, [role="button"] { touch-action: manipulation;
 .skill-lane.selected, .queue-card.selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--moss) 45%, transparent), var(--shadow-1); }
 
 /* الأسطح الرئيسة: خيطٌ نحاسي رفيع على الحافة العليا. */
-.surface-strong { position: relative; }
+:where(.surface-strong) { position: relative; }
 .work-focus::before, .skill-inspector::before {
   content: ""; position: absolute; inset: 0 24px auto; height: 2px; border-radius: 0 0 4px 4px;
   background: linear-gradient(90deg, transparent, var(--amber), transparent); opacity: .7; pointer-events: none;
