@@ -6,8 +6,7 @@
   "displayName": "نهج",
   "url": "https://nahj-os.web.app",
   "allowNavigation": [
-    "nahj-a27a4.firebaseapp.com",
-    "*.googleapis.com"
+    "nahj-a27a4.firebaseapp.com"
   ],
   "icon": "public/favicon.svg",
   "iconInset": 0.18,

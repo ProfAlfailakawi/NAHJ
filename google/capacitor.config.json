@@ -7,8 +7,7 @@
     "errorPath": "offline.html",
     "allowNavigation": [
       "nahj-os.web.app",
-      "nahj-a27a4.firebaseapp.com",
-      "*.googleapis.com"
+      "nahj-a27a4.firebaseapp.com"
     ]
   },
   "plugins": {
