@@ -240,7 +240,8 @@ export const THEME_PICKER = `<div class="theme-pick" role="group" aria-labelledb
 export const THEME_PICKER_SCRIPT = `(function(){var t=window.nahjTheme;if(!t)return;var bs=document.querySelectorAll("[data-theme-choice]");function sync(){var p=t.get();Array.prototype.forEach.call(bs,function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-theme-choice")===p))})}Array.prototype.forEach.call(bs,function(b){b.addEventListener("click",function(){t.set(b.getAttribute("data-theme-choice"))})});window.addEventListener("nahj:theme",sync);sync()})();`;
 
 export function page(options: { title: string; description: string; path: string; body: string; style?: string; index?: boolean; head?: string }): string {
-  const base = (process.env.NAHJ_PUBLIC_URL || "").replace(/\/+$/, "");
+  // العنوان الافتراضي نفسه في sitemapBaseUrl (publicPages.ts): صورة المشاركة لا تظهر في واتساب بعنوان نسبي.
+  const base = ((process.env.NAHJ_PUBLIC_URL || "").trim() || "https://nahj-os.web.app").replace(/\/+$/, "");
   const contact = contactEmail();
   return `<!doctype html>
 <html lang="ar" dir="rtl">
