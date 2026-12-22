@@ -71,6 +71,7 @@ function Guard({ icon, measure, label, ar, alarming = false, suffix = "" }: {
 
 export function ControlView({ lang, paused, pause, onPause, governance }: Props) {
   const ar = lang === "ar";
+  const access = useRoleAccess();
   const autonomy = governance?.autonomyDistribution || {};
   const autonomyTotal = Object.values(autonomy).reduce((sum, count) => sum + count, 0);
   const bypasses = governance?.unapprovedHighRiskActions;
