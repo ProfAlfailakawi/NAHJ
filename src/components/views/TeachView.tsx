@@ -143,9 +143,9 @@ export function TeachView({lang,onSkillCodified,onNotify}:Props){
         <TeachThread steps={events} ar={ar} result={result?{steps:result.steps.length,rules:result.rules.length}:null}/>
         {!access.write&&<NoAccessNote ar={ar}/>}
         {access.write&&<><p className={`record-caption ${recording?"on":""}`} role="status"><i aria-hidden="true"/>{recording?(ar?"جارٍ التسجيل — اضغط الزر لإيقافه":"Recording — press the button to stop"):(ar?"زر الميكروفون يبدأ التسجيل":"The mic button starts recording")}</p>
-        <div className="teach-controls">
+        <div className="teach-controls" data-dock-clear>
           <button className={`record-orb ${recording?"recording":""}`} onClick={toggleRecording} aria-pressed={recording} title={recording?(ar?"إيقاف التسجيل":"Stop recording"):(ar?"بدء التسجيل":"Start recording")} aria-label={recording?(ar?"إيقاف التسجيل":"Stop recording"):(ar?"بدء التسجيل":"Start recording")}>{recording?<CircleStop/>:<Mic2/>}</button>
-          <div className="teach-input"><input value={newAction} maxLength={200} onChange={e=>setNewAction(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void addEvent()}} placeholder={ar?"أضف خطوة قصيرة... أو أملِها بصوتك":"Add a step... or dictate it"} aria-label={ar?"خطوة جديدة":"New step"}/>
+          <div className="teach-input"><input value={newAction} maxLength={200} onChange={e=>setNewAction(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void addEvent()}} placeholder={ar?"أضف خطوة قصيرة...":"Add a short step..."} aria-label={ar?"خطوة جديدة":"New step"}/>
             {dictation.supported&&<button type="button" className={dictation.listening&&dictateTarget===null?"dictating":""} onClick={()=>toggleDictation(null)} aria-pressed={dictation.listening&&dictateTarget===null} aria-label={dictation.listening&&dictateTarget===null?(ar?"أوقف الإملاء":"Stop dictation"):(ar?"أملِ الخطوة بصوتك (عربي كويتي)":"Dictate the step (Kuwaiti Arabic)")}>{dictation.listening&&dictateTarget===null?<MicOff/>:<Mic/>}</button>}
             <button type="button" onClick={()=>void addEvent()} aria-label={ar?"إضافة":"Add"}><Plus/></button></div>
           <button className="synthesize-button" disabled={busy} onClick={()=>void synthesize()}><WandSparkles/>{busy?(ar?"يفهم...":"Learning..."):(ar?"استخلص المهارة":"Synthesize")}</button>

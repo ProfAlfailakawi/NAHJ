@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from "react";
-import { Check, FileCheck2, Hand, ShieldCheck, X } from "lucide-react";
+import { Check, FileCheck2, Hand, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import type { ApprovalRequest } from "../types";
 import { apiOrNull } from "../lib/api";
 import { fieldLabel, provenanceLabel, reasonLabel, riskLabel, ROLE_LABEL_AR, dataText } from "../lib/labels";
@@ -30,13 +30,15 @@ type Props = {
   lang: "ar" | "en";
   approval: ApprovalRequest | null;
   busy?: boolean;
+  /** سبب تعذّر الإجراء الأخير؛ يُقرأ هنا في السطر، لا فوق أزرار القرار. */
+  error?: string;
   onClose: () => void;
   onApprove: (id: string, reason: string) => void;
   onReject: (id: string, reason: string) => void;
   onTakeOver: (id: string) => void;
 };
 
-export function ApprovalModal({ lang, approval, busy = false, onClose, onApprove, onReject, onTakeOver }: Props) {
+export function ApprovalModal({ lang, approval, busy = false, error = "", onClose, onApprove, onReject, onTakeOver }: Props) {
   const ar = lang === "ar";
   const access = useRoleAccess();
   /* قيمة حالةٍ خام («waiting_approval») تُعرض بتسميتها العربية الموجودة؛ وما سواها كما هو. */
@@ -67,6 +69,9 @@ export function ApprovalModal({ lang, approval, busy = false, onClose, onApprove
   const reasonMissing = reasonRequired && reason.trim().length < 3;
   const risk = riskLabel(approval.riskLevel, ar);
   const canDecide = canDecideApproval(access, approval.requiredRole);
+
+  /* قارئ الشاشة يسمعه من منطقة التنبيه في App؛ وهذا مكانه المرئي. */
+  const failure = error ? <span className="decision-error" aria-hidden="true"><TriangleAlert />{error}</span> : null;
 
   return (
     <Dialog
@@ -137,13 +142,14 @@ export function ApprovalModal({ lang, approval, busy = false, onClose, onApprove
         <small id={reasonHintId}>{reasonRequired
           ? (ar ? `مطلوب لأن الطلب «${risk}». يُحفظ مع القرار في سجل التدقيق.` : `Required for ${risk.toLowerCase()} requests. Stored with the decision in the audit trail.`)
           : (ar ? "يُحفظ مع القرار في سجل التدقيق." : "Stored with the decision in the audit trail.")}</small>
+        {failure}
       </div>}
 
       {!canDecide && <p className="decision-muted" role="note">{!access.write
         ? (ar ? "حسابك للمشاهدة فقط، فلا يعتمد ولا يرفض." : "Your account is view-only; it cannot approve or reject.")
         : approvalNeedsAdmin(approval.requiredRole)
           ? (ar ? "يعتمد هذا الطلب مشرف المؤسسة." : "The organisation's supervisor decides this request.")
-          : (ar ? "يعتمد هذا الطلب المشرف أو المدير." : "A supervisor or manager decides this request.")}</p>}
+          : (ar ? "يعتمد هذا الطلب المشرف أو المدير." : "A supervisor or manager decides this request.")}{failure}</p>}
       {access.write && <div className="approval-actions">
         <button type="button" disabled={busy} onClick={() => onTakeOver(approval.workItemId)}><Hand aria-hidden="true" />{ar ? "استلم الحالة" : "Take over"}</button>
         {canDecide && <button type="button" disabled={busy || reasonMissing} className={`approve ${reasonMissing ? "needs-reason" : ""}`} onClick={() => onApprove(approval.id, reason.trim())}><Check aria-hidden="true" />{ar ? "اعتمد ونفّذ" : "Approve & execute"}{reasonMissing && <small className="approve-need">{ar ? "اكتب السبب أولاً" : "Add a reason first"}</small>}</button>}

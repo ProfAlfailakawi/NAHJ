@@ -78,11 +78,12 @@ const blankUser:User={id:"",name:" ",email:"",role:"employee",department:"",avat
  * «تم الاعتماد والتنفيذ» أو «تعذّرت العملية» تمرّ صامتة. المنطقة تبقى في
  * الشجرة، والخطأ يُعلَن فوراً (assertive) والنجاح بتهذيب (polite).
  */
-function ToastRegion({toast}:{toast:{text:string;error?:boolean}|null}){
+function ToastRegion({toast,inline=false}:{toast:{text:string;error?:boolean}|null;inline?:boolean}){
   return <>
     <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{toast&&!toast.error?toast.text:""}</div>
     <div className="sr-only" role="alert" aria-live="assertive" aria-atomic="true">{toast?.error?toast.text:""}</div>
-    {toast&&<div className={`toast ${toast.error?"error":""}`} aria-hidden="true">{toast.error?<TriangleAlert/>:<CheckCircle2/>}<span>{toast.text}</span></div>}
+    {/* inline: النافذة المفتوحة تعرض الخطأ في سطرها، فلا تغطّي البطاقة أزرارها. */}
+    {toast&&!inline&&<div className={`toast ${toast.error?"error":""}`} aria-hidden="true">{toast.error?<TriangleAlert/>:<CheckCircle2/>}<span>{toast.text}</span></div>}
   </>;
 }
 
@@ -595,11 +596,11 @@ export default function App(){
   return <RoleAccessProvider value={access}>
     <Shell section={section} onSection={goSection} organization={organization} user={user} lang={lang} onToggleLang={()=>setLang(v=>v==="ar"?"en":"ar")} alerts={alertCount} onAlert={()=>{const a=approvals.find(x=>x.status==="pending");if(a)setActiveApproval(a.id);else setSection("learn")}} serverLive={serverLive} demoEnabled={demoEnabled} demoActive={demoActive} demoBusy={demoBusy} onEnterDemo={()=>void enterDemo()} onResetDemo={()=>void resetDemo()} onExitDemo={()=>void exitDemo()} onSignOut={()=>void signOut()} signingOut={signingOut} onHelp={()=>setHelpOpen(true)} onSearch={()=>setPaletteOpen(true)} isOwner={isOwner} emergency={(autopilot.autopilotSkills.length>0||paused)&&canManageAutopilot?{paused,onOpen:()=>setPauseOpen(true)}:null} demoControls={demoActive?<DemoBanner lang={lang} sector={demoSector} sectors={demoSectors} busy={demoBusy} onSwitch={s=>void switchDemoSector(s)} role={account?.role} onRole={r=>void switchDemoRole(r)} onReset={()=>void resetDemo()}/>:null} licenceBanner={<><SubscriptionBanner snapshot={billing} lang={lang} onOpen={()=>setSection("billing")}/><LimitsBanner snapshot={billing} lang={lang} canAct={account?.role==="admin"||account?.role==="manager"} onOpen={()=>setSection("billing")}/></>}>{demoActive&&<div className="demo-strip-wide"><DemoBanner lang={lang} sector={demoSector} sectors={demoSectors} busy={demoBusy} onSwitch={s=>void switchDemoSector(s)} role={account?.role} onRole={r=>void switchDemoRole(r)} onReset={()=>void resetDemo()} onExit={()=>void exitDemo()}/></div>}{paused&&<div className="pause-banner" role="status"><TriangleAlert aria-hidden="true"/><span>{lang==="ar"?`التنفيذ الآلي متوقف${autopilot.pause?.by?` — أوقفه ${autopilot.pause.by}`:""}${autopilot.pause?.reason?`: ${autopilot.pause.reason}`:""}. التعلم والمراجعة يعملان.`:"Autonomous execution is paused. Learning and review remain active."}</span></div>}{view}</Shell>
     <EmergencyPauseDialog lang={lang} open={pauseOpen} paused={paused} busy={pauseBusy} autopilotCount={autopilot.autopilotSkills.length} onClose={()=>setPauseOpen(false)} onConfirm={r=>void emergency(r)}/>
-    <ApprovalModal lang={lang} approval={activeApprovalObj} busy={approvalBusy} onClose={()=>setActiveApproval(null)} onApprove={(id,r)=>void decideApproval(id,"approved",r)} onReject={(id,r)=>void decideApproval(id,"rejected",r)} onTakeOver={id=>void takeOver(id)}/>
+    <ApprovalModal lang={lang} approval={activeApprovalObj} busy={approvalBusy} error={toast?.error?toast.text:""} onClose={()=>setActiveApproval(null)} onApprove={(id,r)=>void decideApproval(id,"approved",r)} onReject={(id,r)=>void decideApproval(id,"rejected",r)} onTakeOver={id=>void takeOver(id)}/>
     <HelpPanel open={helpOpen} onClose={()=>setHelpOpen(false)}/>
     <CommandPalette open={paletteOpen} onClose={()=>setPaletteOpen(false)} lang={lang} skills={skills} workItems={work}
       approvals={approvals} audit={audit} isOwner={isOwner}
       onGo={(target:CommandTarget)=>{setSection(target.section);if(target.approvalId)setActiveApproval(target.approvalId)}}/>
-    <ToastRegion toast={toast}/>
+    <ToastRegion toast={toast} inline={Boolean(activeApprovalObj&&toast?.error)}/>
   </RoleAccessProvider>;
 }
