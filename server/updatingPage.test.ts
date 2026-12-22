@@ -32,7 +32,7 @@ test("U1 الصفحة مستقلّة بهوية نهج، نهاريّة فقط،
   assert.match(PAGE, /prefers-reduced-motion:reduce/);
   assert.match(PAGE, /url\("\/fonts\/cairo-arabic\.woff2"\)/, "خطّ البرنامج المستضاف ذاتياً");
   assert.ok(PAGE.includes("M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6"), "علامة نهج نفسها (Brand.tsx)");
-  assert.ok(fs.readFileSync(path.join(root, "src/components/Brand.tsx"), "utf8").includes("M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6"), "والرسم واحد في المكوّن");
+  assert.ok(fs.readFileSync(path.resolve("src/components/Brand.tsx"), "utf8").includes("M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6"), "والرسم واحد في المكوّن");
   for (const text of ["نمهّد الطريق لنسخةٍ أحدث", "قيد التحديث الآن", "يعود وحده", "تحقّق الآن", "جهازك غير متّصل بالشبكة", "وقتاً أطول مما نعتاد"]) assert.ok(PAGE.includes(text), text);
   assert.ok(!/\p{Extended_Pictographic}/u.test(PAGE), "بلا رموز تعبيرية (DESIGN.md)");
   assert.match(PAGE, /id="note" role="status" aria-live="polite"/, "السطر المتغيّر يُقرأ");
