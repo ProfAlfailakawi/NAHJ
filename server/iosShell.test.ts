@@ -152,11 +152,15 @@ test("iOS: الصفحة الرئيسية تسلّم عرضاً محفوظاً إ
   assert.ok(renderLandingPage().includes(IOS_APP_DEMO_HANDOFF_SCRIPT));
   const run = (shell: boolean, saved: string | null) => {
     const visits: string[] = [];
+    const arrived: Array<() => void> = [];
     new Function("document", "localStorage", "location", IOS_APP_DEMO_HANDOFF_SCRIPT)(
-      { documentElement: { classList: { contains: () => shell } } },
+      { documentElement: { classList: { contains: () => shell }, style: {} }, readyState: "loading", addEventListener: (name: string, then: () => void) => { if (name === "DOMContentLoaded") arrived.push(then); } },
       { getItem: () => saved },
       { replace: (url: string) => visits.push(url) },
     );
+    // القفزُ والصفحة ما زالت تصل يُلغيها، والغلاف يحسب الإلغاء انقطاعاً: لا انتقال قبل اكتمالها.
+    assert.deepEqual(visits, []);
+    arrived.forEach((then) => then());
     return visits;
   };
   const fresh = JSON.stringify({ at: Date.now(), sector: "" });
