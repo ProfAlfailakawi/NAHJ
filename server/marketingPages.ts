@@ -228,9 +228,11 @@ export const DUO_DEBUG_LOADER = `if(/[?&]duo-debug=1(&|$)/.test(location.search)
 export const IOS_SHELL_HEAD_SCRIPT = `try{var c=window.Capacitor;if(window.__nahjMacApp===true||(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==='ios')){document.documentElement.classList.add('ios-shell');}}catch(e){}`;
 /*
  * تطبيق Apple وعرضٌ كان مفتوحاً وانتهت كعكته (ساعة): «/» تعيد هذه الصفحة الثابتة، فلا يعمل التطبيق الذي
- * يستأنف العرض ويضيع اختصار الشاشة الرئيسية. تُسلَّم إلى `/app`. المفتاح والمهلة كما في src/lib/appDemoMemory.ts.
+ * يستأنف العرض ويضيع اختصار الشاشة الرئيسية. تُسلَّم إلى `/app` بعد وصول الصفحة كاملةً (DOMContentLoaded):
+ * القفزُ وهي ما زالت تصل يُلغي بقيّتها، وغلافُ iOS كان يحسب الإلغاء انقطاعاً فيعرض «أعد المحاولة» والاتصال سليم.
+ * المفتاح والمهلة كما في src/lib/appDemoMemory.ts.
  */
-export const IOS_APP_DEMO_HANDOFF_SCRIPT = `try{if(document.documentElement.classList.contains('ios-shell')){var m=JSON.parse(localStorage.getItem('nahj_app_demo_v1')||'null');if(m&&Date.now()-Number(m.at)<604800000){location.replace('/app');}}}catch(e){}`;
+export const IOS_APP_DEMO_HANDOFF_SCRIPT = `try{if(document.documentElement.classList.contains('ios-shell')){var m=JSON.parse(localStorage.getItem('nahj_app_demo_v1')||'null');if(m&&Date.now()-Number(m.at)<604800000){var go=function(){location.replace('/app');};document.documentElement.style.visibility='hidden';if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();}}}catch(e){}`;
 export const IOS_SHELL_STRIP_SCRIPT = `if(document.documentElement.classList.contains('ios-shell')){document.querySelectorAll('.ios-hide').forEach(function(n){n.remove();});}`;
 
 /* مبدّل «المظهر» في تذييل كل صفحة — المفتاح نفسه في البرنامج (src/components/wave/InkToggle.tsx). */
