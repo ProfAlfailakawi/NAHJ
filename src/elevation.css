@@ -75,6 +75,8 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .rail-nav { position: relative; min-height: 0; }
 .desktop-rail .nav-icon { min-height: 44px; }
+/* The guide button stands under the sections: same width and same icon line as they have (they sit 2px inside the list). */
+@media (min-width: 901px) { .desktop-rail .rail-help { width: calc(100% - 4px); margin-inline: 2px; } }
 .rail-nav .nav-item-wrap { flex: none; }
 .rail-nav > .dm-ind {
   position: absolute; z-index: 0; pointer-events: none; opacity: 0;
