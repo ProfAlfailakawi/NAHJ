@@ -74,7 +74,7 @@ test("«موصول» تعني عملاً نجح، لا عميلاً أُنشئ",
   assert.ok(!/lastSyncTime\s*=\s*new Date/.test(init), "يُختم وقت مزامنة قبل أن تجري مزامنة");
 
   /* والكتابة الناجحة هي التي ترفع، والفاشلة تُسقط. */
-  const sync = source.slice(source.indexOf("export async function syncDocToFirestore"));
+  const sync = source.slice(source.indexOf("export async function syncDocsToFirestore"));
   assert.match(sync, /isConnected = true/, "الكتابة الناجحة لا تُثبت الوصل");
   assert.match(sync, /isConnected = false/, "الفشل لا يُسقط الوصل");
 
