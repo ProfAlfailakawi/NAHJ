@@ -28,7 +28,7 @@ import {
   LearningSession,
   McpServerInfo,
 } from "../src/types/index.ts";
-import { syncDocToFirestore, getFirebaseStatus } from "./firebase.ts";
+import { queueMirror, syncDocsToFirestore, getFirebaseStatus } from "./firebase.ts";
 import { AUDIT_RETENTION, readState, startPersistenceWorker } from "./persistence.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
@@ -333,7 +333,7 @@ export class Store {
     // سجل التدقيق يُقصّ عند حدّ ثابت وإلا نما بلا سقف في الذاكرة وفي الملف معاً.
     if (this.auditEvents.length > AUDIT_RETENTION) this.auditEvents.length = AUDIT_RETENTION;
     // Background sync to Firestore nahj-a27a4 — never from a demo sandbox.
-    if (!this.isDemo) void syncDocToFirestore("auditEvents", newEvent.id, newEvent);
+    if (!this.isDemo) queueMirror("auditEvents", newEvent.id, newEvent);
     return newEvent;
   }
 
@@ -605,7 +605,7 @@ export class Store {
 
   public resetSimulator(): void {
     this.simulatorState = this.buildFreshSimulator();
-    if (!this.isDemo) void syncDocToFirestore("simulator", "state", this.simulatorState);
+    if (!this.isDemo) queueMirror("simulator", "state", this.simulatorState);
   }
 
   /**
@@ -636,21 +636,11 @@ export class Store {
       ["simulator", "state", this.sharedSimulator],
     ];
 
-    let count = 0;
-    let failed = 0;
-    try {
-      for (const [collectionName, docId, data] of documents) {
-        if (await syncDocToFirestore(collectionName, docId, data)) count++;
-        else failed++;
-      }
-    } catch (err: any) {
-      return this.syncFailure(String(err?.message || err), count);
+    /* إرسالةٌ واحدة ذرّية: تُكتب كلُّها أو لا يُكتب منها شيء، فلا عددٌ جزئي يُبلَّغ. */
+    if (!(await syncDocsToFirestore(documents))) {
+      return this.syncFailure(String(getFirebaseStatus().error || "سبب غير معروف"), 0, documents.length, documents.length);
     }
-
-    if (failed > 0) {
-      const status = getFirebaseStatus();
-      return this.syncFailure(String(status.error || "سبب غير معروف"), count, failed, documents.length);
-    }
+    const count = documents.length;
 
     console.log(`[Firebase nahj-a27a4] Successfully synced ${count} entities to Firestore.`);
     return { success: true, count, status: getFirebaseStatus() };
@@ -843,9 +833,3 @@ export function snapshotState(): Record<string, unknown> {
 
 export const persistence = startPersistenceWorker(snapshotState);
 
-// Non-blocking background sync to Firebase project nahj-a27a4 after boot
-setTimeout(() => {
-  void baseStore.syncAllToFirebase().catch((err) => {
-    console.warn("[Firebase] Background initial sync handled:", err);
-  });
-}, 8000);

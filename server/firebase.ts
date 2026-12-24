@@ -135,36 +135,37 @@ function fieldPaths(data: Record<string, unknown>, prefix = ""): string[] {
   });
 }
 
-/**
- * Persist or sync a document to Firestore collection
+export type MirrorDoc = [collectionName: string, docId: string, data: Record<string, any>];
+
+/** حدّ Firestore للكتابات في الإرسالة الواحدة. */
+const MAX_WRITES = 500;
+const ATTEMPTS = 3;
+/** رفضٌ لا ينفع معه التكرار (مستندٌ غير صالح أو نقص صلاحية). */
+let lastFailurePermanent = false;
+
+/*
+ * إرسالةٌ واحدة لكل المستندات، تُعاد عند التعثّر العابر.
+ *
+ * كانت المستندات تُرسل واحداً واحداً. وCloud Run يخنق المعالج حين لا يوجد طلب،
+ * فتنقضي مهلة العشر ثوانٍ والردُّ واصل، ويفشل بعضها في كل إقلاع. الإرسالة الواحدة
+ * ذرّية: إمّا كلُّها أو لا شيء، وإعادتها آمنة لأنها تكتب القيم نفسها.
  */
-export async function syncDocToFirestore(
-  collectionName: string,
-  docId: string,
-  data: Record<string, any>,
-  fetcher: typeof fetch = fetch,
-) {
+export async function syncDocsToFirestore(documents: MirrorDoc[], fetcher: typeof fetch = fetch, retryDelayMs = 500) {
+  if (!documents.length) return true;
   try {
     if (!initFirebase()) return false;
     const config = getFirebaseConfig()!;
     const root = `projects/${config.projectId}/databases/${config.firestoreDatabaseId || "(default)"}/documents`;
-    // Sanitize undefined fields which Firestore rejects
-    const cleanData = JSON.parse(JSON.stringify(data));
-    const response = await fetcher(`https://firestore.googleapis.com/v1/${root}:commit`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${await accessToken(fetcher)}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        writes: [{
+    for (let start = 0; start < documents.length; start += MAX_WRITES) {
+      const writes = documents.slice(start, start + MAX_WRITES).map(([collectionName, docId, data]) => {
+        // Sanitize undefined fields which Firestore rejects
+        const cleanData = JSON.parse(JSON.stringify(data));
+        return {
           update: { name: `${root}/${collectionName}/${docId}`, fields: toFields(cleanData) },
           updateMask: { fieldPaths: fieldPaths(cleanData) },
-        }],
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) {
-      if (response.status === 401) cachedToken = null;
-      const body = (await response.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null;
-      throw new Error(`${response.status} ${body?.error?.status || ""}: ${body?.error?.message || "write failed"}`);
+        };
+      });
+      await commit(`https://firestore.googleapis.com/v1/${root}:commit`, JSON.stringify({ writes }), fetcher, retryDelayMs);
     }
     /* كتابةٌ نجحت: هذا وحده ما يُثبت الوصل، ويمسح خطأً سابقاً. */
     isConnected = true;
@@ -172,7 +173,9 @@ export async function syncDocToFirestore(
     lastSyncTime = new Date().toISOString();
     return true;
   } catch (err: any) {
-    console.warn(`[Firebase] Failed to sync ${collectionName}/${docId}:`, err?.message || err);
+    const [collectionName, docId] = documents[0];
+    const rest = documents.length > 1 ? ` (+${documents.length - 1})` : "";
+    console.warn(`[Firebase] Failed to sync ${collectionName}/${docId}${rest}:`, err?.message || err);
     /*
      * وفشلٌ يُسقط الوصل ولا يكتفي بتسجيل السبب. وكان الفشل يُسجَّل بينما تبقى
      * «موصول» مرفوعة — فيتعايش على الشاشة وسمٌ أخضر مع خطأ منع صلاحية.
@@ -181,4 +184,74 @@ export async function syncDocToFirestore(
     connectionError = err?.message || String(err);
     return false;
   }
+}
+
+async function commit(url: string, body: string, fetcher: typeof fetch, retryDelayMs: number) {
+  for (let attempt = 1; ; attempt++) {
+    let failure: Error;
+    let transient = true;
+    try {
+      const response = await fetcher(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await accessToken(fetcher)}`, "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (response.ok) return;
+      if (response.status === 401) cachedToken = null;
+      const reply = (await response.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null;
+      failure = new Error(`${response.status} ${reply?.error?.status || ""}: ${reply?.error?.message || "write failed"}`);
+      transient = response.status === 401 || response.status === 409 || response.status === 429 || response.status >= 500;
+    } catch (err: any) {
+      failure = err instanceof Error ? err : new Error(String(err));
+    }
+    lastFailurePermanent = !transient;
+    if (!transient || attempt >= ATTEMPTS) throw failure;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+  }
+}
+
+/** Persist or sync a document to Firestore collection */
+export function syncDocToFirestore(
+  collectionName: string,
+  docId: string,
+  data: Record<string, any>,
+  fetcher: typeof fetch = fetch,
+) {
+  return syncDocsToFirestore([[collectionName, docId, data]], fetcher, 0);
+}
+
+/*
+ * طابور الكتابات الخلفية: ما يفشل يبقى فيه ويُرسل مع التالي أو عند الإيقاف،
+ * ولا يضيع. وآخر قيمةٍ للمستند الواحد تكفي.
+ */
+const pending = new Map<string, MirrorDoc>();
+let flushing: Promise<boolean> | null = null;
+
+export function queueMirror(collectionName: string, docId: string, data: Record<string, any>) {
+  const key = `${collectionName}/${docId}`;
+  pending.delete(key);
+  pending.set(key, [collectionName, docId, data]);
+  if (pending.size > MAX_WRITES) pending.delete(pending.keys().next().value!);
+  void flushMirror();
+}
+
+export function flushMirror(fetcher: typeof fetch = fetch): Promise<boolean> {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    while (pending.size) {
+      /* دورةٌ واحدة من الانتظار تجمع ما كُتب في الطلب نفسه. */
+      await Promise.resolve();
+      const batch = Array.from(pending.entries());
+      if (!(await syncDocsToFirestore(batch.map(([, doc]) => doc), fetcher))) {
+        /* مستندٌ مرفوض لا يحبس ما بعده: المزامنة الكاملة عند الإقلاع القادم تعيد المحاولة. */
+        if (lastFailurePermanent) for (const [key, doc] of batch) if (pending.get(key) === doc) pending.delete(key);
+        lastFailurePermanent = false;
+        return false;
+      }
+      for (const [key, doc] of batch) if (pending.get(key) === doc) pending.delete(key);
+    }
+    return true;
+  })().finally(() => { flushing = null; });
+  return flushing;
 }
