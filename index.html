@@ -30,9 +30,10 @@
       html,body,#root{min-height:100%;margin:0}body{background:#f4f1e8}:root[data-theme="dark"] body,:root[data-theme="dark"] #nahj-splash{background:#14130f}
       #nahj-splash{position:fixed;inset:0;z-index:9999;background:#f4f1e8;display:grid;place-items:center;transition:opacity .38s ease,visibility .38s ease}
       #nahj-splash.out{opacity:0;visibility:hidden}
-      #nahj-splash .mark{width:76px;height:76px;filter:drop-shadow(0 18px 30px rgba(16,37,31,.12))}
-      #nahj-splash .path{stroke-dasharray:1;stroke-dashoffset:1;animation:nahj-draw 1.05s cubic-bezier(.22,.78,.24,1) forwards}
+      #nahj-splash .mark{width:106px;height:114px}
+      #nahj-splash .path{stroke:#1d5a48;stroke-dasharray:1;stroke-dashoffset:1;animation:nahj-draw 1.05s cubic-bezier(.22,.78,.24,1) forwards}
       #nahj-splash .dot{opacity:0;animation:nahj-dot .35s .7s ease forwards}
+      :root[data-theme="dark"] #nahj-splash .path{stroke:#7cc7a9}
       @keyframes nahj-draw{to{stroke-dashoffset:0}}@keyframes nahj-dot{to{opacity:1}}
       @media(prefers-reduced-motion:reduce){#nahj-splash .path{stroke-dashoffset:0;animation:none}#nahj-splash .dot{opacity:1;animation:none}}
           </style>
@@ -40,11 +41,11 @@
   </head>
   <body>
     <div id="nahj-splash" aria-hidden="true">
-      <svg class="mark" viewBox="0 0 72 72" fill="none">
-        <rect x="2" y="2" width="68" height="68" rx="23" fill="#fffdf7" stroke="rgba(16,37,31,.08)"/>
-        <path class="path" pathLength="1" d="M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6" stroke="#1d5a48" stroke-width="6.64" stroke-linecap="round"/><circle class="dot" cx="19.4" cy="51.94" r="7.44" fill="#5e79f2"/><circle class="dot" cx="36.0" cy="36.0" r="1.99" fill="#fffdf6"/><circle class="dot" cx="52.6" cy="20.06" r="9.3" fill="#f2a444"/>
+      <svg class="mark" viewBox="150 100 744 796" fill="none">
+        <path class="path" pathLength="1" d="M262 752H384A128 128 0 0 0 512 624V400A128 128 0 0 1 640 272H762" stroke-width="100" stroke-linecap="round"/><circle class="dot" cx="262" cy="752" r="112" fill="#5e79f2"/><circle class="dot" cx="512" cy="512" r="30" fill="#fffdf6"/><circle class="dot" cx="762" cy="272" r="140" fill="#f2a444"/>
       </svg>
     </div>
+    <!-- /splash -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- حساس أوربت (نسخة مستضافة محليًا لأن script-src لا يسمح إلا بـ self): يرسل أخطاء المتصفح المجهولة بلا نص مكتوب ولا روابط بمعاملات، ولا يكسر الصفحة أبدًا. -->

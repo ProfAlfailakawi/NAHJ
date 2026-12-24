@@ -19,15 +19,16 @@
   الهوية: «نهج» طريقة، فالصفحة تمهيدُ مسار. تخطيطٌ تحريري بصفّين: العنوان في أعلى
   البداية، وتحته مسارٌ بخطّ العلامة نفسه يُرسم خطوةً خطوة وتضيء محطّاته تباعاً
   (الإيقاف، التحديث، الفحص، العودة)، والإجراء في الأسفل. ورق نهج وشبكته الخفيفة،
-  نهاريّةٌ فقط، بلا رموز تعبيرية ولا نجوم (DESIGN.md).
+  نهاري وليلي بألوان البرنامج، بلا رموز تعبيرية ولا نجوم (DESIGN.md).
 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#f4f1e8">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)">
 <title>قيد التحديث · نهج</title>
 <style>
 @font-face{font-family:"Cairo";font-style:normal;font-weight:200 1000;font-display:swap;src:url("/fonts/cairo-arabic.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
@@ -37,8 +38,18 @@
   --line:rgba(16,37,31,.085);--line-strong:rgba(16,37,31,.16);
   --moss:#2f7d65;--moss-text:#276b56;--sky:#5e79e6;--amber:#e0a04b;
   --r-md:14px;--ease:cubic-bezier(.22,.78,.24,1);
-  --cycle:8s;
+  --cycle:8s;--go:#10251f;--go-ink:#fffdf7;--go-hover:#244037;--mesh:rgba(16,37,31,.024);
   color-scheme:only light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14130f;--paper-2:#1b1a15;--white:#1f1e19;--ink:#ece8dc;--ink-2:#d2cdbf;--muted:#aaa596;
+  --line:rgba(236,232,220,.09);--line-strong:rgba(236,232,220,.22);--moss:#3f9a7d;--moss-text:#86cdb0;--sky:#7d93ee;
+  --go:#86cdb0;--go-ink:#0d1f19;--go-hover:#a5dcc6;--mesh:rgba(236,232,220,.03);color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#14130f;--paper-2:#1b1a15;--white:#1f1e19;--ink:#ece8dc;--ink-2:#d2cdbf;--muted:#aaa596;
+  --line:rgba(236,232,220,.09);--line-strong:rgba(236,232,220,.22);--moss:#3f9a7d;--moss-text:#86cdb0;--sky:#7d93ee;
+  --go:#86cdb0;--go-ink:#0d1f19;--go-hover:#a5dcc6;--mesh:rgba(236,232,220,.03);color-scheme:dark;
 }
 /* ركن الودجت (iPhone Duo): صفر هنا. الصفحة بلا علامات Duo، والتفعيل بحجم النافذة وحده كان يطابق كل iPhone عادي فيترك شريطاً فارغاً. */
 :root{--duo-widget-w:0px;--duo-widget-gap:0px;--duo-widget-h:0px}
@@ -59,7 +70,7 @@ body{
 /* شبكة البرنامج الخفيفة (ambient-canvas في src/index.css) تتلاشى نحو الأسفل. */
 body:before{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
-  background-image:linear-gradient(rgba(16,37,31,.024) 1px,transparent 1px),linear-gradient(90deg,rgba(16,37,31,.024) 1px,transparent 1px);
+  background-image:linear-gradient(var(--mesh) 1px,transparent 1px),linear-gradient(90deg,var(--mesh) 1px,transparent 1px);
   background-size:42px 42px;
   -webkit-mask-image:linear-gradient(to bottom,#000,transparent 70%);mask-image:linear-gradient(to bottom,#000,transparent 70%);
 }
@@ -96,14 +107,14 @@ footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .note{flex:1 1 200px;margin:0;min-height:24px;font-size:14px;line-height:1.7;color:var(--muted)}
 button{
   min-height:48px;padding:0 22px;border:0;border-radius:var(--r-md);cursor:pointer;
-  background:var(--ink);color:var(--white);
+  background:var(--go);color:var(--go-ink);
   font:inherit;font-size:14px;font-weight:700;
   box-shadow:0 12px 28px rgba(16,37,31,.16);
   display:inline-flex;align-items:center;gap:9px;
   transition:background-color .2s var(--ease),transform .2s var(--ease);
 }
 button svg{width:16px;height:16px;flex:none}
-button:hover{background:var(--ink-2)}
+button:hover{background:var(--go-hover)}
 button:active{transform:scale(.98)}
 button:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
 
@@ -123,11 +134,14 @@ button:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
 @keyframes say3{0%,57%{fill:var(--muted)}60%,93%{fill:var(--ink)}97%,100%{fill:var(--muted)}}
 @keyframes say4{0%,79%{fill:var(--muted)}82%,93%{fill:var(--ink)}97%,100%{fill:var(--muted)}}
 
+/* نافذةٌ قصيرة (Duo المفتوح أو المغلق): المسارُ يصغر ليبقى الزرّ ظاهراً. */
+@media (max-height:720px){header{gap:16px}.road{padding-block:8px}.road svg{height:min(34vh,232px)}}
 @media (min-width:720px){
   body{padding-inline:40px}
   header{gap:40px}
   .road{padding-block:32px}
 }
+@media (min-width:720px) and (max-height:720px){header{gap:16px}.road{padding-block:8px}h1{max-width:none}}
 /* بلا حركة: المسار ممهَّدٌ حتى «التحديث»، وهي المحطّة الجارية. */
 @media (prefers-reduced-motion:reduce){
   .paved,.stop circle,.stop text{animation:none}
@@ -149,7 +163,7 @@ button:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
     <span><b>نَهْج</b><small>NAHJ</small></span>
   </div>
   <div>
-    <p class="eyebrow">تحديثٌ مجدول</p>
+    <p class="eyebrow" id="eyebrow">تحديثٌ مجدول</p>
     <h1 id="title">نمهّد الطريق لنسخةٍ أحدث</h1>
     <p class="lead" id="lead">نهج قيد التحديث الآن، ويعود وحده إلى الصفحة التي طلبتها فور اكتماله.</p>
   </div>
@@ -159,9 +173,9 @@ button:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
   <svg viewBox="0 0 358 232" fill="none" focusable="false">
     <path class="track" d="M326 24V64C326 86 308 100 286 100H150C122 100 104 118 104 146V160C104 182 86 196 64 196H32"/>
     <path class="paved" pathLength="1" d="M326 24V64C326 86 308 100 286 100H150C122 100 104 118 104 146V160C104 182 86 196 64 196H32"/>
-    <g class="stop first"><circle cx="326" cy="24" r="8"/><text x="306" y="29" text-anchor="end">الإيقاف</text></g>
-    <g class="stop s2"><circle cx="218" cy="100" r="8"/><text x="218" y="132" text-anchor="middle">التحديث</text></g>
-    <g class="stop s3"><circle cx="104" cy="153" r="8"/><text x="124" y="158" text-anchor="start">الفحص</text></g>
+    <g class="stop first"><circle cx="326" cy="24" r="8"/><text x="306" y="29" text-anchor="end" id="stop1">الإيقاف</text></g>
+    <g class="stop s2"><circle cx="218" cy="100" r="8"/><text x="218" y="132" text-anchor="middle" id="stop2">التحديث</text></g>
+    <g class="stop s3"><circle cx="104" cy="153" r="8"/><text x="124" y="158" text-anchor="start" id="stop3">الفحص</text></g>
     <g class="stop s4"><circle cx="32" cy="196" r="8"/><text x="32" y="226" text-anchor="middle">العودة</text></g>
   </svg>
 </section>
@@ -175,6 +189,9 @@ button:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
 </footer>
 <script>
 (function () {
+  /* اختيار الزائر (nahj-theme) يسبق وضع الجهاز. */
+  try { var chosen = localStorage.getItem("nahj-theme"); if (chosen === "light" || chosen === "dark") document.documentElement.setAttribute("data-theme", chosen); } catch (e) {}
+
   var HEALTH = "/api/health";
   var FIRST = 3000, CEILING = 15000, PATIENT = 30000;
   var KEY = "nahj-updating-reloads";
@@ -203,7 +220,13 @@ button:focus-visible{outline:2px solid var(--moss);outline-offset:3px}
     else location.reload();
   }
 
+  /* أسماءُ المحطّات تتبع الحال: تحديثٌ أو انقطاع. */
+  function stations(names) {
+    ["eyebrow", "stop1", "stop2", "stop3"].forEach(function (id, i) { var at = document.getElementById(id); if (at) at.textContent = names[i]; });
+  }
+
   function describe() {
+    stations(navigator.onLine === false ? ["لا اتصال", "الانقطاع", "الانتظار", "الاتصال"] : ["تحديثٌ مجدول", "الإيقاف", "التحديث", "الفحص"]);
     if (navigator.onLine === false) {
       title.textContent = "جهازك غير متّصل بالشبكة";
       lead.textContent = "نستأنف وحدنا متى عاد الاتصال، ونفتح لك الصفحة التي طلبتها.";

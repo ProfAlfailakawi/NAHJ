@@ -644,37 +644,16 @@ struct ShellRoot: View {
     }
 }
 
-/// Holds the OS launch frame until the page has drawn, then lifts away (no second splash).
+/// Holds the OS launch frame until the page has drawn, then lifts away.
 struct LaunchCurtain: View {
-    // The same flat frame the OS already shows from LaunchScreen.storyboard, so the only
-    // splash the person sees is the web one. No re-drawn letter, no second logo.
+    // The same frame the OS already shows from LaunchScreen.storyboard (the mark, 160pt, in the middle of its ground),
+    // so nothing moves or grows between the two. The picture keeps its own size: stretched, it became a giant logo.
     var body: some View {
-        // The picture is drawn INSIDE a layout-neutral frame. A bare `scaledToFill` image reports
-        // its filled size (the splash is square, so a screen-high width), which made the ZStack of
-        // ShellRoot wider than the window while the curtain was up: the page was laid out and
-        // clipped at that wider width, then jumped into place when the curtain lifted.
-        Color.clear
-            .overlay { Image("Splash").resizable().scaledToFill() }
-            .clipped()
+        Color("SplashBackground")
+            .overlay { Image("Splash") }
             .ignoresSafeArea()
             .accessibilityHidden(true)
-            // The frame is flat (no mark), so a slow first load (a cold server, a weak network) read as a dead blank
-            // screen for up to 15 s. After a moment it says the app is working: the system spinner, no logo, no words.
-            .overlay {
-                if waiting {
-                    ProgressView()
-                        .controlSize(.large)
-                        .tint(ShellBrand.primary)
-                        .transition(.opacity)
-                        .accessibilityLabel(ShellLang.t("جارٍ التحميل", "Loading"))
-                }
-            }
-            .task {
-                try? await Task.sleep(nanoseconds: 1_200_000_000)
-                if !Task.isCancelled { withAnimation(.easeIn(duration: 0.25)) { waiting = true } }
-            }
     }
-    @State private var waiting = false
 }
 
 private func selectionHaptic() {

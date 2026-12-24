@@ -21,14 +21,15 @@ const realFetch = globalThis.fetch;
 const PAGE = fs.readFileSync(path.resolve("public/updating.html"), "utf8");
 
 /* ══ U1 ═══════════════════════════════════════════════════════════════════════ */
-test("U1 الصفحة مستقلّة بهوية نهج، نهاريّة فقط، وتسأل الخادم ولا تدور في حلقة", () => {
+test("U1 الصفحة مستقلّة بهوية نهج، نهاري وليلي، وتسأل الخادم ولا تدور في حلقة", () => {
   assert.match(PAGE, /^<!doctype html>/i);
   assert.match(PAGE, /<html lang="ar" dir="rtl">/);
   assert.match(PAGE, /<title>قيد التحديث · نهج<\/title>/);
   assert.ok(!/(src|href)=["']https?:/i.test(PAGE) && !/url\(["']?https?:/i.test(PAGE) && !/@import/.test(PAGE), "لا طلب خارجي");
   assert.ok(!/<(link|script)[^>]+(src|href)=/i.test(PAGE), "لا ملف خارجي: سكربتها وأنماطها في الصفحة");
   assert.match(PAGE, /color-scheme:only light/);
-  assert.ok(!/prefers-color-scheme:dark/.test(PAGE), "نهاريّة فقط (DESIGN.md)");
+  assert.match(PAGE, /@media \(prefers-color-scheme:dark\)\{:root:not\(\[data-theme="light"\]\)/, "الليل يتبع الجهاز");
+  assert.match(PAGE, /:root\[data-theme="dark"\]\{/, "واختيار الزائر يسبقه (nahj-theme)");
   assert.match(PAGE, /prefers-reduced-motion:reduce/);
   assert.match(PAGE, /url\("\/fonts\/cairo-arabic\.woff2"\)/, "خطّ البرنامج المستضاف ذاتياً");
   assert.ok(PAGE.includes("M19.4 51.94H27.5A8.5 8.5 0 0 0 36 43.44V28.56A8.5 8.5 0 0 1 44.5 20.06H52.6"), "علامة نهج نفسها (Brand.tsx)");
